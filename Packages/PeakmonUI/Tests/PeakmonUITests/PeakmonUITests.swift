@@ -59,4 +59,44 @@ struct PeakmonUITests {
         // reflow the status item or truncate the visible text.
         #expect(MenuBarPercentValue.referenceText == "100%")
     }
+
+    @Test func stylizedThemesExposeDistinctPalettesAndGeometry() {
+        let slots = ["cpu", "memory", "gpu", "battery", "disk", "network", "power", "processes"]
+        #expect(PeakmonTheme.liquidGlass.usesSharpGeometry == false)
+        #expect(PeakmonTheme.liquidGlass.resolvedCornerRadius(14) == 14)
+        #expect(PeakmonTheme.minecraft.isPixelArt == true)
+        #expect(PeakmonTheme.terraria.isPixelArt == true)
+        #expect(PeakmonTheme.metro.isPixelArt == false)
+        #expect(PeakmonTheme.metro.usesSharpGeometry == true)
+
+        for stylized in [PeakmonTheme.minecraft, .terraria, .metro] {
+            #expect(stylized.resolvedCornerRadius(14) == 0)
+            for slot in slots {
+                let darkHex = stylized.slotHex(for: slot, colorScheme: .dark)
+                let lightHex = stylized.slotHex(for: slot, colorScheme: .light)
+                #expect(darkHex != nil)
+                #expect(lightHex != nil)
+                #expect(Color(hex: darkHex ?? "") != nil)
+                #expect(Color(hex: lightHex ?? "") != nil)
+
+                if stylized.isPixelArt {
+                    #expect(darkHex == lightHex)
+                }
+            }
+        }
+        #expect(PeakmonTheme.minecraft.slotHex(for: "cpu") != PeakmonTheme.terraria.slotHex(for: "cpu"))
+        #expect(PeakmonTheme.terraria.slotHex(for: "cpu") != PeakmonTheme.metro.slotHex(for: "cpu"))
+    }
+
+    @Test func cardRoleInferenceMapsTitlesAndSymbolsDeterministically() {
+        #expect(PeakmonCardRole.infer(title: "CPU") == .cpu)
+        #expect(PeakmonCardRole.infer(title: "Memory") == .memory)
+        #expect(PeakmonCardRole.infer(systemImage: "cpu.fill") == .gpu)
+        #expect(PeakmonCardRole.infer(systemImage: "bolt.fill") == .power)
+        #expect(PeakmonCardRole.infer(systemImage: "internaldrive") == .disk)
+        #expect(PeakmonCardRole.infer(systemImage: "network") == .network)
+        #expect(PeakmonCardRole.infer(systemImage: "battery.100percent") == .battery)
+        #expect(PeakmonCardRole.cpu.minecraftHeaderTile == "mc_tile_grass")
+        #expect(PeakmonCardRole.memory.minecraftHeaderTile == "mc_tile_deepslate")
+    }
 }

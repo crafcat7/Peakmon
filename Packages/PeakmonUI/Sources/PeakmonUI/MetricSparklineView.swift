@@ -2,36 +2,17 @@
 //  MetricSparklineView.swift
 //  PeakmonUI
 //
-//  Compact rolling-window line chart for cards and popovers.
-//
-//  Originally implemented on top of Swift Charts (`Chart` +
-//  `LineMark` + `AreaMark`). The Charts framework is convenient
-//  for full-fledged plots — legends, axes, gestures — but for a
-//  bare sparkline that just needs a stroked path and a faded
-//  area under it, Charts is heavy: profiling the dashboard
-//  showed `Chart`'s layout pass dominating main-thread CPU
-//  every tick, easily ~30% wall-clock on a Pro core with six
-//  cards visible at once. The Charts work is invisible (no
-//  axes, no labels) yet still pays the full diff/layout cost
-//  on every body pass.
-//
-//  This re-implementation draws the same visual in plain
-//  SwiftUI `Canvas`: one `Path` for the line, one closed `Path`
-//  filled with a `LinearGradient` for the area underneath, per
-//  series. The Canvas's `GraphicsContext` writes directly into
-//  the layer's display list with no per-point view diffing, so
-//  redraws are cheap even with hundreds of samples and several
-//  series stacked.
-//
-//  The public API (`init(samples:style:)`, `init(series:...)`,
-//  `SparklineStyle`, `SparklineSeries`) is unchanged so every
-//  card site keeps working without edits.
+//  Compact rolling-window line chart for cards and popovers, with
+//  theme-specific curve geometry:
+//    • liquidGlass: smooth anti-aliased curve + linear vertical fade
+//    • minecraft:   orthogonal 2pt pixel staircase + scanline dithered fill
+//    • terraria:    3pt-quantized pixel staircase + 2-band 16-bit arcane fill
+//    • metro:       sharp mitered geometric polyline + pure flat solid fill
 //
 
 import PeakmonCore
 import SwiftUI
 
-/// Visual style for a sparkline. Tuned for small embedded use.
 public struct SparklineStyle: Sendable {
     public var color: Color
     public var fillOpacity: Double
@@ -56,13 +37,10 @@ public struct SparklineStyle: Sendable {
     public static let cpu = SparklineStyle(color: .blue)
     public static let memory = SparklineStyle(color: .green)
     public static let battery = SparklineStyle(color: .orange)
-    /// Disk read/write rate — bytes/sec, so let the y-axis auto-scale.
     public static let disk = SparklineStyle(color: .cyan, yMin: 0, yMax: nil)
-    /// Network in/out rate — bytes/sec, so let the y-axis auto-scale.
     public static let network = SparklineStyle(color: .pink, yMin: 0, yMax: nil)
 }
 
-/// A single named line on a multi-series sparkline.
 public struct SparklineSeries: Identifiable, Sendable, Equatable {
     public let id: String
     public let samples: [MetricSample]
@@ -81,12 +59,6 @@ public struct SparklineSeries: Identifiable, Sendable, Equatable {
         self.fillOpacity = fillOpacity
     }
 
-    /// Custom `Equatable` that compares samples by their semantic
-    /// content (kind, value, timestamp, unit) rather than by `id`.
-    /// Every `MetricSample` carries a freshly-generated UUID, so
-    /// synthesised `Equatable` would always report two structurally
-    /// identical series as unequal — defeating SwiftUI's
-    /// short-circuit optimisation on the sparkline Canvas.
     public static func == (lhs: SparklineSeries, rhs: SparklineSeries) -> Bool {
         lhs.id == rhs.id
             && lhs.color == rhs.color
@@ -101,24 +73,14 @@ public struct SparklineSeries: Identifiable, Sendable, Equatable {
     }
 }
 
-/// Renders one or more rolling-window line charts in a single
-/// frame. Empty inputs render an empty frame so the surrounding
-/// layout doesn't jump when data first arrives.
-///
-/// `Equatable` so SwiftUI can short-circuit body evaluation
-/// when the `MetricsStore` ticks but the rolling window has
-/// not actually changed for *this particular* sparkline yet —
-/// in practice that happens often because each tick only
-/// appends one sample per kind, and most cards subscribe to
-/// only one or two kinds.
 public struct MetricSparklineView: View {
+    @Environment(\.peakmonTheme) private var theme
+
     private let series: [SparklineSeries]
     private let lineWidth: CGFloat
     private let yMin: Double?
     private let yMax: Double?
 
-    /// Multi-series initialiser. The y-axis spans the union of every
-    /// series, optionally clamped by `yMin`/`yMax`.
     public init(
         series: [SparklineSeries],
         lineWidth: CGFloat = 1.5,
@@ -131,8 +93,6 @@ public struct MetricSparklineView: View {
         self.yMax = yMax
     }
 
-    /// Single-series convenience initialiser preserving the original
-    /// `SparklineStyle`-based API used throughout the dashboard.
     public init(samples: [MetricSample], style: SparklineStyle = .cpu) {
         self.init(
             series: [
@@ -150,23 +110,19 @@ public struct MetricSparklineView: View {
     }
 
     public var body: some View {
-        // A single Canvas hosts every series. Charts framework
-        // had to spin up a full layout subgraph per series and
-        // diff individual `LineMark` / `AreaMark` views; here we
-        // emit two `Path`s per series straight into the display
-        // list and pay zero diff cost.
-        //
-        // `resolvedYDomain()` is hoisted out of the Canvas draw
-        // closure so it runs once per body evaluation rather than
-        // on every CGContext pass (which can repeat during layer
-        // compositing).
         let yDomain = resolvedYDomain()
+        let activeTheme = theme
+
         Canvas(rendersAsynchronously: false) { context, size in
-            // Treat zero-width / zero-height frames as nothing
-            // to draw. Saves a divide-by-zero check later and
-            // is what Charts does too.
             guard size.width > 0, size.height > 0 else { return }
             guard yDomain.upperBound > yDomain.lowerBound else { return }
+
+            if activeTheme.isPixelArt {
+                drawPixelBackdropGrid(in: &context, size: size, theme: activeTheme)
+            } else if activeTheme == .metro {
+                let baseline = CGRect(x: 0, y: size.height - 1, width: size.width, height: 1)
+                context.fill(Path(baseline), with: .color(Color.primary.opacity(0.12)))
+            }
 
             for line in series where line.samples.count >= 2 {
                 drawSeries(
@@ -174,38 +130,42 @@ public struct MetricSparklineView: View {
                     in: &context,
                     size: size,
                     yDomain: yDomain,
+                    theme: activeTheme,
                 )
             }
         }
         .clipped()
-        // Note: previously wrapped in `.drawingGroup()` to push the
-        // Canvas onto a Metal-backed offscreen layer. That helps
-        // when the dashboard is stationary (a tick only rebuilds
-        // one sparkline texture), but during scrolling the
-        // offscreen layer has to be re-composited into the window's
-        // backing store on every frame — `sample` showed
-        // `RB::DisplayList::Layer::make_cgimage` accounting for
-        // ~44 % of `render_items` time. Without `drawingGroup`,
-        // SwiftUI batches every sparkline's Path into a single
-        // CGDrawingLayer alongside its surrounding card, so
-        // scrolling re-uses one cached layer instead of N.
     }
 
     // MARK: - Drawing
 
-    /// Stroke the line and fill the area for a single series.
-    /// We always draw the area first so the line sits crisply
-    /// on top instead of being clipped at the bottom by the
-    /// fill gradient's anti-alias edge.
+    private func drawPixelBackdropGrid(
+        in context: inout GraphicsContext,
+        size: CGSize,
+        theme: PeakmonTheme,
+    ) {
+        let gridColor = theme == .minecraft
+            ? Color.primary.opacity(0.06)
+            : Color(red: 0.45, green: 0.58, blue: 0.95).opacity(0.09)
+        let stepY = max(8, floor(size.height / 3))
+        var y = stepY
+        while y < size.height - 2 {
+            context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)), with: .color(gridColor))
+            y += stepY
+        }
+    }
+
     private func drawSeries(
         _ line: SparklineSeries,
         in context: inout GraphicsContext,
         size: CGSize,
         yDomain: ClosedRange<Double>,
+        theme: PeakmonTheme,
     ) {
-        let strokeInset = min(max(lineWidth * 0.5, 1), min(size.width, size.height) * 0.25)
+        let effectiveStroke = theme == .liquidGlass ? lineWidth : max(2.0, lineWidth)
+        let strokeInset = min(max(effectiveStroke * 0.5, 1), min(size.width, size.height) * 0.25)
         let plotRect = CGRect(origin: .zero, size: size).insetBy(dx: strokeInset, dy: strokeInset)
-        let points = line.samples.enumerated().map { index, sample -> CGPoint in
+        let rawPoints = line.samples.enumerated().map { index, sample -> CGPoint in
             projected(
                 sample: sample,
                 index: index,
@@ -214,54 +174,162 @@ public struct MetricSparklineView: View {
                 yDomain: yDomain,
             )
         }
-        guard points.count >= 2 else { return }
+        guard rawPoints.count >= 2 else { return }
 
-        // Filled area: same outline as the line, plus two
-        // anchor points along the baseline so the gradient
-        // sweep clips cleanly to the row.
-        var areaPath = Path()
-        areaPath.move(to: CGPoint(x: points[0].x, y: plotRect.maxY))
-        for p in points {
-            areaPath.addLine(to: p)
+        switch theme {
+        case .liquidGlass:
+            var areaPath = Path()
+            areaPath.move(to: CGPoint(x: rawPoints[0].x, y: plotRect.maxY))
+            for p in rawPoints { areaPath.addLine(to: p) }
+            areaPath.addLine(to: CGPoint(x: rawPoints.last!.x, y: plotRect.maxY))
+            areaPath.closeSubpath()
+
+            let gradient = Gradient(colors: [
+                line.color.opacity(line.fillOpacity),
+                line.color.opacity(0),
+            ])
+            context.fill(
+                areaPath,
+                with: .linearGradient(
+                    gradient,
+                    startPoint: CGPoint(x: plotRect.midX, y: plotRect.minY),
+                    endPoint: CGPoint(x: plotRect.midX, y: plotRect.maxY),
+                ),
+            )
+
+            var linePath = Path()
+            linePath.move(to: rawPoints[0])
+            for p in rawPoints.dropFirst() { linePath.addLine(to: p) }
+            context.stroke(
+                linePath,
+                with: .color(line.color),
+                style: StrokeStyle(lineWidth: effectiveStroke, lineCap: .round, lineJoin: .round),
+            )
+
+        case .minecraft:
+            let stepPoints = pixelStaircasePoints(from: rawPoints, pixelGrid: 2.0, maxColumns: 28, plotRect: plotRect)
+            guard stepPoints.count >= 2 else { return }
+
+            var areaPath = Path()
+            areaPath.move(to: CGPoint(x: stepPoints[0].x, y: plotRect.maxY))
+            for p in stepPoints { areaPath.addLine(to: p) }
+            areaPath.addLine(to: CGPoint(x: stepPoints.last!.x, y: plotRect.maxY))
+            areaPath.closeSubpath()
+
+            // Dithered pixel scanlines inside the stepped area
+            var scanCtx = context
+            scanCtx.clip(to: areaPath)
+            scanCtx.fill(Path(plotRect), with: .color(line.color.opacity(line.fillOpacity * 0.75)))
+            var sy = floor(plotRect.minY)
+            while sy < plotRect.maxY {
+                scanCtx.fill(
+                    Path(CGRect(x: plotRect.minX, y: sy, width: plotRect.width, height: 1.5)),
+                    with: .color(line.color.opacity(line.fillOpacity * 0.95)),
+                )
+                sy += 3
+            }
+
+            var linePath = Path()
+            linePath.move(to: stepPoints[0])
+            for p in stepPoints.dropFirst() { linePath.addLine(to: p) }
+            context.stroke(
+                linePath,
+                with: .color(line.color),
+                style: StrokeStyle(lineWidth: 2.0, lineCap: .square, lineJoin: .miter),
+            )
+
+        case .terraria:
+            let stepPoints = pixelStaircasePoints(from: rawPoints, pixelGrid: 2.5, maxColumns: 32, plotRect: plotRect)
+            guard stepPoints.count >= 2 else { return }
+
+            var areaPath = Path()
+            areaPath.move(to: CGPoint(x: stepPoints[0].x, y: plotRect.maxY))
+            for p in stepPoints { areaPath.addLine(to: p) }
+            areaPath.addLine(to: CGPoint(x: stepPoints.last!.x, y: plotRect.maxY))
+            areaPath.closeSubpath()
+
+            // 16-bit 2-band stepped arcane fill (no modern smooth airbrush)
+            var bandCtx = context
+            bandCtx.clip(to: areaPath)
+            let midY = plotRect.minY + plotRect.height * 0.55
+            bandCtx.fill(
+                Path(CGRect(x: plotRect.minX, y: plotRect.minY, width: plotRect.width, height: midY - plotRect.minY)),
+                with: .color(line.color.opacity(min(0.32, line.fillOpacity * 1.9))),
+            )
+            bandCtx.fill(
+                Path(CGRect(x: plotRect.minX, y: midY, width: plotRect.width, height: plotRect.maxY - midY)),
+                with: .color(line.color.opacity(min(0.14, line.fillOpacity * 0.85))),
+            )
+
+            var linePath = Path()
+            linePath.move(to: stepPoints[0])
+            for p in stepPoints.dropFirst() { linePath.addLine(to: p) }
+            context.stroke(
+                linePath,
+                with: .color(line.color),
+                style: StrokeStyle(lineWidth: 2.0, lineCap: .square, lineJoin: .miter),
+            )
+
+        case .metro:
+            var areaPath = Path()
+            areaPath.move(to: CGPoint(x: rawPoints[0].x, y: plotRect.maxY))
+            for p in rawPoints { areaPath.addLine(to: p) }
+            areaPath.addLine(to: CGPoint(x: rawPoints.last!.x, y: plotRect.maxY))
+            areaPath.closeSubpath()
+
+            // Pure flat solid fill — zero vertical fade gradient
+            context.fill(areaPath, with: .color(line.color.opacity(min(0.22, line.fillOpacity * 1.2))))
+
+            var linePath = Path()
+            linePath.move(to: rawPoints[0])
+            for p in rawPoints.dropFirst() { linePath.addLine(to: p) }
+            context.stroke(
+                linePath,
+                with: .color(line.color),
+                style: StrokeStyle(lineWidth: effectiveStroke, lineCap: .butt, lineJoin: .miter),
+            )
         }
-        areaPath.addLine(to: CGPoint(x: points.last!.x, y: plotRect.maxY))
-        areaPath.closeSubpath()
-
-        let gradient = Gradient(colors: [
-            line.color.opacity(line.fillOpacity),
-            line.color.opacity(0),
-        ])
-        context.fill(
-            areaPath,
-            with: .linearGradient(
-                gradient,
-                startPoint: CGPoint(x: plotRect.midX, y: plotRect.minY),
-                endPoint: CGPoint(x: plotRect.midX, y: plotRect.maxY),
-            ),
-        )
-
-        // Stroked line on top.
-        var linePath = Path()
-        linePath.move(to: points[0])
-        for p in points.dropFirst() {
-            linePath.addLine(to: p)
-        }
-        context.stroke(
-            linePath,
-            with: .color(line.color),
-            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round),
-        )
     }
 
-    /// Map one `MetricSample` to the canvas's pixel space.
-    /// The x-axis is sample-index based rather than timestamp
-    /// based. Adaptive cadence and hidden-window throttling can
-    /// leave large timestamp gaps; using them directly stretches
-    /// those gaps into long diagonals and bunched points, which
-    /// reads oddly in a compact sparkline.
-    /// We invert the y-axis (lower values go to higher pixel
-    /// rows) so larger metrics render up, matching how every
-    /// other dashboard renders these.
+    /// Downsamples dense sample arrays into crisp pixel columns and emits orthogonal (horizontal -> vertical) staircase vertices.
+    private func pixelStaircasePoints(
+        from points: [CGPoint],
+        pixelGrid: CGFloat,
+        maxColumns: Int,
+        plotRect: CGRect,
+    ) -> [CGPoint] {
+        guard points.count >= 2 else { return points }
+        let strideCount = max(1, points.count / max(4, maxColumns))
+        var sampled: [CGPoint] = []
+        sampled.reserveCapacity(maxColumns + 2)
+
+        var idx = 0
+        while idx < points.count {
+            sampled.append(points[idx])
+            idx += strideCount
+        }
+        if let last = points.last, sampled.last != last {
+            sampled.append(last)
+        }
+
+        func snap(_ v: CGFloat, minBound: CGFloat, maxBound: CGFloat) -> CGFloat {
+            let snapped = (v / pixelGrid).rounded() * pixelGrid
+            return min(max(snapped, minBound), maxBound)
+        }
+
+        var result: [CGPoint] = []
+        result.reserveCapacity(sampled.count * 2)
+        for (i, pt) in sampled.enumerated() {
+            let sx = snap(pt.x, minBound: plotRect.minX, maxBound: plotRect.maxX)
+            let sy = snap(pt.y, minBound: plotRect.minY, maxBound: plotRect.maxY)
+            if i > 0, let prev = result.last {
+                result.append(CGPoint(x: sx, y: prev.y))
+            }
+            result.append(CGPoint(x: sx, y: sy))
+        }
+        return result
+    }
+
     private func projected(
         sample: MetricSample,
         index: Int,
@@ -279,19 +347,10 @@ public struct MetricSparklineView: View {
         return CGPoint(x: x, y: y)
     }
 
-    // MARK: - Domain resolution
-
-    /// Returns the same y-domain policy as the Charts version:
-    /// `[yMin ?? observedMin, yMax ?? observedMax * 1.15]`
-    /// with a guard so the range is always non-empty.
     private func resolvedYDomain() -> ClosedRange<Double> {
         var minV: Double = .greatestFiniteMagnitude
         var maxV: Double = -.greatestFiniteMagnitude
 
-        // One pass over every sample of every series. This was
-        // previously `flatMap` over `samples`; doing it inline
-        // avoids the intermediate array allocation that Swift
-        // can't always elide.
         for line in series {
             for s in line.samples {
                 if s.value < minV { minV = s.value }

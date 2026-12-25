@@ -3,7 +3,9 @@
 //  Peakmon
 //
 //  Network panel using the shared `DashboardMetricCard` chrome,
-//  featuring theme-curated emerald/crimson traces and recessed tactile waveform well.
+//  featuring theme-curated emerald/crimson traces, peak throughput
+//  readout, and a full-height material-replaced waveform well with
+//  zero dead empty space at the bottom of the card.
 //
 
 import PeakmonCore
@@ -21,8 +23,26 @@ struct DashboardNetworkCard: View {
     private var netOut: Double { store.value(for: .netOutRate) }
     private var transferTotal: Double { max(0, netIn + netOut) }
 
+    private var inSamples: [MetricSample] {
+        store.historySuffix(for: .netInRate, limit: dashboardRateSparklineSampleLimit)
+    }
+
+    private var outSamples: [MetricSample] {
+        store.historySuffix(for: .netOutRate, limit: dashboardRateSparklineSampleLimit)
+    }
+
+    private var windowPeakRate: Double {
+        let maxIn = inSamples.map(\.value).max() ?? netIn
+        let maxOut = outSamples.map(\.value).max() ?? netOut
+        return max(maxIn, maxOut, netIn, netOut)
+    }
+
     private var trendHeight: CGFloat {
-        theme.isPixelArt ? 64 : 54
+        switch theme {
+        case .minecraft, .terraria, .isaac: 84
+        case .metro: 74
+        case .liquidGlass: 56
+        }
     }
 
     private var inColor: Color {
@@ -30,8 +50,8 @@ struct DashboardNetworkCard: View {
         case .liquidGlass: .green
         case .minecraft: Color(hex: "#58EC4C") ?? .green
         case .terraria: Color(hex: "#4CE88A") ?? .green
-        case .isaac: Color(hex: "#52D858") ?? .green
-        case .metro: Color(hex: "#16B85E") ?? .green
+        case .isaac: Color(hex: "#3AD04A") ?? .green
+        case .metro: .white
         }
     }
 
@@ -40,8 +60,8 @@ struct DashboardNetworkCard: View {
         case .liquidGlass: .pink
         case .minecraft: Color(hex: "#F23E3E") ?? .red
         case .terraria: Color(hex: "#FF5E94") ?? .pink
-        case .isaac: Color(hex: "#DC3238") ?? .red
-        case .metro: Color(hex: "#F02898") ?? .pink
+        case .isaac: Color(hex: "#DC262C") ?? .red
+        case .metro: Color.white.opacity(0.68)
         }
     }
 
@@ -57,8 +77,22 @@ struct DashboardNetworkCard: View {
     }
 
     private var headlineRow: some View {
-        VStack(alignment: .leading, spacing: theme.isPixelArt ? 8 : dashboardDetailTopPadding) {
+        VStack(alignment: .leading, spacing: theme.isPixelArt ? 7 : 8) {
             summary
+
+            if theme != .liquidGlass {
+                HStack(spacing: 8) {
+                    DashboardSectionLabel(title: "60s Throughput")
+                    Spacer(minLength: 6)
+                    Text("Peak \(DashboardFormatting.rateShort(windowPeakRate))")
+                        .font(theme.isPixelArt
+                              ? .peakmonPixel(size: 9.5)
+                              : .caption2.monospacedDigit().weight(.medium))
+                        .foregroundStyle(theme == .metro ? Color.white.opacity(0.84) : (theme.isPixelArt ? Color.white.opacity(0.82) : .secondary))
+                        .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
+                }
+            }
+
             trendChart
                 .frame(maxWidth: .infinity)
                 .frame(height: trendHeight)
@@ -88,15 +122,15 @@ struct DashboardNetworkCard: View {
         MetricSparklineView(series: [
             SparklineSeries(
                 id: "net.in",
-                samples: store.historySuffix(for: .netInRate, limit: dashboardRateSparklineSampleLimit),
+                samples: inSamples,
                 color: inColor,
-                fillOpacity: 0.17,
+                fillOpacity: 0.19,
             ),
             SparklineSeries(
                 id: "net.out",
-                samples: store.historySuffix(for: .netOutRate, limit: dashboardRateSparklineSampleLimit),
+                samples: outSamples,
                 color: outColor,
-                fillOpacity: 0.13,
+                fillOpacity: 0.15,
             ),
         ])
     }

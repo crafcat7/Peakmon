@@ -2,8 +2,8 @@
 //  DashboardPowerCard.swift
 //  Peakmon
 //
-//  Power panel for the unified dashboard — upgraded with PeakmonPixel
-//  bitmap typography and Minecraft 10-Heart live Battery HUD row!
+//  Power panel for the unified dashboard across all 5 visual themes,
+//  including Burnt Orange Windows 8 Metro Live Tiles!
 //
 
 import PeakmonCore
@@ -79,7 +79,8 @@ struct DashboardPowerCard: View {
     // MARK: - Summary
 
     private var summary: some View {
-        VStack(alignment: .leading, spacing: dashboardSummarySpacing) {
+        let onMetro = theme == .metro
+        return VStack(alignment: .leading, spacing: dashboardSummarySpacing) {
             HStack(alignment: .firstTextBaseline, spacing: dashboardHeadlineUnitSpacing) {
                 Text(totalWatts.map { String(format: "%.1f", $0) } ?? "—")
                     .peakmonHeroNumber(size: dashboardHeadlineNumberSize)
@@ -87,15 +88,16 @@ struct DashboardPowerCard: View {
                     Text("W")
                         .font(theme.isPixelArt
                               ? .peakmonPixel(size: 14)
-                              : .subheadline.weight(theme == .metro ? .light : .semibold))
-                        .foregroundStyle(theme.isPixelArt ? Color.white.opacity(0.85) : .secondary)
+                              : (onMetro ? .system(size: 26, weight: .thin) : .subheadline.weight(.semibold)))
+                        .foregroundStyle(theme.usesDarkWorldCanvas ? Color.white.opacity(0.88) : .secondary)
                         .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
                 }
             }
             if let headlineScope {
                 Text(LocalizedStringKey(headlineScope))
                     .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(onMetro ? Color.white.opacity(0.80) : .secondary)
+                    .textCase(onMetro ? .lowercase : nil)
             }
         }
     }
@@ -125,9 +127,10 @@ struct DashboardPowerCard: View {
     }
 
     private var batteryFooter: some View {
-        HStack(alignment: .top, spacing: 12) {
+        let onMetro = theme == .metro
+        return HStack(alignment: .top, spacing: 12) {
             statBlock(title: "Level", value: batteryLevel.map { String(format: "%.0f%%", $0) } ?? "—",
-                      tint: batteryLevelTint)
+                      tint: onMetro ? .white : batteryLevelTint)
 
             if theme == .minecraft, let level = batteryLevel {
                 ViewThatFits(in: .horizontal) {
@@ -151,11 +154,11 @@ struct DashboardPowerCard: View {
 
             HStack(alignment: .top, spacing: 12) {
                 statBlock(title: "Source", value: sourceLabel,
-                          tint: isOnBattery == true ? .yellow : Color(red: 0.38, green: 0.94, blue: 0.44))
+                          tint: onMetro ? .white : (isOnBattery == true ? .yellow : Color(red: 0.38, green: 0.94, blue: 0.44)))
                 statBlock(title: "Health", value: batteryHealth.map { String(format: "%.0f%%", $0) } ?? "—",
-                          tint: healthTint)
+                          tint: onMetro ? .white : healthTint)
                 statBlock(title: "Cycles", value: batteryCycleCount.map { String($0) } ?? "—",
-                          tint: theme.isPixelArt ? Color.white.opacity(0.9) : .secondary)
+                          tint: theme.usesDarkWorldCanvas ? Color.white.opacity(0.9) : .secondary)
             }
 
             Spacer(minLength: 6)
@@ -165,38 +168,44 @@ struct DashboardPowerCard: View {
     }
 
     private func statBlock(title: String, value: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        let onMetro = theme == .metro
+        return VStack(alignment: .leading, spacing: 3) {
             Text(LocalizedStringKey(title))
                 .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(onMetro ? Color.white.opacity(0.76) : .secondary)
+                .textCase(onMetro ? .lowercase : nil)
             Text(value)
                 .font(theme.isPixelArt
                       ? .peakmonPixel(size: 11)
-                      : .callout.monospacedDigit().weight(.medium))
+                      : .callout.monospacedDigit().weight(onMetro ? .light : .medium))
                 .foregroundStyle(tint)
                 .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1, y: 1)
         }
     }
 
     private func statBlock(title: String, value: LocalizedStringKey, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        let onMetro = theme == .metro
+        return VStack(alignment: .leading, spacing: 3) {
             Text(LocalizedStringKey(title))
                 .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(onMetro ? Color.white.opacity(0.76) : .secondary)
+                .textCase(onMetro ? .lowercase : nil)
             Text(value)
                 .font(theme.isPixelArt
                       ? .peakmonPixel(size: 11)
-                      : .callout.monospacedDigit().weight(.medium))
+                      : .callout.monospacedDigit().weight(onMetro ? .light : .medium))
                 .foregroundStyle(tint)
                 .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1, y: 1)
         }
     }
 
     private var temperatureFooter: some View {
-        VStack(alignment: .trailing, spacing: 3) {
+        let onMetro = theme == .metro
+        return VStack(alignment: .trailing, spacing: 3) {
             Text("Temp")
                 .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(onMetro ? Color.white.opacity(0.76) : .secondary)
+                .textCase(onMetro ? .lowercase : nil)
             HStack(spacing: 4) {
                 if theme == .terraria, batteryTemperature != nil {
                     PeakmonPixelSprite("tr_campfire", size: 14)
@@ -207,13 +216,13 @@ struct DashboardPowerCard: View {
                 } else {
                     Image(systemName: "thermometer.medium")
                         .font(.caption)
-                        .foregroundStyle(batteryTemperatureTint)
+                        .foregroundStyle(onMetro ? Color.white : batteryTemperatureTint)
                 }
                 Text(batteryTemperatureLabel)
                     .font(theme.isPixelArt
                           ? .peakmonPixel(size: 11)
-                          : .callout.monospacedDigit().weight(.medium))
-                    .foregroundStyle(theme.isPixelArt ? Color.white : batteryTemperatureTint)
+                          : .callout.monospacedDigit().weight(onMetro ? .light : .medium))
+                    .foregroundStyle(theme.usesDarkWorldCanvas ? Color.white : batteryTemperatureTint)
                     .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1, y: 1)
             }
         }

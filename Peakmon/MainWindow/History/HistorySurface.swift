@@ -194,14 +194,18 @@ private extension HistoryMetricDefinition {
 }
 
 private extension HistoryMetricSnapshot {
-    func sparklineSeries(for theme: PeakmonTheme) -> [HistoryTimeSparklineSeries] {
-        visibleSeries.map { item in
-            HistoryTimeSparklineSeries(
+    func sparklineSeries(for theme: PeakmonTheme, onLiveTile: Bool = false) -> [HistoryTimeSparklineSeries] {
+        let metroPalette: [Color] = [.white, Color.white.opacity(0.70), Color(hex: "#FFE082") ?? .yellow]
+        return visibleSeries.enumerated().map { idx, item in
+            let color: Color = (theme == .metro && onLiveTile)
+                ? metroPalette[min(idx, metroPalette.count - 1)]
+                : item.definition.tint.themedColor(for: theme)
+            return HistoryTimeSparklineSeries(
                 id: item.definition.kind.rawValue,
                 label: item.definition.label,
                 buckets: item.buckets,
-                color: item.definition.tint.themedColor(for: theme),
-                fillOpacity: visibleSeries.count > 1 ? 0.11 : 0.17,
+                color: color,
+                fillOpacity: visibleSeries.count > 1 ? 0.12 : 0.18,
             )
         }
     }
@@ -604,7 +608,7 @@ private struct HistoryMetricDetailPanel: View {
                 HistoryMetricHero(metric: metric, definition: definition)
 
                 HistoryTimeSparklineView(
-                    series: metric.sparklineSeries(for: theme),
+                    series: metric.sparklineSeries(for: theme, onLiveTile: role.metroLiveTileColor != nil),
                     range: range,
                     capturedAt: capturedAt,
                     mode: definition.chartMode,
@@ -770,6 +774,7 @@ private struct HistoryMetricHero: View {
                 )
             }
 
+            let onMetroLiveTile = (theme == .metro && definition.cardRole.metroLiveTileColor != nil)
             if metric.visibleSeries.count > 1 {
                 ForEach(metric.visibleSeries) { item in
                     stat(
@@ -777,7 +782,7 @@ private struct HistoryMetricHero: View {
                         value: item.latest,
                         size: showsTotalHeadline ? 20 : 30,
                         isPrimaryHero: !showsTotalHeadline,
-                        color: item.definition.tint.themedColor(for: theme),
+                        color: onMetroLiveTile ? .white : item.definition.tint.themedColor(for: theme),
                     )
                 }
             } else {
@@ -794,7 +799,7 @@ private struct HistoryMetricHero: View {
                     value: metric.peak,
                     size: 20,
                     isPrimaryHero: false,
-                    color: definition.tint.themedColor(for: theme),
+                    color: onMetroLiveTile ? .white : definition.tint.themedColor(for: theme),
                 )
             }
 

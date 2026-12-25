@@ -93,11 +93,11 @@ struct CardSettingsScope<Content: View>: View {
     }
 
     var body: some View {
-        let effectiveScheme: ColorScheme = activeTheme.isPixelArt ? .dark : colorScheme
+        let effectiveScheme: ColorScheme = activeTheme.usesDarkWorldCanvas ? .dark : colorScheme
         content()
             .environment(\.peakmonTheme, activeTheme)
             .environment(\.colorScheme, effectiveScheme)
-            .preferredColorScheme(activeTheme.isPixelArt ? .dark : nil)
+            .preferredColorScheme(activeTheme.usesDarkWorldCanvas ? .dark : nil)
             .environment(\.cardSettings, makeSettings(theme: activeTheme, effectiveScheme: effectiveScheme))
     }
 

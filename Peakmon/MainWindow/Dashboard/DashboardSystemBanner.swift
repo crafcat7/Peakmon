@@ -224,11 +224,19 @@ struct DashboardSystemBanner: View {
             }
         } else if theme == .isaac {
             ZStack {
-                Rectangle()
+                IsaacWobblyRectShape(seed: 91, amplitude: 1.1)
                     .fill(Color(red: 0.20, green: 0.16, blue: 0.15))
-                Rectangle()
-                    .strokeBorder(Color(red: 0.06, green: 0.04, blue: 0.04), lineWidth: 2)
+                IsaacWobblyRectShape(seed: 91, amplitude: 1.1)
+                    .stroke(Color(red: 0.06, green: 0.04, blue: 0.04), lineWidth: 2)
                 PeakmonPixelSprite("isaac_d6", size: 24)
+            }
+        } else if theme == .metro {
+            ZStack {
+                Rectangle()
+                    .fill(Color(hex: "#0078D7") ?? .blue)
+                Image(systemName: "desktopcomputer")
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(.white)
             }
         } else if let icon = deviceIcon {
             Image(nsImage: icon)
@@ -305,7 +313,7 @@ struct DashboardSystemBanner: View {
                 RoundedRectangle(cornerRadius: theme.resolvedCornerRadius(9))
                     .stroke(
                         bannerHealthStroke,
-                        lineWidth: theme.isPixelArt ? 2.0 : 0.5,
+                        lineWidth: theme.isPixelArt ? 2.0 : (theme == .metro ? 1.5 : 0.5),
                     )
                     .allowsHitTesting(false)
             }
@@ -320,7 +328,8 @@ struct DashboardSystemBanner: View {
         case .minecraft: Color(red: 0.58, green: 0.38, blue: 0.14)
         case .terraria: Color(red: 0.11, green: 0.15, blue: 0.34)
         case .isaac: Color(red: 0.38, green: 0.22, blue: 0.16)
-        case .liquidGlass, .metro: healthTint.opacity(0.09)
+        case .metro: Color.white.opacity(0.06)
+        case .liquidGlass: healthTint.opacity(0.09)
         }
     }
 
@@ -329,7 +338,8 @@ struct DashboardSystemBanner: View {
         case .minecraft: Color(red: 0.96, green: 0.76, blue: 0.26)
         case .terraria: Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.75)
         case .isaac: Color(red: 0.06, green: 0.04, blue: 0.04)
-        case .liquidGlass, .metro: healthTint.opacity(0.18)
+        case .metro: Color.white.opacity(0.55)
+        case .liquidGlass: healthTint.opacity(0.18)
         }
     }
 

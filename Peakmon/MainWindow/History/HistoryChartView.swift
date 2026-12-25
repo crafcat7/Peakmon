@@ -2,8 +2,9 @@
 //  HistoryChartView.swift
 //  Peakmon
 //
-//  Canvas-based diagnostic history charts and hover interaction,
-//  fully themed across Liquid Glass, Minecraft, Terraria, Binding of Isaac, and Metro!
+//  Canvas-based diagnostic history charts and hover interaction across
+//  Liquid Glass, Minecraft voxel matrix, Terraria gilded scrying crystal,
+//  Binding of Isaac stained graph-ledger parchment + crosshatching, and Metro!
 //
 
 import PeakmonCore
@@ -68,8 +69,9 @@ private struct HistoryChartHoverOverlay: View {
         switch theme {
         case .minecraft: Color(red: 1.0, green: 0.88, blue: 0.36).opacity(0.65)
         case .terraria: Color(red: 0.96, green: 0.78, blue: 0.30).opacity(0.68)
-        case .isaac: Color(red: 0.92, green: 0.82, blue: 0.66).opacity(0.65)
-        case .liquidGlass, .metro: Color.secondary.opacity(0.38)
+        case .isaac: Color(red: 0.16, green: 0.09, blue: 0.06).opacity(0.65)
+        case .metro: Color.white.opacity(0.45)
+        case .liquidGlass: Color.secondary.opacity(0.38)
         }
     }
 
@@ -101,7 +103,7 @@ private struct HistoryChartHoverOverlay: View {
             Rectangle()
                 .fill(item.color)
                 .frame(width: 8, height: 8)
-                .overlay { Rectangle().stroke(.background, lineWidth: 1.5) }
+                .overlay { Rectangle().stroke(Color.white, lineWidth: 1.5) }
         }
     }
 
@@ -212,6 +214,39 @@ struct HistoryTimeSparklineView: View {
         let isDark = colorScheme == .dark
 
         ZStack {
+            // Real stained aged graph-ledger parchment scrap behind Isaac's History Timeline!
+            if activeTheme == .isaac {
+                GeometryReader { proxy in
+                    let plot = plotRect(for: proxy.size)
+                    let wobbly = IsaacWobblyRectShape(seed: 241, amplitude: 1.5)
+                    ZStack {
+                        wobbly.fill(Color.black.opacity(0.45)).offset(x: 1.5, y: 2.0)
+                        ZStack {
+                            Color(red: 0.42, green: 0.34, blue: 0.25)
+                            PeakmonTiledPixelCanvas(
+                                tileName: "isaac_chart_paper",
+                                tileSize: 256,
+                                smoothInterpolation: true,
+                                staggerRows: true,
+                                seed: 241,
+                            )
+                            Color(red: 0.86, green: 0.76, blue: 0.58)
+                                .opacity(0.14)
+                            RadialGradient(
+                                colors: [.clear, Color.black.opacity(0.28)],
+                                center: .center,
+                                startRadius: 50,
+                                endRadius: 440,
+                            )
+                        }
+                        .clipShape(wobbly)
+                    }
+                    .frame(width: plot.width, height: plot.height)
+                    .position(x: plot.midX, y: plot.midY)
+                }
+                .allowsHitTesting(false)
+            }
+
             Canvas(rendersAsynchronously: false) { context, size in
                 guard size.width > 0, size.height > 0 else { return }
                 guard yDomain.upperBound > yDomain.lowerBound else { return }
@@ -299,6 +334,7 @@ struct HistoryTimeSparklineView: View {
         case .line:
             drawLineSeries(
                 line,
+                seriesIndex: index,
                 buckets: orderedBuckets,
                 in: &context,
                 plotRect: plotRect,
@@ -398,7 +434,7 @@ struct HistoryTimeSparklineView: View {
         )
         guard rect.width >= 2 else { return }
 
-        context.fill(Path(rect), with: .color(theme.isPixelArt ? Color.black.opacity(0.28) : Color.gray.opacity(0.032)))
+        context.fill(Path(rect), with: .color(theme.isPixelArt ? Color.black.opacity(0.38) : Color.gray.opacity(0.032)))
         drawGapBoundary(at: rect.minX, in: &context, plotRect: plotRect)
         drawGapBoundary(at: rect.maxX, in: &context, plotRect: plotRect)
         drawNoSamplesLabel(in: rect, context: &context, theme: theme)
@@ -437,12 +473,12 @@ struct HistoryTimeSparklineView: View {
         )
         let r = theme.resolvedCornerRadius(8)
         let labelPath = Path(roundedRect: labelRect, cornerRadius: r)
-        context.fill(labelPath, with: .color(theme.isPixelArt ? Color.black.opacity(0.55) : Color.gray.opacity(0.075)))
+        context.fill(labelPath, with: .color(theme.isPixelArt ? Color.black.opacity(0.58) : Color.gray.opacity(0.075)))
         context.stroke(labelPath, with: .color(Color.gray.opacity(theme.isPixelArt ? 0.35 : 0.11)), lineWidth: theme.isPixelArt ? 1.2 : 0.5)
         context.draw(
             Text("No samples")
                 .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption2.weight(.semibold))
-                .foregroundStyle(.secondary),
+                .foregroundStyle(theme == .isaac ? Color(red: 0.92, green: 0.84, blue: 0.72) : .secondary),
             at: CGPoint(x: labelRect.midX, y: labelRect.midY),
             anchor: .center,
         )
@@ -450,6 +486,7 @@ struct HistoryTimeSparklineView: View {
 
     private func drawLineSeries(
         _ line: HistoryTimeSparklineSeries,
+        seriesIndex: Int,
         buckets orderedBuckets: [MetricHistoryBucket],
         in context: inout GraphicsContext,
         plotRect: CGRect,
@@ -473,7 +510,7 @@ struct HistoryTimeSparklineView: View {
             if let previousBucket {
                 let gap = bucket.startDate.timeIntervalSince(previousBucket.startDate)
                 if gap > solidContinuityTolerance(previous: previousBucket, current: bucket) {
-                    drawSegment(segment, line: line, in: &context, plotRect: plotRect, theme: theme)
+                    drawSegment(segment, seriesIndex: seriesIndex, line: line, in: &context, plotRect: plotRect, theme: theme)
 
                     if gap <= bridgeContinuityTolerance(previous: previousBucket, current: bucket) {
                         drawBridge(
@@ -499,7 +536,7 @@ struct HistoryTimeSparklineView: View {
             ))
             previousBucket = bucket
         }
-        drawSegment(segment, line: line, in: &context, plotRect: plotRect, theme: theme)
+        drawSegment(segment, seriesIndex: seriesIndex, line: line, in: &context, plotRect: plotRect, theme: theme)
     }
 
     private func drawMinMaxRangeBands(
@@ -530,7 +567,7 @@ struct HistoryTimeSparklineView: View {
             }
             band.closeSubpath()
 
-            let opacity = theme.isPixelArt ? 0.14 : 0.09
+            let opacity = theme.isPixelArt ? 0.16 : 0.10
             context.fill(band, with: .color(line.color.opacity(opacity)))
         }
 
@@ -582,8 +619,8 @@ struct HistoryTimeSparklineView: View {
             wick.addLine(to: peakPoint)
             context.stroke(
                 wick,
-                with: .color(tint.opacity(0.75)),
-                style: StrokeStyle(lineWidth: theme.isPixelArt ? 1.5 : 1.0, lineCap: .square, dash: [2, 3]),
+                with: .color(tint.opacity(0.80)),
+                style: StrokeStyle(lineWidth: theme.isPixelArt ? 1.6 : 1.0, lineCap: .square, dash: [2, 3]),
             )
 
             switch theme {
@@ -593,20 +630,20 @@ struct HistoryTimeSparklineView: View {
                 context.fill(Path(box.insetBy(dx: 1.2, dy: 1.2)), with: .color(tint))
             case .terraria:
                 var diamond = Path()
-                diamond.move(to: CGPoint(x: peakPoint.x, y: peakPoint.y - 4.2))
-                diamond.addLine(to: CGPoint(x: peakPoint.x + 4.2, y: peakPoint.y))
-                diamond.addLine(to: CGPoint(x: peakPoint.x, y: peakPoint.y + 4.2))
-                diamond.addLine(to: CGPoint(x: peakPoint.x - 4.2, y: peakPoint.y))
+                diamond.move(to: CGPoint(x: peakPoint.x, y: peakPoint.y - 4.5))
+                diamond.addLine(to: CGPoint(x: peakPoint.x + 4.5, y: peakPoint.y))
+                diamond.addLine(to: CGPoint(x: peakPoint.x, y: peakPoint.y + 4.5))
+                diamond.addLine(to: CGPoint(x: peakPoint.x - 4.5, y: peakPoint.y))
                 diamond.closeSubpath()
                 context.fill(diamond, with: .color(tint))
                 context.stroke(diamond, with: .color(Color(red: 1.0, green: 0.90, blue: 0.52)), lineWidth: 1)
             case .isaac:
-                let outer = CGRect(x: peakPoint.x - 4.2, y: peakPoint.y - 4.2, width: 8.4, height: 8.4)
-                context.fill(Path(ellipseIn: outer), with: .color(Color(red: 0.06, green: 0.04, blue: 0.04)))
-                context.fill(Path(ellipseIn: outer.insetBy(dx: 1.5, dy: 1.5)), with: .color(tint))
-                context.fill(Path(ellipseIn: CGRect(x: peakPoint.x - 1.5, y: peakPoint.y - 1.8, width: 1.8, height: 1.8)), with: .color(.white.opacity(0.85)))
+                let outer = CGRect(x: peakPoint.x - 4.5, y: peakPoint.y - 4.5, width: 9.0, height: 9.0)
+                context.fill(Path(ellipseIn: outer), with: .color(Color(red: 0.05, green: 0.03, blue: 0.03)))
+                context.fill(Path(ellipseIn: outer.insetBy(dx: 1.6, dy: 1.6)), with: .color(tint))
+                context.fill(Path(ellipseIn: CGRect(x: peakPoint.x - 1.5, y: peakPoint.y - 1.9, width: 1.9, height: 1.9)), with: .color(.white.opacity(0.88)))
             case .metro:
-                context.fill(Path(CGRect(x: peakPoint.x - 3, y: peakPoint.y - 3, width: 6, height: 6)), with: .color(tint))
+                context.fill(Path(CGRect(x: peakPoint.x - 3.5, y: peakPoint.y - 3.5, width: 7, height: 7)), with: .color(tint))
             case .liquidGlass:
                 let radius: CGFloat = 3.5
                 context.fill(
@@ -714,6 +751,7 @@ struct HistoryTimeSparklineView: View {
 
     private func drawSegment(
         _ rawPoints: [CGPoint],
+        seriesIndex: Int,
         line: HistoryTimeSparklineSeries,
         in context: inout GraphicsContext,
         plotRect: CGRect,
@@ -737,7 +775,9 @@ struct HistoryTimeSparklineView: View {
         let points: [CGPoint] = switch theme {
         case .minecraft, .terraria:
             finePixelSteps(from: rawPoints, grid: 1.5, plotRect: plotRect)
-        case .liquidGlass, .isaac, .metro:
+        case .metro:
+            finePixelSteps(from: rawPoints, grid: 1.0, plotRect: plotRect)
+        case .liquidGlass, .isaac:
             rawPoints
         }
 
@@ -772,14 +812,15 @@ struct HistoryTimeSparklineView: View {
             )
 
         case .minecraft:
+            // Discrete voxel matrix scan cells under the curve!
             var scanCtx = context
             scanCtx.clip(to: areaPath)
             scanCtx.fill(
                 Path(plotRect),
                 with: .linearGradient(
                     Gradient(colors: [
-                        line.color.opacity(min(0.36, line.fillOpacity * 2.2)),
-                        line.color.opacity(0.04),
+                        line.color.opacity(min(0.38, line.fillOpacity * 2.2)),
+                        line.color.opacity(0.05),
                     ]),
                     startPoint: CGPoint(x: plotRect.midX, y: plotRect.minY),
                     endPoint: CGPoint(x: plotRect.midX, y: plotRect.maxY),
@@ -787,13 +828,18 @@ struct HistoryTimeSparklineView: View {
             )
             var sy = floor(plotRect.minY)
             while sy < plotRect.maxY {
-                scanCtx.fill(Path(CGRect(x: plotRect.minX, y: sy, width: plotRect.width, height: 1.4)), with: .color(line.color.opacity(min(0.24, line.fillOpacity * 1.5))))
-                sy += 3.5
+                scanCtx.fill(Path(CGRect(x: plotRect.minX, y: sy, width: plotRect.width, height: 2.2)), with: .color(line.color.opacity(min(0.24, line.fillOpacity * 1.5))))
+                sy += 4.0
+            }
+            var sx = floor(plotRect.minX)
+            while sx < plotRect.maxX {
+                scanCtx.fill(Path(CGRect(x: sx, y: plotRect.minY, width: 1.0, height: plotRect.height)), with: .color(Color.black.opacity(0.32)))
+                sx += 5.0
             }
             context.stroke(
                 linePath,
-                with: .color(Color.black.opacity(0.82)),
-                style: StrokeStyle(lineWidth: lineWidth + 1.8, lineCap: .square, lineJoin: .miter),
+                with: .color(Color.black.opacity(0.88)),
+                style: StrokeStyle(lineWidth: lineWidth + 2.0, lineCap: .square, lineJoin: .miter),
             )
             context.stroke(
                 linePath,
@@ -806,9 +852,9 @@ struct HistoryTimeSparklineView: View {
                 areaPath,
                 with: .linearGradient(
                     Gradient(stops: [
-                        .init(color: line.color.opacity(min(0.42, line.fillOpacity * 2.5)), location: 0.0),
-                        .init(color: line.color.opacity(min(0.16, line.fillOpacity * 1.1)), location: 0.6),
-                        .init(color: line.color.opacity(0.02), location: 1.0),
+                        .init(color: line.color.opacity(min(0.44, line.fillOpacity * 2.5)), location: 0.0),
+                        .init(color: line.color.opacity(min(0.18, line.fillOpacity * 1.1)), location: 0.6),
+                        .init(color: line.color.opacity(0.03), location: 1.0),
                     ]),
                     startPoint: CGPoint(x: plotRect.midX, y: plotRect.minY),
                     endPoint: CGPoint(x: plotRect.midX, y: plotRect.maxY),
@@ -816,8 +862,8 @@ struct HistoryTimeSparklineView: View {
             )
             context.stroke(
                 linePath,
-                with: .color(line.color.opacity(0.30)),
-                style: StrokeStyle(lineWidth: lineWidth + 3.2, lineCap: .round, lineJoin: .round),
+                with: .color(line.color.opacity(0.32)),
+                style: StrokeStyle(lineWidth: lineWidth + 3.4, lineCap: .round, lineJoin: .round),
             )
             context.stroke(
                 linePath,
@@ -826,23 +872,41 @@ struct HistoryTimeSparklineView: View {
             )
 
         case .isaac:
-            context.fill(
-                areaPath,
+            // Pen-and-ink diagonal crosshatching (`///`) on stained aged ledger parchment!
+            let ink = Color(red: 0.05, green: 0.03, blue: 0.03)
+            var hatchCtx = context
+            hatchCtx.clip(to: areaPath)
+            hatchCtx.fill(
+                Path(plotRect),
                 with: .linearGradient(
                     Gradient(stops: [
-                        .init(color: line.color.opacity(min(0.40, line.fillOpacity * 2.4)), location: 0.0),
-                        .init(color: line.color.opacity(min(0.16, line.fillOpacity * 1.1)), location: 0.62),
-                        .init(color: line.color.opacity(0.02), location: 1.0),
+                        .init(color: line.color.opacity(min(0.42, line.fillOpacity * 2.4)), location: 0.0),
+                        .init(color: line.color.opacity(min(0.16, line.fillOpacity * 1.1)), location: 0.65),
+                        .init(color: line.color.opacity(0.04), location: 1.0),
                     ]),
                     startPoint: CGPoint(x: plotRect.midX, y: plotRect.minY),
                     endPoint: CGPoint(x: plotRect.midX, y: plotRect.maxY),
                 ),
             )
-            let ink = Color(red: 0.05, green: 0.03, blue: 0.03)
+            var hatch = Path()
+            let diag = plotRect.height + 16
+            var hx = plotRect.minX - diag
+            while hx < plotRect.maxX + diag {
+                if seriesIndex.isMultiple(of: 2) {
+                    hatch.move(to: CGPoint(x: hx, y: plotRect.maxY + 2))
+                    hatch.addLine(to: CGPoint(x: hx + diag * 0.78, y: plotRect.minY - 2))
+                } else {
+                    hatch.move(to: CGPoint(x: hx, y: plotRect.minY - 2))
+                    hatch.addLine(to: CGPoint(x: hx + diag * 0.78, y: plotRect.maxY + 2))
+                }
+                hx += 6.5
+            }
+            hatchCtx.stroke(hatch, with: .color(ink.opacity(0.38)), lineWidth: 1.1)
+
             context.stroke(
                 linePath,
-                with: .color(ink.opacity(0.92)),
-                style: StrokeStyle(lineWidth: lineWidth + 2.4, lineCap: .round, lineJoin: .round),
+                with: .color(ink.opacity(0.95)),
+                style: StrokeStyle(lineWidth: lineWidth + 2.6, lineCap: .round, lineJoin: .round),
             )
             context.stroke(
                 linePath,
@@ -851,18 +915,17 @@ struct HistoryTimeSparklineView: View {
             )
 
         case .metro:
-            context.fill(areaPath, with: .color(line.color.opacity(min(0.20, line.fillOpacity * 1.25))))
+            context.fill(areaPath, with: .color(line.color.opacity(min(0.22, line.fillOpacity * 1.3))))
             context.stroke(
                 linePath,
                 with: .color(line.color),
-                style: StrokeStyle(lineWidth: max(2.0, lineWidth), lineCap: .butt, lineJoin: .miter),
+                style: StrokeStyle(lineWidth: max(2.1, lineWidth), lineCap: .square, lineJoin: .miter),
             )
         }
     }
 
     private func finePixelSteps(from rawPoints: [CGPoint], grid: CGFloat, plotRect: CGRect) -> [CGPoint] {
         guard rawPoints.count >= 2 else { return rawPoints }
-        // Subdivide spans wider than 4pt so wide curves never look like blocky wide ledges
         var dense: [CGPoint] = [rawPoints[0]]
         for i in 1..<rawPoints.count {
             let a = rawPoints[i - 1]
@@ -938,39 +1001,45 @@ struct HistoryTimeSparklineView: View {
         xDomain: ClosedRange<Date>,
         yDomain: ClosedRange<Double>,
         theme: PeakmonTheme,
-        isDark: Bool,
+        isDark _: Bool,
     ) {
-        // Recessed theme chart well
         switch theme {
         case .liquidGlass:
             break
         case .minecraft:
-            context.fill(Path(plotRect), with: .color(Color(red: 0.08, green: 0.09, blue: 0.10).opacity(0.86)))
+            context.fill(Path(plotRect), with: .color(Color(red: 0.055, green: 0.062, blue: 0.072).opacity(0.94)))
+            let cell = Color(red: 0.34, green: 0.88, blue: 0.38).opacity(0.05)
+            var gx = plotRect.minX + 12
+            while gx < plotRect.maxX - 2 {
+                context.fill(Path(CGRect(x: gx, y: plotRect.minY + 2, width: 1, height: plotRect.height - 4)), with: .color(cell))
+                gx += 12
+            }
         case .terraria:
             context.fill(
                 Path(plotRect),
                 with: .linearGradient(
                     Gradient(colors: [
-                        Color(red: 0.04, green: 0.05, blue: 0.14).opacity(0.86),
-                        Color(red: 0.07, green: 0.10, blue: 0.24).opacity(0.80),
+                        Color(red: 0.035, green: 0.045, blue: 0.14).opacity(0.90),
+                        Color(red: 0.07, green: 0.10, blue: 0.24).opacity(0.86),
                     ]),
                     startPoint: CGPoint(x: plotRect.midX, y: plotRect.minY),
                     endPoint: CGPoint(x: plotRect.midX, y: plotRect.maxY),
                 ),
             )
         case .isaac:
-            context.fill(Path(plotRect), with: .color(Color(red: 0.12, green: 0.09, blue: 0.08).opacity(0.76)))
+            // Backed by real `isaac_chart_paper` vellum!
+            break
         case .metro:
-            context.fill(Path(plotRect), with: .color(isDark ? Color.white.opacity(0.025) : Color.black.opacity(0.02)))
+            context.fill(Path(plotRect), with: .color(Color.black.opacity(0.32)))
         }
 
         drawThresholdBands(in: &context, plotRect: plotRect, yDomain: yDomain)
 
         let gridColor: Color = switch theme {
-        case .minecraft: Color(red: 0.42, green: 0.90, blue: 0.45).opacity(0.10)
-        case .terraria: Color(red: 0.48, green: 0.72, blue: 1.0).opacity(0.13)
-        case .isaac: Color(red: 0.88, green: 0.78, blue: 0.65).opacity(0.10)
-        case .metro: isDark ? Color.white.opacity(0.09) : Color.black.opacity(0.08)
+        case .minecraft: Color(red: 0.42, green: 0.90, blue: 0.45).opacity(0.11)
+        case .terraria: Color(red: 0.48, green: 0.72, blue: 1.0).opacity(0.14)
+        case .isaac: Color(red: 0.12, green: 0.07, blue: 0.05).opacity(0.26)
+        case .metro: Color.white.opacity(0.11)
         case .liquidGlass: Color.gray.opacity(0.13)
         }
 
@@ -979,7 +1048,7 @@ struct HistoryTimeSparklineView: View {
             var path = Path()
             path.move(to: CGPoint(x: plotRect.minX, y: y))
             path.addLine(to: CGPoint(x: plotRect.maxX, y: y))
-            context.stroke(path, with: .color(gridColor), lineWidth: theme.isPixelArt ? 1.0 : 0.5)
+            context.stroke(path, with: .color(gridColor), lineWidth: theme.isPixelArt ? 1.0 : 0.6)
         }
 
         for tick in xTicks(for: xDomain) {
@@ -987,7 +1056,7 @@ struct HistoryTimeSparklineView: View {
             var path = Path()
             path.move(to: CGPoint(x: x, y: plotRect.minY))
             path.addLine(to: CGPoint(x: x, y: plotRect.maxY))
-            context.stroke(path, with: .color(gridColor.opacity(0.75)), lineWidth: theme.isPixelArt ? 1.0 : 0.5)
+            context.stroke(path, with: .color(gridColor.opacity(0.75)), lineWidth: theme.isPixelArt ? 1.0 : 0.6)
         }
     }
 
@@ -1009,7 +1078,7 @@ struct HistoryTimeSparklineView: View {
                 width: plotRect.width,
                 height: max(1, abs(yBottom - yTop)),
             )
-            context.fill(Path(rect), with: .color(band.tint.color.opacity(0.065)))
+            context.fill(Path(rect), with: .color(band.tint.color.opacity(0.08)))
 
             let thresholdY = yPosition(for: lower, in: plotRect, yDomain: yDomain)
             var thresholdLine = Path()
@@ -1017,8 +1086,8 @@ struct HistoryTimeSparklineView: View {
             thresholdLine.addLine(to: CGPoint(x: plotRect.maxX, y: thresholdY))
             context.stroke(
                 thresholdLine,
-                with: .color(band.tint.color.opacity(0.42)),
-                style: StrokeStyle(lineWidth: 0.9, dash: [4, 4]),
+                with: .color(band.tint.color.opacity(0.48)),
+                style: StrokeStyle(lineWidth: 1.0, dash: [4, 4]),
             )
         }
     }
@@ -1029,23 +1098,35 @@ struct HistoryTimeSparklineView: View {
         xDomain: ClosedRange<Date>,
         yDomain: ClosedRange<Double>,
         theme: PeakmonTheme,
-        isDark: Bool,
+        isDark _: Bool,
     ) {
         switch theme {
         case .minecraft:
             let w = plotRect.width
             let h = plotRect.height
-            context.fill(Path(CGRect(x: plotRect.minX, y: plotRect.minY, width: w, height: 2)), with: .color(Color.black.opacity(0.85)))
-            context.fill(Path(CGRect(x: plotRect.minX, y: plotRect.minY, width: 2, height: h)), with: .color(Color.black.opacity(0.85)))
-            context.fill(Path(CGRect(x: plotRect.minX, y: plotRect.maxY - 1.5, width: w, height: 1.5)), with: .color(Color.white.opacity(0.22)))
-            context.fill(Path(CGRect(x: plotRect.maxX - 1.5, y: plotRect.minY, width: 1.5, height: h)), with: .color(Color.white.opacity(0.22)))
+            context.fill(Path(CGRect(x: plotRect.minX, y: plotRect.minY, width: w, height: 2.2)), with: .color(Color.black.opacity(0.92)))
+            context.fill(Path(CGRect(x: plotRect.minX, y: plotRect.minY, width: 2.2, height: h)), with: .color(Color.black.opacity(0.92)))
+            context.fill(Path(CGRect(x: plotRect.minX, y: plotRect.maxY - 2.0, width: w, height: 2.0)), with: .color(Color.white.opacity(0.26)))
+            context.fill(Path(CGRect(x: plotRect.maxX - 2.0, y: plotRect.minY, width: 2.0, height: h)), with: .color(Color.white.opacity(0.26)))
         case .terraria:
+            let gold = Color(red: 0.96, green: 0.78, blue: 0.30)
             context.stroke(Path(plotRect), with: .color(Color(red: 0.04, green: 0.03, blue: 0.11)), lineWidth: 2)
-            context.stroke(Path(plotRect.insetBy(dx: 1, dy: 1)), with: .color(Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.65)), lineWidth: 1.2)
+            context.stroke(Path(plotRect.insetBy(dx: 1, dy: 1)), with: .color(gold.opacity(0.72)), lineWidth: 1.3)
+            for (cx, cy) in [(plotRect.minX + 2, plotRect.minY + 2), (plotRect.maxX - 6, plotRect.minY + 2), (plotRect.minX + 2, plotRect.maxY - 6), (plotRect.maxX - 6, plotRect.maxY - 6)] {
+                context.fill(Path(CGRect(x: cx, y: cy, width: 4, height: 4)), with: .color(gold))
+                context.fill(Path(CGRect(x: cx + 1, y: cy + 1, width: 2, height: 2)), with: .color(Color(red: 0.94, green: 0.22, blue: 0.34)))
+            }
         case .isaac:
-            context.stroke(Path(plotRect), with: .color(Color(red: 0.05, green: 0.03, blue: 0.03)), lineWidth: 2.2)
+            let ink = Color(red: 0.05, green: 0.03, blue: 0.03)
+            let wobbly = IsaacWobblyRectShape(seed: 241, amplitude: 1.5).path(in: plotRect)
+            context.stroke(wobbly, with: .color(ink), lineWidth: 2.6)
+            let staple = Color(red: 0.58, green: 0.55, blue: 0.52)
+            for (sx, sy) in [(plotRect.minX + 5, plotRect.minY + 4), (plotRect.maxX - 11, plotRect.minY + 4), (plotRect.minX + 5, plotRect.maxY - 7), (plotRect.maxX - 11, plotRect.maxY - 7)] {
+                context.fill(Path(CGRect(x: sx - 1, y: sy - 1, width: 7, height: 4)), with: .color(ink))
+                context.fill(Path(CGRect(x: sx, y: sy, width: 5, height: 2)), with: .color(staple))
+            }
         case .metro:
-            context.stroke(Path(plotRect), with: .color(isDark ? Color.white.opacity(0.16) : Color.black.opacity(0.14)), lineWidth: 1.0)
+            context.stroke(Path(plotRect), with: .color(Color.white.opacity(0.22)), lineWidth: 1.0)
         case .liquidGlass:
             let axisColor = Color.gray.opacity(0.36)
             var axes = Path()
@@ -1059,7 +1140,8 @@ struct HistoryTimeSparklineView: View {
         case .terraria: Color(red: 0.96, green: 0.84, blue: 0.54)
         case .isaac: Color(red: 0.88, green: 0.80, blue: 0.68)
         case .minecraft: Color(red: 0.86, green: 0.86, blue: 0.86)
-        case .liquidGlass, .metro: Color.secondary
+        case .metro: Color.white.opacity(0.75)
+        case .liquidGlass: Color.secondary
         }
         let labelFont: Font = theme.isPixelArt ? .peakmonPixel(size: 9.0) : .caption2.monospacedDigit()
 

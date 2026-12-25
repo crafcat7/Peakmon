@@ -2,9 +2,8 @@
 //  DashboardMemoryCard.swift
 //  Peakmon
 //
-//  Memory panel for the unified dashboard — upgraded with PeakmonPixel
-//  bitmap typography, Minecraft 10-icon Iron Armor HUD meter, and
-//  Binding of Isaac Red/Soul Heart bar + Key/Bomb/Chest/Penny pickups!
+//  Memory panel for the unified dashboard across all 5 visual themes,
+//  including full-bleed Royal Purple Windows 8 Metro Live Tiles!
 //
 
 import PeakmonCore
@@ -32,7 +31,7 @@ struct DashboardMemoryCard: View {
         switch pressureLevel {
         case 2: .yellow
         case 4, 8: .red
-        default: theme.isPixelArt ? Color(red: 0.42, green: 0.94, blue: 0.48) : .primary
+        default: theme.isPixelArt ? Color(red: 0.42, green: 0.94, blue: 0.48) : (theme == .metro ? .white : .primary)
         }
     }
 
@@ -42,7 +41,7 @@ struct DashboardMemoryCard: View {
         case 4: "Urgent"
         case 8: "Critical"
         default: "Normal"
-    }
+        }
     }
 
     var body: some View {
@@ -60,7 +59,8 @@ struct DashboardMemoryCard: View {
     // MARK: - Summary
 
     private var summary: some View {
-        VStack(alignment: .leading, spacing: dashboardSummarySpacing) {
+        let onMetro = theme == .metro
+        return VStack(alignment: .leading, spacing: dashboardSummarySpacing) {
             HStack(alignment: .firstTextBaseline, spacing: dashboardHeadlineUnitSpacing) {
                 Text(DashboardFormatting.bytesHeadline(used))
                     .peakmonHeroNumber(size: dashboardHeadlineNumberSize)
@@ -69,8 +69,8 @@ struct DashboardMemoryCard: View {
                 Text("Used")
                     .font(theme.isPixelArt
                           ? .peakmonPixel(size: 12)
-                          : .subheadline.weight(theme == .metro ? .light : .semibold))
-                    .foregroundStyle(.secondary)
+                          : .subheadline.weight(onMetro ? .light : .semibold))
+                    .foregroundStyle(onMetro ? Color.white.opacity(0.82) : .secondary)
                     .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
             }
             .lineLimit(1)
@@ -84,13 +84,13 @@ struct DashboardMemoryCard: View {
                     .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                 Text("Used")
                     .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(onMetro ? Color.white.opacity(0.78) : .secondary)
                 Text("·")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(onMetro ? Color.white.opacity(0.65) : .secondary)
                 Text(LocalizedStringKey(pressureLabel))
                     .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(onMetro ? Color.white.opacity(0.88) : .secondary)
 
                 Spacer(minLength: 4)
 
@@ -116,7 +116,6 @@ struct DashboardMemoryCard: View {
                         )
                     }
                 } else if theme == .isaac {
-                    // Iconic Isaac Red Container Hearts + Blue Soul Hearts HUD row!
                     isaacMixedHeartRow(count: 7, fraction: usedPercent / 100.0)
                 }
             }
@@ -190,7 +189,8 @@ struct DashboardMemoryCard: View {
         color: Color,
         isaacSprite: String,
     ) -> some View {
-        HStack(spacing: 8) {
+        let onMetro = theme == .metro
+        return HStack(spacing: 8) {
             Group {
                 switch theme {
                 case .liquidGlass:
@@ -204,21 +204,22 @@ struct DashboardMemoryCard: View {
                 case .isaac:
                     PeakmonPixelSprite(isaacSprite, width: 13, height: 11)
                 case .metro:
-                    Rectangle().fill(color).frame(width: 8, height: 8)
+                    Rectangle().fill(Color.white).frame(width: 6, height: 6)
                 }
             }
             Text(LocalizedStringKey(label))
                 .font(theme.isPixelArt
                       ? .peakmonPixel(size: 10)
                       : .caption.weight(.medium))
+                .foregroundStyle(onMetro ? Color.white.opacity(0.88) : .primary)
                 .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                 .frame(width: 92, alignment: .leading)
                 .lineLimit(1)
 
-            if theme.isPixelArt {
+            if theme != .liquidGlass {
                 ProportionalBarView(
                     fraction: fraction,
-                    color: color,
+                    color: onMetro ? .white : color,
                     height: 5,
                     showsOrnateCrest: false,
                 )
@@ -228,9 +229,9 @@ struct DashboardMemoryCard: View {
                 .font(theme.isPixelArt
                       ? .peakmonPixel(size: 10)
                       : .caption.monospacedDigit())
-                .foregroundStyle(theme.isPixelArt ? Color.white : Color.primary)
+                .foregroundStyle(theme.usesDarkWorldCanvas ? Color.white : Color.primary)
                 .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
-                .frame(minWidth: 52, maxWidth: theme.isPixelArt ? 64 : .infinity, alignment: .trailing)
+                .frame(minWidth: 52, maxWidth: theme != .liquidGlass ? 64 : .infinity, alignment: .trailing)
                 .lineLimit(1)
         }
     }

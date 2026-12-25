@@ -3,7 +3,8 @@
 //  Peakmon
 //
 //  Recorded window averages with time-specific inspection, styled across
-//  Liquid Glass, Minecraft, Terraria, Binding of Isaac, and Microsoft Metro.
+//  Liquid Glass, Minecraft voxel matrix, Terraria gilded scrying crystal,
+//  Binding of Isaac stained graph-ledger parchment + crosshatching, and Metro.
 //
 
 import PeakmonCore
@@ -29,7 +30,7 @@ struct FrameRateObservationChart: View {
         case .liquidGlass: .accentColor
         case .minecraft: Color(hex: "#58E84C") ?? .green
         case .terraria: Color(hex: "#4CC3FF") ?? .cyan
-        case .isaac: Color(hex: "#E0363C") ?? .red
+        case .isaac: Color(hex: "#D6262C") ?? .red
         case .metro: Color(hex: "#0078D7") ?? .blue
         }
     }
@@ -45,6 +46,36 @@ struct FrameRateObservationChart: View {
             let plot = plotRect(for: proxy.size)
 
             ZStack(alignment: .topLeading) {
+                // Real stained aged graph-ledger parchment scrap behind Isaac's FPS chart!
+                if activeTheme == .isaac {
+                    let wobbly = IsaacWobblyRectShape(seed: 313, amplitude: 1.5)
+                    ZStack {
+                        wobbly.fill(Color.black.opacity(0.45)).offset(x: 1.5, y: 2.0)
+                        ZStack {
+                            Color(red: 0.42, green: 0.34, blue: 0.25)
+                            PeakmonTiledPixelCanvas(
+                                tileName: "isaac_chart_paper",
+                                tileSize: 256,
+                                smoothInterpolation: true,
+                                staggerRows: true,
+                                seed: 313,
+                            )
+                            Color(red: 0.86, green: 0.76, blue: 0.58)
+                                .opacity(0.14)
+                            RadialGradient(
+                                colors: [.clear, Color.black.opacity(0.28)],
+                                center: .center,
+                                startRadius: 50,
+                                endRadius: 420,
+                            )
+                        }
+                        .clipShape(wobbly)
+                    }
+                    .frame(width: plot.width, height: plot.height)
+                    .position(x: plot.midX, y: plot.midY)
+                    .allowsHitTesting(false)
+                }
+
                 Canvas(rendersAsynchronously: false) { context, size in
                     let plot = plotRect(for: size)
                     drawWellBackground(in: &context, plot: plot, yMaximum: yMaximum, theme: activeTheme, isDark: isDark)
@@ -187,38 +218,45 @@ struct FrameRateObservationChart: View {
     private func drawWellBackground(
         in context: inout GraphicsContext,
         plot: CGRect,
-        yMaximum: Double,
+        yMaximum _: Double,
         theme: PeakmonTheme,
-        isDark: Bool,
+        isDark _: Bool,
     ) {
         switch theme {
         case .liquidGlass:
             break
         case .minecraft:
-            context.fill(Path(plot), with: .color(Color(red: 0.08, green: 0.09, blue: 0.10).opacity(0.86)))
+            context.fill(Path(plot), with: .color(Color(red: 0.055, green: 0.062, blue: 0.072).opacity(0.94)))
+            let cell = Color(red: 0.34, green: 0.88, blue: 0.38).opacity(0.05)
+            var gx = plot.minX + 12
+            while gx < plot.maxX - 2 {
+                context.fill(Path(CGRect(x: gx, y: plot.minY + 2, width: 1, height: plot.height - 4)), with: .color(cell))
+                gx += 12
+            }
         case .terraria:
             context.fill(
                 Path(plot),
                 with: .linearGradient(
                     Gradient(colors: [
-                        Color(red: 0.04, green: 0.05, blue: 0.14).opacity(0.86),
-                        Color(red: 0.07, green: 0.10, blue: 0.24).opacity(0.80),
+                        Color(red: 0.035, green: 0.045, blue: 0.14).opacity(0.90),
+                        Color(red: 0.07, green: 0.10, blue: 0.24).opacity(0.86),
                     ]),
                     startPoint: CGPoint(x: plot.midX, y: plot.minY),
                     endPoint: CGPoint(x: plot.midX, y: plot.maxY),
                 ),
             )
         case .isaac:
-            context.fill(Path(plot), with: .color(Color(red: 0.12, green: 0.09, blue: 0.08).opacity(0.76)))
+            // Backed by real `isaac_chart_paper` vellum!
+            break
         case .metro:
-            context.fill(Path(plot), with: .color(isDark ? Color.white.opacity(0.025) : Color.black.opacity(0.02)))
+            context.fill(Path(plot), with: .color(Color.black.opacity(0.32)))
         }
 
         let grid: Color = switch theme {
-        case .minecraft: Color(red: 0.42, green: 0.90, blue: 0.45).opacity(0.10)
-        case .terraria: Color(red: 0.48, green: 0.72, blue: 1.0).opacity(0.13)
-        case .isaac: Color(red: 0.88, green: 0.78, blue: 0.65).opacity(0.10)
-        case .metro: isDark ? Color.white.opacity(0.09) : Color.black.opacity(0.08)
+        case .minecraft: Color(red: 0.42, green: 0.90, blue: 0.45).opacity(0.11)
+        case .terraria: Color(red: 0.48, green: 0.72, blue: 1.0).opacity(0.14)
+        case .isaac: Color(red: 0.12, green: 0.07, blue: 0.05).opacity(0.26)
+        case .metro: Color.white.opacity(0.11)
         case .liquidGlass: Color.gray.opacity(0.13)
         }
 
@@ -227,14 +265,14 @@ struct FrameRateObservationChart: View {
             var line = Path()
             line.move(to: CGPoint(x: plot.minX, y: y))
             line.addLine(to: CGPoint(x: plot.maxX, y: y))
-            context.stroke(line, with: .color(grid), lineWidth: theme.isPixelArt ? 1.0 : 0.5)
+            context.stroke(line, with: .color(grid), lineWidth: theme.isPixelArt ? 1.0 : 0.6)
         }
         for seconds in [0.0, 15, 30, 45, 60] {
             let x = positionX(seconds, in: plot)
             var line = Path()
             line.move(to: CGPoint(x: x, y: plot.minY))
             line.addLine(to: CGPoint(x: x, y: plot.maxY))
-            context.stroke(line, with: .color(grid.opacity(0.75)), lineWidth: theme.isPixelArt ? 1.0 : 0.5)
+            context.stroke(line, with: .color(grid.opacity(0.75)), lineWidth: theme.isPixelArt ? 1.0 : 0.6)
         }
     }
 
@@ -243,21 +281,33 @@ struct FrameRateObservationChart: View {
         plot: CGRect,
         yMaximum: Double,
         theme: PeakmonTheme,
-        isDark: Bool,
+        isDark _: Bool,
     ) {
         switch theme {
         case .minecraft:
-            context.fill(Path(CGRect(x: plot.minX, y: plot.minY, width: plot.width, height: 2)), with: .color(Color.black.opacity(0.85)))
-            context.fill(Path(CGRect(x: plot.minX, y: plot.minY, width: 2, height: plot.height)), with: .color(Color.black.opacity(0.85)))
-            context.fill(Path(CGRect(x: plot.minX, y: plot.maxY - 1.5, width: plot.width, height: 1.5)), with: .color(Color.white.opacity(0.22)))
-            context.fill(Path(CGRect(x: plot.maxX - 1.5, y: plot.minY, width: 1.5, height: plot.height)), with: .color(Color.white.opacity(0.22)))
+            context.fill(Path(CGRect(x: plot.minX, y: plot.minY, width: plot.width, height: 2.2)), with: .color(Color.black.opacity(0.92)))
+            context.fill(Path(CGRect(x: plot.minX, y: plot.minY, width: 2.2, height: plot.height)), with: .color(Color.black.opacity(0.92)))
+            context.fill(Path(CGRect(x: plot.minX, y: plot.maxY - 2.0, width: plot.width, height: 2.0)), with: .color(Color.white.opacity(0.26)))
+            context.fill(Path(CGRect(x: plot.maxX - 2.0, y: plot.minY, width: 2.0, height: plot.height)), with: .color(Color.white.opacity(0.26)))
         case .terraria:
+            let gold = Color(red: 0.96, green: 0.78, blue: 0.30)
             context.stroke(Path(plot), with: .color(Color(red: 0.04, green: 0.03, blue: 0.11)), lineWidth: 2)
-            context.stroke(Path(plot.insetBy(dx: 1, dy: 1)), with: .color(Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.65)), lineWidth: 1.2)
+            context.stroke(Path(plot.insetBy(dx: 1, dy: 1)), with: .color(gold.opacity(0.72)), lineWidth: 1.3)
+            for (cx, cy) in [(plot.minX + 2, plot.minY + 2), (plot.maxX - 6, plot.minY + 2), (plot.minX + 2, plot.maxY - 6), (plot.maxX - 6, plot.maxY - 6)] {
+                context.fill(Path(CGRect(x: cx, y: cy, width: 4, height: 4)), with: .color(gold))
+                context.fill(Path(CGRect(x: cx + 1, y: cy + 1, width: 2, height: 2)), with: .color(Color(red: 0.94, green: 0.22, blue: 0.34)))
+            }
         case .isaac:
-            context.stroke(Path(plot), with: .color(Color(red: 0.05, green: 0.03, blue: 0.03)), lineWidth: 2.2)
+            let ink = Color(red: 0.05, green: 0.03, blue: 0.03)
+            let wobbly = IsaacWobblyRectShape(seed: 313, amplitude: 1.5).path(in: plot)
+            context.stroke(wobbly, with: .color(ink), lineWidth: 2.6)
+            let staple = Color(red: 0.58, green: 0.55, blue: 0.52)
+            for (sx, sy) in [(plot.minX + 5, plot.minY + 4), (plot.maxX - 11, plot.minY + 4), (plot.minX + 5, plot.maxY - 7), (plot.maxX - 11, plot.maxY - 7)] {
+                context.fill(Path(CGRect(x: sx - 1, y: sy - 1, width: 7, height: 4)), with: .color(ink))
+                context.fill(Path(CGRect(x: sx, y: sy, width: 5, height: 2)), with: .color(staple))
+            }
         case .metro:
-            context.stroke(Path(plot), with: .color(isDark ? Color.white.opacity(0.16) : Color.black.opacity(0.14)), lineWidth: 1.0)
+            context.stroke(Path(plot), with: .color(Color.white.opacity(0.22)), lineWidth: 1.0)
         case .liquidGlass:
             var axes = Path()
             axes.move(to: CGPoint(x: plot.minX, y: plot.minY))
@@ -270,7 +320,8 @@ struct FrameRateObservationChart: View {
         case .terraria: Color(red: 0.96, green: 0.84, blue: 0.54)
         case .isaac: Color(red: 0.88, green: 0.80, blue: 0.68)
         case .minecraft: Color(red: 0.86, green: 0.86, blue: 0.86)
-        case .liquidGlass, .metro: Color.secondary
+        case .metro: Color.white.opacity(0.75)
+        case .liquidGlass: Color.secondary
         }
         let labelFont: Font = theme.isPixelArt ? .peakmonPixel(size: 9.0) : .caption2.monospacedDigit()
 
@@ -328,18 +379,18 @@ struct FrameRateObservationChart: View {
         guard end > start else { return }
         let x = positionX(start, in: plot)
         let rect = CGRect(x: x, y: plot.minY, width: positionX(end, in: plot) - x, height: plot.height)
-        context.fill(Path(rect), with: .color(theme.isPixelArt ? .black.opacity(0.28) : .gray.opacity(0.035)))
+        context.fill(Path(rect), with: .color(theme.isPixelArt ? .black.opacity(0.38) : .gray.opacity(0.035)))
         for boundary in [rect.minX, rect.maxX] {
             var line = Path()
             line.move(to: CGPoint(x: boundary, y: plot.minY))
             line.addLine(to: CGPoint(x: boundary, y: plot.maxY))
-            context.stroke(line, with: .color(.gray.opacity(0.32)), style: StrokeStyle(lineWidth: 0.9, dash: [4, 5]))
+            context.stroke(line, with: .color(.gray.opacity(0.36)), style: StrokeStyle(lineWidth: 0.9, dash: [4, 5]))
         }
         if rect.width >= 100 {
             context.draw(
                 Text("Not measured")
                     .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption2)
-                    .foregroundStyle(.secondary),
+                    .foregroundStyle(theme == .isaac ? Color(red: 0.92, green: 0.84, blue: 0.72) : .secondary),
                 at: CGPoint(x: rect.midX, y: rect.midY),
             )
         }
@@ -409,10 +460,15 @@ struct FrameRateObservationChart: View {
             scanCtx.fill(Path(plot), with: .color(color.opacity(0.18)))
             var sy = floor(plot.minY)
             while sy < plot.maxY {
-                scanCtx.fill(Path(CGRect(x: plot.minX, y: sy, width: plot.width, height: 1.4)), with: .color(color.opacity(0.22)))
-                sy += 3.5
+                scanCtx.fill(Path(CGRect(x: plot.minX, y: sy, width: plot.width, height: 2.2)), with: .color(color.opacity(0.24)))
+                sy += 4.0
             }
-            context.stroke(line, with: .color(.black.opacity(0.85)), style: StrokeStyle(lineWidth: 3.6, lineCap: .square, lineJoin: .miter))
+            var sx = floor(plot.minX)
+            while sx < plot.maxX {
+                scanCtx.fill(Path(CGRect(x: sx, y: plot.minY, width: 1.0, height: plot.height)), with: .color(Color.black.opacity(0.32)))
+                sx += 5.0
+            }
+            context.stroke(line, with: .color(.black.opacity(0.88)), style: StrokeStyle(lineWidth: 3.8, lineCap: .square, lineJoin: .miter))
             context.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 2.2, lineCap: .square, lineJoin: .miter))
             let head = CGRect(x: last.x - 3, y: last.y - 3, width: 6, height: 6)
             context.fill(Path(head.insetBy(dx: -1, dy: -1)), with: .color(.black))
@@ -422,12 +478,12 @@ struct FrameRateObservationChart: View {
             context.fill(
                 area,
                 with: .linearGradient(
-                    Gradient(colors: [color.opacity(0.32), color.opacity(0.03)]),
+                    Gradient(colors: [color.opacity(0.34), color.opacity(0.04)]),
                     startPoint: CGPoint(x: plot.midX, y: plot.minY),
                     endPoint: CGPoint(x: plot.midX, y: plot.maxY),
                 ),
             )
-            context.stroke(line, with: .color(color.opacity(0.30)), style: StrokeStyle(lineWidth: 5.0, lineCap: .round, lineJoin: .round))
+            context.stroke(line, with: .color(color.opacity(0.32)), style: StrokeStyle(lineWidth: 5.0, lineCap: .round, lineJoin: .round))
             context.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 2.2, lineCap: .square, lineJoin: .miter))
             var diamond = Path()
             diamond.move(to: CGPoint(x: last.x, y: last.y - 4))
@@ -438,25 +494,38 @@ struct FrameRateObservationChart: View {
             context.fill(diamond, with: .color(Color(red: 1.0, green: 0.92, blue: 0.56)))
 
         case .isaac:
-            context.fill(
-                area,
+            // Pen-and-ink diagonal crosshatching (`///`) on stained aged ledger parchment!
+            let ink = Color(red: 0.05, green: 0.03, blue: 0.03)
+            var hatchCtx = context
+            hatchCtx.clip(to: area)
+            hatchCtx.fill(
+                Path(plot),
                 with: .linearGradient(
-                    Gradient(colors: [color.opacity(0.34), color.opacity(0.03)]),
+                    Gradient(colors: [color.opacity(0.36), color.opacity(0.10)]),
                     startPoint: CGPoint(x: plot.midX, y: plot.minY),
                     endPoint: CGPoint(x: plot.midX, y: plot.maxY),
                 ),
             )
-            let ink = Color(red: 0.05, green: 0.03, blue: 0.03)
-            context.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: 4.2, lineCap: .round, lineJoin: .round))
+            var hatch = Path()
+            let diag = plot.height + 16
+            var hx = plot.minX - diag
+            while hx < plot.maxX + diag {
+                hatch.move(to: CGPoint(x: hx, y: plot.maxY + 2))
+                hatch.addLine(to: CGPoint(x: hx + diag * 0.78, y: plot.minY - 2))
+                hx += 6.5
+            }
+            hatchCtx.stroke(hatch, with: .color(ink.opacity(0.38)), lineWidth: 1.1)
+
+            context.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: 4.4, lineCap: .round, lineJoin: .round))
             context.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
             let head = CGRect(x: last.x - 4, y: last.y - 4, width: 8, height: 8)
             context.fill(Path(ellipseIn: head), with: .color(ink))
             context.fill(Path(ellipseIn: head.insetBy(dx: 1.5, dy: 1.5)), with: .color(color))
 
         case .metro:
-            context.fill(area, with: .color(color.opacity(0.18)))
-            context.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 2.0, lineCap: .butt, lineJoin: .miter))
-            context.fill(Path(CGRect(x: last.x - 3, y: last.y - 3, width: 6, height: 6)), with: .color(color))
+            context.fill(area, with: .color(color.opacity(0.20)))
+            context.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 2.2, lineCap: .square, lineJoin: .miter))
+            context.fill(Path(CGRect(x: last.x - 3, y: last.y - 3, width: 6, height: 6)), with: .color(.white))
         }
     }
 
@@ -466,7 +535,7 @@ struct FrameRateObservationChart: View {
         plot: CGRect,
         theme: PeakmonTheme,
     ) {
-        let markColor = theme == .terraria ? Color(red: 1.0, green: 0.80, blue: 0.28) : Color.orange
+        let markColor = theme == .terraria ? Color(red: 1.0, green: 0.80, blue: 0.28) : (theme == .isaac ? Color(red: 0.14, green: 0.08, blue: 0.06) : Color.orange)
         for marker in session.markers {
             let seconds = marker.timestamp.timeIntervalSince(startedAt)
             guard seconds >= 0, seconds <= duration else { continue }
@@ -477,13 +546,13 @@ struct FrameRateObservationChart: View {
             line.addLine(to: CGPoint(x: x, y: plot.maxY))
             context.stroke(
                 line,
-                with: .color(markColor.opacity(selected ? 0.95 : 0.62)),
-                style: StrokeStyle(lineWidth: selected ? 1.8 : 1.0, dash: selected ? [] : [3, 4]),
+                with: .color(markColor.opacity(selected ? 0.95 : 0.72)),
+                style: StrokeStyle(lineWidth: selected ? 1.8 : 1.2, dash: selected ? [] : [3, 4]),
             )
-            let r: CGFloat = selected ? 3.5 : 2.5
+            let r: CGFloat = selected ? 3.8 : 2.8
             let cap = CGRect(x: x - r, y: plot.minY, width: r * 2, height: r * 2)
             if theme.usesSharpGeometry {
-                context.fill(Path(cap), with: .color(markColor))
+                context.fill(Path(cap), with: .color(theme == .isaac ? Color.orange : markColor))
             } else {
                 context.fill(Path(ellipseIn: cap), with: .color(markColor))
             }

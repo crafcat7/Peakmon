@@ -24,7 +24,14 @@ struct MemoryCard: View {
     }
 
     private var pressureStateTint: Color {
-        switch pressureLevel {
+        if theme == .metro {
+            return switch pressureLevel {
+            case 2: .yellow
+            case 4, 8: .orange
+            default: .white
+            }
+        }
+        return switch pressureLevel {
         case 2: .yellow
         case 4, 8: .red
         default: .green
@@ -32,7 +39,8 @@ struct MemoryCard: View {
     }
 
     private var usedValueTint: Color {
-        pressureLevel == nil || pressureLevel == 1 ? .primary : pressureStateTint
+        if theme == .metro { return .white }
+        return pressureLevel == nil || pressureLevel == 1 ? .primary : pressureStateTint
     }
 
     private var pressureLabel: String {
@@ -61,21 +69,24 @@ struct MemoryCard: View {
     }
 
     private var memoryStatus: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let onMetro = theme == .metro
+        return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text(DashboardFormatting.bytes(used))
-                    .font(theme.isPixelArt ? .peakmonPixel(size: 13.5) : .title3.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(tint)
+                    .font(theme.isPixelArt
+                          ? .peakmonPixel(size: 13.5)
+                          : (onMetro ? .system(size: 21, weight: .light).monospacedDigit() : .title3.monospacedDigit().weight(.semibold)))
+                    .foregroundStyle(onMetro ? Color.white : tint)
                     .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                 Text("used")
                     .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(onMetro ? Color.white.opacity(0.78) : .secondary)
             }
 
             HStack(spacing: 7) {
                 Text("Pressure")
                     .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(onMetro ? Color.white.opacity(0.78) : .secondary)
                 Spacer(minLength: 8)
                 Group {
                     if theme.usesSharpGeometry {

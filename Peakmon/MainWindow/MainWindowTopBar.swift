@@ -4,11 +4,11 @@
 //
 //  Top navigation control of the unified main window:
 //    • liquidGlass: Floating continuous Capsule pill
-//    • minecraft:   Unified chunky 3D Stone Hotbar Tray flanked by pixel Wall Torches
+//    • minecraft:   Stepped Voxel 3D Stone Hotbar Tray flanked by pixel Wall Torches
 //    • terraria:    Flanked by Golden Valkyrie Pixel Wings, gilded royal-sapphire tabs
-//    • isaac:       Hand-inked Basement Boss-Door slate plaque flanked by Blue Soul Fires,
-//                   Soul Heart / Treasure Chest / Brimstone / D6 sprites & parchment active rim
-//    • metro:       Flat Modern UI Pivot header + 3pt solid Cobalt underline
+//    • isaac:       Organically Chipped Basalt Stone Plaque flanked by Blue Soul Fires,
+//                   with real Deckle-Torn Fibrous Parchment active tab
+//    • metro:       Authentic Windows 8 / Windows Phone frameless lowercase Panorama Pivot
 //
 
 import PeakmonUI
@@ -97,7 +97,7 @@ struct MainWindowTopBar: View {
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
-    // MARK: - 2. Minecraft Unified 3D Stone Hotbar Tray
+    // MARK: - 2. Minecraft Stepped Voxel 3D Stone Hotbar Tray
 
     private func minecraftTabSprite(for tab: MainWindowTab) -> String {
         switch tab {
@@ -114,6 +114,7 @@ struct MainWindowTopBar: View {
         let activeOakFill = Color(red: 0.32, green: 0.22, blue: 0.13)
         let grassGreen = Color(red: 0.38, green: 0.88, blue: 0.24)
         let goldText = Color(red: 1.0, green: 0.88, blue: 0.36)
+        let trayShape = VoxelNotchedRectShape(notch: 3.5)
 
         return HStack(spacing: 10) {
             PeakmonPixelSprite("mc_torch", size: 26)
@@ -172,22 +173,21 @@ struct MainWindowTopBar: View {
                         .allowsHitTesting(false)
                     }
             }
-            .padding(4.5)
+            .padding(5)
             .background {
                 ZStack {
-                    Rectangle().fill(trayStone)
-                    GeometryReader { proxy in
-                        let w = proxy.size.width
-                        let h = proxy.size.height
-                        Canvas { context, _ in
-                            guard w > 8, h > 8 else { return }
-                            context.fill(Path(CGRect(x: 2, y: 2, width: w - 4, height: 2)), with: .color(Color.white.opacity(0.42)))
-                            context.fill(Path(CGRect(x: 2, y: 2, width: 2, height: h - 4)), with: .color(Color.white.opacity(0.42)))
-                            context.fill(Path(CGRect(x: 2, y: h - 4, width: w - 4, height: 2)), with: .color(Color.black.opacity(0.55)))
-                            context.fill(Path(CGRect(x: w - 4, y: 2, width: 2, height: h - 4)), with: .color(Color.black.opacity(0.55)))
-                        }
-                    }
-                    Rectangle().strokeBorder(Color(red: 0.05, green: 0.05, blue: 0.06), lineWidth: 2)
+                    trayShape.fill(trayStone)
+                    trayShape
+                        .inset(by: 2)
+                        .stroke(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.42), Color.black.opacity(0.55)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing,
+                            ),
+                            lineWidth: 2,
+                        )
+                    trayShape.stroke(Color(red: 0.05, green: 0.05, blue: 0.06), lineWidth: 2)
                 }
                 .allowsHitTesting(false)
             }
@@ -276,10 +276,11 @@ struct MainWindowTopBar: View {
             }
             .padding(3)
             .background {
+                let tray = VoxelNotchedRectShape(notch: 3)
                 ZStack {
-                    Rectangle().fill(Color(red: 0.12, green: 0.15, blue: 0.34))
-                    Rectangle().strokeBorder(darkInk, lineWidth: 2)
-                    Rectangle().inset(by: 2).strokeBorder(gold.opacity(0.85), lineWidth: 1.5)
+                    tray.fill(Color(red: 0.12, green: 0.15, blue: 0.34))
+                    tray.stroke(darkInk, lineWidth: 2)
+                    tray.inset(by: 2).stroke(gold.opacity(0.85), lineWidth: 1.5)
                 }
                 .allowsHitTesting(false)
             }
@@ -292,7 +293,7 @@ struct MainWindowTopBar: View {
         .accessibilityLabel("Main navigation")
     }
 
-    // MARK: - 4. Binding of Isaac Basement Boss-Door Slate Plaque
+    // MARK: - 4. Binding of Isaac Chipped Stone & Torn Parchment Bar
 
     private func isaacTabSprite(for tab: MainWindowTab) -> String {
         switch tab {
@@ -304,16 +305,14 @@ struct MainWindowTopBar: View {
     }
 
     private var isaacBasementDoorBar: some View {
-        let ink = Color(red: 0.06, green: 0.04, blue: 0.04)
-        let traySlate = Color(red: 0.28, green: 0.24, blue: 0.22)
-        let activeFill = Color(red: 0.19, green: 0.15, blue: 0.14)
-        let parchmentRim = Color(red: 0.85, green: 0.76, blue: 0.62)
+        let ink = Color(red: 0.05, green: 0.03, blue: 0.03)
+        let plaqueShape = IsaacChippedSlabShape(seed: 517)
 
         return HStack(spacing: 10) {
             PeakmonPixelSprite("isaac_blue_fire", width: 22, height: 26)
                 .allowsHitTesting(false)
 
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
                 ForEach(MainWindowTab.allCases) { tab in
                     let isSelected = selection == tab
                     Button {
@@ -323,24 +322,19 @@ struct MainWindowTopBar: View {
                             PeakmonPixelSprite(isaacTabSprite(for: tab), size: 15)
                             Text(LocalizedStringKey(tab.title))
                                 .font(.peakmonPixel(size: 11))
-                                .foregroundStyle(isSelected ? Color.white : Color(red: 0.82, green: 0.78, blue: 0.72))
-                                .shadow(color: .black.opacity(0.95), radius: 0, x: 1.5, y: 1.5)
+                                .foregroundStyle(
+                                    isSelected
+                                        ? Color(red: 0.13, green: 0.08, blue: 0.06)
+                                        : Color(red: 0.86, green: 0.80, blue: 0.72),
+                                )
+                                .shadow(color: isSelected ? .clear : .black.opacity(0.95), radius: 0, x: 1.5, y: 1.5)
                             updateDot(for: tab, isSelected: isSelected)
                         }
                         .padding(.horizontal, 13)
                         .padding(.vertical, 6)
                         .background {
                             if isSelected {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                        .fill(activeFill)
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                        .strokeBorder(ink, lineWidth: 2)
-                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                        .inset(by: 2)
-                                        .strokeBorder(parchmentRim.opacity(0.65), lineWidth: 1)
-                                }
-                                .allowsHitTesting(false)
+                                IsaacParchmentSurface(seed: tab.title.count * 31 + 11)
                             }
                         }
                         .contentShape(Rectangle())
@@ -349,24 +343,31 @@ struct MainWindowTopBar: View {
                 }
 
                 Rectangle()
-                    .fill(ink.opacity(0.65))
+                    .fill(ink.opacity(0.70))
                     .frame(width: 2, height: 18)
                     .padding(.horizontal, 2)
 
                 quickThemeMenu
                     .padding(.trailing, 4)
             }
-            .padding(.horizontal, 7)
-            .padding(.vertical, 4)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
             .background {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(traySlate)
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(ink, lineWidth: 2.5)
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .inset(by: 2.5)
-                        .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+                    plaqueShape.fill(Color.black.opacity(0.55)).offset(x: 2, y: 3)
+                    ZStack {
+                        Color(red: 0.25, green: 0.21, blue: 0.19)
+                        PeakmonTiledPixelCanvas(
+                            tileName: "isaac_slab_tex",
+                            tileSize: 320,
+                            smoothInterpolation: true,
+                            stochasticFlips: true,
+                            seed: 517,
+                        )
+                    }
+                    .clipShape(plaqueShape)
+                    plaqueShape.inset(by: 2).stroke(Color.white.opacity(0.12), lineWidth: 1.2)
+                    plaqueShape.stroke(ink, lineWidth: 2.8)
                 }
                 .allowsHitTesting(false)
             }
@@ -378,64 +379,43 @@ struct MainWindowTopBar: View {
         .accessibilityLabel("Main navigation")
     }
 
-    // MARK: - 5. Microsoft Metro Pivot Bar
+    // MARK: - 5. Authentic Windows 8 / Windows Phone Frameless Panorama Pivot Header
 
     private var metroPivotBar: some View {
-        let isDark = colorScheme == .dark
-        let cobalt = Color(hex: "#0078D7") ?? .blue
-        let barBg = isDark
-            ? Color(red: 0.10, green: 0.10, blue: 0.105)
-            : Color.white
-        let border = isDark ? Color.white.opacity(0.14) : Color.black.opacity(0.12)
-
-        return HStack(spacing: 0) {
+        HStack(alignment: .center, spacing: 28) {
             ForEach(MainWindowTab.allCases) { tab in
                 let isSelected = selection == tab
                 Button {
-                    withAnimation(.easeOut(duration: 0.18)) {
+                    withAnimation(.easeOut(duration: 0.16)) {
                         selection = tab
                     }
                 } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: tab.systemImage)
-                            .font(.system(size: 11, weight: .regular))
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Text(LocalizedStringKey(tab.title))
-                            .font(.system(size: 13.5, weight: isSelected ? .semibold : .light))
+                            .font(.system(size: 25, weight: .light, design: .default))
                             .textCase(.lowercase)
-                        updateDot(for: tab, isSelected: false)
+                            .foregroundStyle(isSelected ? Color.white : Color.white.opacity(0.36))
+                        updateDot(for: tab, isSelected: isSelected)
                     }
-                    .foregroundStyle(isSelected ? Color.primary : Color.secondary)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .overlay(alignment: .bottom) {
-                        if isSelected {
-                            Rectangle()
-                                .fill(cobalt)
-                                .frame(height: 3)
-                                .matchedGeometryEffect(id: "metroPivotUnderline", in: pillNamespace)
-                                .allowsHitTesting(false)
-                        }
-                    }
+                    .padding(.vertical, 2)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
 
-            Rectangle()
-                .fill(border)
-                .frame(width: 1, height: 18)
-                .padding(.horizontal, 4)
+            Spacer(minLength: 16)
 
             quickThemeMenu
-                .padding(.trailing, 8)
+                .frame(width: 28, height: 28)
+                .background(Color.white.opacity(0.06))
+                .overlay {
+                    Rectangle()
+                        .strokeBorder(Color.white.opacity(0.45), lineWidth: 1.2)
+                        .allowsHitTesting(false)
+                }
         }
-        .background {
-            ZStack {
-                Rectangle().fill(barBg)
-                Rectangle().strokeBorder(border, lineWidth: 1)
-            }
-            .allowsHitTesting(false)
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 24)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Main navigation")
     }
@@ -460,7 +440,7 @@ struct MainWindowTopBar: View {
         } label: {
             Image(systemName: theme.systemImage)
                 .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(theme == .liquidGlass ? Color.secondary : theme.primaryAccent(for: colorScheme))
+                .foregroundStyle(theme == .liquidGlass ? Color.secondary : (theme == .metro ? Color.white : theme.primaryAccent(for: colorScheme)))
                 .frame(width: 24, height: 24)
                 .contentShape(Rectangle())
         }

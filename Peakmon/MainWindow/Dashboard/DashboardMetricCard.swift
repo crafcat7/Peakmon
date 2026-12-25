@@ -6,7 +6,7 @@
 //  headline, detail (flexes), footer — supporting Liquid Glass,
 //  Minecraft block plaques, Terraria ruby-filigree RPG bars,
 //  Binding of Isaac torn fibrous parchment scraps + item pedestal sprites,
-//  and Microsoft Metro Live Tiles!
+//  and authentic full-bleed Windows 8 / Windows Phone Metro Live Tiles!
 //
 
 import PeakmonUI
@@ -62,8 +62,8 @@ struct DashboardSectionLabel: View {
         Text(LocalizedStringKey(title))
             .font(theme.isPixelArt
                   ? .peakmonPixel(size: 9.5)
-                  : .system(size: 10, weight: theme == .metro ? .semibold : .bold))
-            .tracking(theme == .metro ? 0.25 : 0.5)
+                  : .system(size: 10.5, weight: theme == .metro ? .semibold : .bold))
+            .tracking(theme == .metro ? 0.2 : 0.5)
             .foregroundStyle(sectionColor)
             .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
             .textCase(theme == .metro ? .lowercase : .uppercase)
@@ -77,7 +77,9 @@ struct DashboardSectionLabel: View {
             Color(red: 0.88, green: 0.85, blue: 0.80)
         case .isaac:
             Color(red: 0.88, green: 0.80, blue: 0.67)
-        case .liquidGlass, .metro:
+        case .metro:
+            Color.white.opacity(0.82)
+        case .liquidGlass:
             Color.secondary
         }
     }
@@ -173,7 +175,8 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
         case .minecraft: 15
         case .isaac: 12
         case .terraria: 11
-        case .liquidGlass, .metro: 8
+        case .metro: 6
+        case .liquidGlass: 8
         }
     }
 
@@ -182,7 +185,8 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
         case .minecraft: 9.5
         case .isaac: 10
         case .terraria: 11
-        case .liquidGlass, .metro: contentPadding
+        case .metro: 14
+        case .liquidGlass: contentPadding
         }
     }
 
@@ -195,7 +199,7 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
     }
 
     private var effectiveHorizontalPadding: CGFloat {
-        theme.isPixelArt ? contentPadding + 3 : contentPadding
+        theme.isPixelArt ? contentPadding + 3 : (theme == .metro ? 16 : contentPadding)
     }
 
     private var effectiveBottomInset: CGFloat {
@@ -329,7 +333,18 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
             }
             .frame(height: 30, alignment: .leading)
 
-        case .liquidGlass, .metro:
+        case .metro:
+            // Authentic Windows 8 Live Tile header: lowercase white title on left, monochrome white glyph on right!
+            HStack(spacing: 8) {
+                Text(LocalizedStringKey(title))
+                    .peakmonCardTitle()
+                Spacer()
+                Image(systemName: systemImage)
+                    .font(.system(size: 14, weight: .light))
+                    .foregroundStyle(Color.white.opacity(0.88))
+            }
+
+        case .liquidGlass:
             HStack(spacing: 7) {
                 PeakmonIconBadge(
                     systemImage: systemImage,
@@ -397,6 +412,10 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
                         Rectangle()
                             .fill(Color.white.opacity(0.14))
                             .frame(height: 1)
+                    } else if theme == .metro {
+                        Rectangle()
+                            .fill(Color.white.opacity(0.22))
+                            .frame(height: 1)
                     } else {
                         Divider().opacity(0.5)
                     }
@@ -449,7 +468,8 @@ private struct DashboardRateBalanceBlock: View {
         let primaryFill: Color = switch theme {
         case .minecraft: Color(hex: "#58E84C") ?? .green
         case .isaac: Color(hex: "#58A6EC") ?? .blue
-        case .liquidGlass, .terraria, .metro: balance.primaryColor
+        case .metro: .white
+        case .liquidGlass, .terraria: balance.primaryColor
         }
 
         VStack(alignment: .leading, spacing: 6) {
@@ -461,7 +481,7 @@ private struct DashboardRateBalanceBlock: View {
                         .font(theme.isPixelArt
                               ? .peakmonPixel(size: 10.5)
                               : .caption.monospacedDigit())
-                        .foregroundStyle(theme.isPixelArt ? Color.white.opacity(0.90) : .secondary)
+                        .foregroundStyle(theme.usesDarkWorldCanvas ? Color.white.opacity(0.92) : .secondary)
                         .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                         .lineLimit(1)
                 }
@@ -471,7 +491,7 @@ private struct DashboardRateBalanceBlock: View {
                 segments: [
                     .init(fraction: clamped, color: primaryFill),
                     .init(
-                        fraction: theme.isPixelArt ? 0 : max(0, 1 - clamped),
+                        fraction: theme != .liquidGlass ? 0 : max(0, 1 - clamped),
                         color: balance.secondaryColor.opacity(0.45),
                     ),
                 ],

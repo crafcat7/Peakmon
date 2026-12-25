@@ -3,10 +3,7 @@
 //  Peakmon
 //
 //  Dashboard CPU panel — dominant utilisation + USI bar + chips,
-//  per-core E/P utilisation bars (Minecraft 3D redstone slots,
-//  Terraria glowing cyan mana-cell matrix, Binding of Isaac crying
-//  blue tear droplet wave + 2-row red charge capsule rack, and Metro
-//  sharp flat bars), plus load average + CPU temperature footer!
+//  per-core E/P utilisation bars, plus load average + CPU temperature footer!
 //
 
 import PeakmonCore
@@ -65,7 +62,7 @@ struct DashboardCPUCard: View {
         case .minecraft: Color(hex: "#3AA6FF") ?? .blue
         case .terraria: Color(hex: "#46C8FF") ?? .cyan
         case .isaac: Color(hex: "#5CC4F8") ?? .cyan
-        case .metro: tint
+        case .metro: .white
         }
     }
 
@@ -75,7 +72,7 @@ struct DashboardCPUCard: View {
         case .minecraft: Color(hex: "#FFBA26") ?? .yellow
         case .terraria: Color(hex: "#FFD24C") ?? .yellow
         case .isaac: Color(hex: "#E6B83E") ?? .yellow
-        case .metro: Color(hex: "#DA532C") ?? .orange
+        case .metro: Color.white.opacity(0.68)
         }
     }
 
@@ -88,12 +85,11 @@ struct DashboardCPUCard: View {
                     Text("%")
                         .font(theme.isPixelArt
                               ? .peakmonPixel(size: 14)
-                              : .subheadline.weight(theme == .metro ? .light : .semibold))
-                        .foregroundStyle(theme.isPixelArt ? Color.white.opacity(0.85) : .secondary)
+                              : (theme == .metro ? .system(size: 26, weight: .thin) : .subheadline.weight(.semibold)))
+                        .foregroundStyle(theme.usesDarkWorldCanvas ? Color.white.opacity(0.88) : .secondary)
                         .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
                 }
 
-                // Binding of Isaac 2-row Red Pill / Charge Capsule Rack right next to CPU %!
                 if theme == .isaac {
                     VStack(alignment: .leading, spacing: 2) {
                         PeakmonPixelMeterIcons(
@@ -162,19 +158,21 @@ struct DashboardCPUCard: View {
     // MARK: - Footer
 
     private var bottomRow: some View {
-        HStack(alignment: .top, spacing: 24) {
+        let onMetro = theme == .metro
+        return HStack(alignment: .top, spacing: 24) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Load average")
                     .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
-                    .foregroundStyle(.secondary)
-                    .textCase(theme == .metro ? .lowercase : nil)
+                    .foregroundStyle(onMetro ? Color.white.opacity(0.76) : .secondary)
+                    .textCase(onMetro ? .lowercase : nil)
                 Text(String(
                     format: "%.2f · %.2f · %.2f",
                     loadAverage.oneMinute, loadAverage.fiveMinute, loadAverage.fifteenMinute,
                 ))
                 .font(theme.isPixelArt
                       ? .peakmonPixel(size: 11)
-                      : .callout.monospacedDigit().weight(theme == .metro ? .regular : .medium))
+                      : .callout.monospacedDigit().weight(onMetro ? .light : .medium))
+                .foregroundStyle(onMetro ? Color.white : .primary)
                 .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
             }
 
@@ -184,8 +182,8 @@ struct DashboardCPUCard: View {
                 VStack(alignment: .trailing, spacing: 3) {
                     Text("Temp")
                         .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
-                        .foregroundStyle(.secondary)
-                        .textCase(theme == .metro ? .lowercase : nil)
+                        .foregroundStyle(onMetro ? Color.white.opacity(0.76) : .secondary)
+                        .textCase(onMetro ? .lowercase : nil)
                     HStack(spacing: 5) {
                         if theme == .terraria {
                             PeakmonPixelSprite("tr_campfire", size: 15)
@@ -196,13 +194,13 @@ struct DashboardCPUCard: View {
                         } else {
                             Image(systemName: "thermometer.medium")
                                 .font(.caption)
-                                .foregroundStyle(DashboardFormatting.temperatureColor(cpuTemp))
+                                .foregroundStyle(onMetro ? Color.white : DashboardFormatting.temperatureColor(cpuTemp))
                         }
                         Text("\(Int(cpuTemp.rounded()))°C")
                             .font(theme.isPixelArt
                                   ? .peakmonPixel(size: 11.5)
-                                  : .callout.monospacedDigit().weight(theme == .metro ? .regular : .medium))
-                            .foregroundStyle(theme.isPixelArt ? Color.white : DashboardFormatting.temperatureColor(cpuTemp))
+                                  : .callout.monospacedDigit().weight(onMetro ? .light : .medium))
+                            .foregroundStyle(theme.usesDarkWorldCanvas ? Color.white : DashboardFormatting.temperatureColor(cpuTemp))
                             .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
                     }
                 }
@@ -250,34 +248,41 @@ private struct PerCoreSamplingPlaceholder: View {
                 }
             } else if theme == .isaac {
                 IsaacTearWaveCoreStrip(values: heights.map(Double.init))
+            } else if theme == .metro {
+                HStack(alignment: .bottom, spacing: 4) {
+                    ForEach(Array(heights.enumerated()), id: \.offset) { _, fraction in
+                        ZStack(alignment: .bottom) {
+                            Rectangle()
+                                .fill(Color.white.opacity(0.16))
+                                .frame(height: dashboardPerCoreChartHeight * 0.86)
+                            Rectangle()
+                                .fill(Color.white.opacity(0.88))
+                                .frame(height: dashboardPerCoreChartHeight * 0.86 * fraction)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
             } else {
                 HStack(alignment: .bottom, spacing: 5) {
                     ForEach(Array(heights.enumerated()), id: \.offset) { _, fraction in
-                        Group {
-                            if theme == .liquidGlass {
-                                Capsule().fill(tint.opacity(0.13))
-                            } else {
-                                Rectangle().fill(tint.opacity(0.16))
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: dashboardPerCoreChartHeight * fraction)
+                        Capsule()
+                            .fill(tint.opacity(0.13))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: dashboardPerCoreChartHeight * fraction)
                     }
                 }
             }
         }
+        .padding(.top, 13)
         .overlay(alignment: .topTrailing) {
             Text("Sampling cores…")
-                .font(theme.isPixelArt ? .peakmonPixel(size: 9) : .caption2)
-                .foregroundStyle(.secondary)
+                .font(theme.isPixelArt ? .peakmonPixel(size: 8.5) : .caption2)
+                .foregroundStyle(theme == .metro ? Color.white.opacity(0.75) : .secondary)
         }
         .accessibilityLabel("Sampling per-core utilisation")
     }
 }
 
-/// Crying Isaac Blue Tear Droplet Wave Equalizer (straight from the Isaac visual target concept!):
-/// Each core floats a glossy hand-inked blue tear droplet (`isaac_tear`) at its live utilization height
-/// above a row of small inked tear puddles & faint splash ripples!
 private struct IsaacTearWaveCoreStrip: View {
     let values: [Double]
 
@@ -289,7 +294,6 @@ private struct IsaacTearWaveCoreStrip: View {
             let step = w / CGFloat(count)
 
             ZStack(alignment: .topLeading) {
-                // Faint horizontal cellar guide lines + baseline inked tear puddles
                 Canvas { context, size in
                     let ink = Color(red: 0.06, green: 0.04, blue: 0.04)
                     let tearBlue = Color(red: 0.34, green: 0.70, blue: 0.96)
@@ -299,7 +303,6 @@ private struct IsaacTearWaveCoreStrip: View {
                         context.fill(Path(CGRect(x: 0, y: gy, width: size.width, height: 1)), with: .color(Color.white.opacity(0.06)))
                     }
 
-                    // Baseline small tear beads & splash rings
                     let puddleCount = max(16, count * 2)
                     let pStep = size.width / CGFloat(puddleCount)
                     for i in 0..<puddleCount {
@@ -322,7 +325,6 @@ private struct IsaacTearWaveCoreStrip: View {
                 }
                 .allowsHitTesting(false)
 
-                // Floating Isaac Tear Droplet sprites elevated by each core's live load!
                 ForEach(Array(values.enumerated()), id: \.offset) { idx, rawVal in
                     let val = min(max(rawVal, 0), 1)
                     let cx = (CGFloat(idx) + 0.5) * step
@@ -340,7 +342,6 @@ private struct IsaacTearWaveCoreStrip: View {
     }
 }
 
-/// Glowing 3x7 pixel mana-cell grid column matching the Terraria CPU target concept!
 private struct TerrariaManaCoreColumn: View {
     let fraction: Double
 
@@ -459,7 +460,6 @@ private struct PerCoreSamplerModifier: ViewModifier {
 
 private struct PerCoreBarChart: View {
     @Environment(\.peakmonTheme) private var theme
-    @Environment(\.colorScheme) private var colorScheme
 
     let values: [Double]
     let tint: Color
@@ -508,22 +508,22 @@ private struct PerCoreBarChart: View {
 
     @ViewBuilder
     private func bandHeader(_ label: String, count: Int) -> some View {
+        let onMetro = theme == .metro
         HStack(spacing: 4) {
             Text(LocalizedStringKey(label))
                 .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption2.weight(.semibold))
-                .foregroundStyle(theme.isPixelArt ? Color(red: 0.92, green: 0.84, blue: 0.66) : .secondary)
+                .foregroundStyle(theme.isPixelArt ? Color(red: 0.92, green: 0.84, blue: 0.66) : (onMetro ? Color.white.opacity(0.88) : .secondary))
             Text("·")
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(onMetro ? Color.white.opacity(0.55) : .secondary)
             Text("\(count)")
                 .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption2.monospacedDigit())
-                .foregroundStyle(theme.isPixelArt ? Color.white.opacity(0.75) : Color.secondary.opacity(0.7))
+                .foregroundStyle(theme.usesDarkWorldCanvas ? Color.white.opacity(0.76) : Color.secondary.opacity(0.7))
         }
     }
 
     @ViewBuilder
     private func bars(range: Range<Int>, width: CGFloat, isPerformance: Bool, height: CGFloat) -> some View {
         let activeTheme = theme
-        let isDark = colorScheme == .dark
 
         if activeTheme == .terraria {
             HStack(alignment: .bottom, spacing: 4) {
@@ -595,11 +595,10 @@ private struct PerCoreBarChart: View {
                         break
 
                     case .metro:
-                        let track = isDark ? Color.white.opacity(0.10) : Color.black.opacity(0.08)
-                        context.fill(Path(colRect), with: .color(track))
+                        context.fill(Path(colRect), with: .color(Color.white.opacity(0.18)))
                         let fillH = max(2, size.height * CGFloat(val))
                         let fillRect = CGRect(x: x, y: size.height - fillH, width: barWidth, height: fillH)
-                        context.fill(Path(fillRect), with: .color(color))
+                        context.fill(Path(fillRect), with: .color(isPerformance ? Color.white : Color.white.opacity(0.75)))
                     }
                 }
             }

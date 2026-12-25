@@ -2,9 +2,8 @@
 //  DashboardGPUCard.swift
 //  Peakmon
 //
-//  GPU panel for the unified dashboard — upgraded with PeakmonPixel
-//  bitmap typography, Isaac 9-Volt Battery / Capsule badges, and
-//  collision-free Core / CS / SRAM power rails!
+//  GPU panel for the unified dashboard across all 5 visual themes,
+//  including Viridian Teal Windows 8 Metro Live Tiles!
 //
 
 import PeakmonCore
@@ -65,8 +64,8 @@ struct DashboardGPUCard: View {
                 Text("%")
                     .font(theme.isPixelArt
                           ? .peakmonPixel(size: 14)
-                          : .subheadline.weight(theme == .metro ? .light : .semibold))
-                    .foregroundStyle(theme.isPixelArt ? Color.white.opacity(0.85) : .secondary)
+                          : (theme == .metro ? .system(size: 26, weight: .thin) : .subheadline.weight(.semibold)))
+                    .foregroundStyle(theme.usesDarkWorldCanvas ? Color.white.opacity(0.88) : .secondary)
                     .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
             }
 
@@ -143,7 +142,8 @@ struct DashboardGPUCard: View {
     }
 
     private var tripletFooter: some View {
-        HStack(alignment: .top, spacing: 24) {
+        let onMetro = theme == .metro
+        return HStack(alignment: .top, spacing: 24) {
             if theme == .isaac {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Power")
@@ -161,7 +161,7 @@ struct DashboardGPUCard: View {
                 FooterStatView(
                     title: !hasGPUSubRails && hasSupplyRails ? "Model power" : "Power",
                     value: gpuPower.map { String(format: "%.1f W", $0) } ?? "—",
-                    color: Color(red: 1.0, green: 0.84, blue: 0.24),
+                    color: onMetro ? .white : Color(red: 1.0, green: 0.84, blue: 0.24),
                 )
             }
 
@@ -171,7 +171,8 @@ struct DashboardGPUCard: View {
                 VStack(alignment: .trailing, spacing: 3) {
                     Text("Temp")
                         .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(onMetro ? Color.white.opacity(0.76) : .secondary)
+                        .textCase(onMetro ? .lowercase : nil)
                     HStack(spacing: 5) {
                         if theme == .terraria {
                             PeakmonPixelSprite("tr_campfire", size: 15)
@@ -182,13 +183,13 @@ struct DashboardGPUCard: View {
                         } else {
                             Image(systemName: "thermometer.medium")
                                 .font(.caption)
-                                .foregroundStyle(DashboardFormatting.temperatureColor(gpuTemp))
+                                .foregroundStyle(onMetro ? Color.white : DashboardFormatting.temperatureColor(gpuTemp))
                         }
                         Text("\(Int(gpuTemp.rounded()))°C")
                             .font(theme.isPixelArt
                                   ? .peakmonPixel(size: 11.5)
-                                  : .callout.monospacedDigit().weight(.medium))
-                            .foregroundStyle(theme.isPixelArt ? Color.white : DashboardFormatting.temperatureColor(gpuTemp))
+                                  : .callout.monospacedDigit().weight(onMetro ? .light : .medium))
+                            .foregroundStyle(theme.usesDarkWorldCanvas ? Color.white : DashboardFormatting.temperatureColor(gpuTemp))
                             .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
                     }
                 }

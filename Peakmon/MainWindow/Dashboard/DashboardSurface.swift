@@ -327,11 +327,17 @@ struct DashboardSurface: View {
         sizeClass: DashboardCardSizeClass,
         @ViewBuilder content: () -> Content,
     ) -> some View {
-        content()
+        let base = content()
             .environment(\.dashboardCardTargetHeight, height)
             .environment(\.dashboardCardSizeClass, sizeClass)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .frame(height: height, alignment: .topLeading)
-            .clipped()
+        return Group {
+            if theme == .liquidGlass {
+                base.clipped()
+            } else {
+                base
+            }
+        }
     }
 }

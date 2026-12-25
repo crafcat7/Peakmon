@@ -4,16 +4,16 @@
 //
 //  High-craft stylized visual theme engine for Peakmon:
 //    • liquidGlass — Native macOS translucent glass & continuous curves
-//    • minecraft   — True 1:1 seamless pixel-tiled mossy deepslate brick wall + warm torchlight,
-//                    embedded PeakmonPixel.ttf bitmap font, 4-corner riveted 3D block frames,
-//                    per-card 16x16 block material headers, recessed dark HUD inner wells
-//    • terraria    — Seamless 1:1 pixel-tiled twilight dungeon & cyan-moss wall + starry sky,
-//                    jewel-tone royal RPG panels, 4 ruby-set golden scrollwork corner brackets,
-//                    Valkyrie wing top bar, HUD Life Hearts + Mana Stars + ruby-crested boss bars
-//    • isaac       — The Binding of Isaac: Repentance basement planks & blue soul fires,
-//                    hand-inked cracked cellar slates pinned with 4 iron tacks, torn aged-parchment
-//                    title scraps, D6 / Brimstone / Soul Hearts / Penny / Battery / Key / Chest
-//                    pedestal sprites, crying tear core gauges, and skull-crested Boss Health Bars
+//    • minecraft   — Seamless voxel mossy deepslate dungeon wall + torchlight,
+//                    carved stone-grain block slabs, 32x32 voxel material headers,
+//                    4-corner iron rivets, and PeakmonPixel.ttf bitmap typography
+//    • terraria    — Midnight starry pine & glowing cyan mushroom cavern horizon + moon,
+//                    hammered arcane jewel-tone plates, sculpted golden filigree rails,
+//                    faceted crimson-ruby corner medallions, and Valkyrie wing nav
+//    • isaac       — The Binding of Isaac: Repentance 3D stone masonry cornice & nailed
+//                    basement floorboards + blue soul fires, pitted cellar stone slabs
+//                    with 3D shadowed iron tacks, real fibrous deckle-torn aged parchment
+//                    scraps, blood splatters, chalk doodles, and D6 / Brimstone / Tear HUD
 //    • metro       — Microsoft Modern UI sharp 90° Live Tiles, Swiss light type & Pivot nav
 //
 
@@ -183,14 +183,14 @@ public enum PeakmonTheme: String, CaseIterable, Identifiable, Codable, Sendable 
             }
         case .isaac:
             return switch slotRawValue {
-            case "cpu": "#58C848"       // Active Item Charge Green
-            case "memory": "#68A2E8"    // Soul Heart Blue
-            case "gpu": "#D6282E"       // Brimstone Blood Crimson
-            case "battery": "#62DC4E"   // 9-Volt Battery Green
-            case "disk": "#58A6EC"      // Treasure / Soul Blue
-            case "network": "#54CC58"   // Ipecac / Acid Tear Green
-            case "power": "#8F74C8"     // Dark Rune Violet
-            case "processes": "#E4B23C" // Golden Penny
+            case "cpu": "#58C848"
+            case "memory": "#68A2E8"
+            case "gpu": "#D6282E"
+            case "battery": "#62DC4E"
+            case "disk": "#58A6EC"
+            case "network": "#54CC58"
+            case "power": "#8F74C8"
+            case "processes": "#E4B23C"
             default: nil
             }
         case .metro:
@@ -218,7 +218,7 @@ public enum PeakmonTheme: String, CaseIterable, Identifiable, Codable, Sendable 
     }
 }
 
-// MARK: - Semantic Card Role (drives Block Materials, Pixel Sprites, Jewel Tones & Isaac Slates)
+// MARK: - Semantic Card Role
 
 public enum PeakmonCardRole: String, Sendable {
     case cpu
@@ -280,16 +280,17 @@ public enum PeakmonCardRole: String, Sendable {
         }
     }
 
+    /// Solid carved Minecraft block tones matching the target art (warm earth, slate navy, carved stone, mossy stone, dark oak, spruce).
     public func minecraftBodyColor(isDark _: Bool = true) -> Color {
         switch self {
-        case .cpu: Color(red: 0.345, green: 0.238, blue: 0.152)
-        case .memory: Color(red: 0.165, green: 0.198, blue: 0.252)
-        case .gpu: Color(red: 0.315, green: 0.324, blue: 0.342)
-        case .power, .battery: Color(red: 0.268, green: 0.292, blue: 0.275)
-        case .network: Color(red: 0.265, green: 0.178, blue: 0.108)
-        case .disk: Color(red: 0.295, green: 0.252, blue: 0.195)
-        case .banner: Color(red: 0.285, green: 0.292, blue: 0.310)
-        case .processes, .generic: Color(red: 0.205, green: 0.212, blue: 0.235)
+        case .cpu: Color(red: 0.405, green: 0.286, blue: 0.192)
+        case .memory: Color(red: 0.188, green: 0.228, blue: 0.292)
+        case .gpu: Color(red: 0.345, green: 0.356, blue: 0.376)
+        case .power, .battery: Color(red: 0.302, green: 0.326, blue: 0.310)
+        case .network: Color(red: 0.292, green: 0.198, blue: 0.122)
+        case .disk: Color(red: 0.322, green: 0.272, blue: 0.214)
+        case .banner: Color(red: 0.365, green: 0.372, blue: 0.388)
+        case .processes, .generic: Color(red: 0.245, green: 0.256, blue: 0.282)
         }
     }
 
@@ -305,25 +306,24 @@ public enum PeakmonCardRole: String, Sendable {
     public func terrariaPanelGradient(isDark _: Bool = true) -> (top: Color, bottom: Color) {
         switch self {
         case .cpu:
-            (Color(red: 0.165, green: 0.325, blue: 0.535), Color(red: 0.112, green: 0.232, blue: 0.405))
+            (Color(red: 0.182, green: 0.355, blue: 0.575), Color(red: 0.125, green: 0.252, blue: 0.435))
         case .memory:
-            (Color(red: 0.265, green: 0.220, blue: 0.482), Color(red: 0.188, green: 0.155, blue: 0.365))
+            (Color(red: 0.285, green: 0.238, blue: 0.515), Color(red: 0.205, green: 0.168, blue: 0.392))
         case .gpu:
-            (Color(red: 0.175, green: 0.225, blue: 0.468), Color(red: 0.122, green: 0.158, blue: 0.355))
+            (Color(red: 0.192, green: 0.245, blue: 0.505), Color(red: 0.135, green: 0.172, blue: 0.385))
         case .power, .battery:
-            (Color(red: 0.178, green: 0.258, blue: 0.325), Color(red: 0.124, green: 0.184, blue: 0.238))
+            (Color(red: 0.195, green: 0.278, blue: 0.348), Color(red: 0.138, green: 0.202, blue: 0.258))
         case .network:
-            (Color(red: 0.312, green: 0.202, blue: 0.325), Color(red: 0.225, green: 0.142, blue: 0.242))
+            (Color(red: 0.335, green: 0.218, blue: 0.348), Color(red: 0.242, green: 0.152, blue: 0.258))
         case .disk:
-            (Color(red: 0.138, green: 0.285, blue: 0.422), Color(red: 0.098, green: 0.205, blue: 0.318))
+            (Color(red: 0.152, green: 0.308, blue: 0.452), Color(red: 0.108, green: 0.222, blue: 0.342))
         case .banner:
-            (Color(red: 0.148, green: 0.202, blue: 0.432), Color(red: 0.108, green: 0.148, blue: 0.335))
+            (Color(red: 0.162, green: 0.218, blue: 0.458), Color(red: 0.118, green: 0.158, blue: 0.355))
         case .processes, .generic:
-            (Color(red: 0.138, green: 0.175, blue: 0.382), Color(red: 0.098, green: 0.128, blue: 0.288))
+            (Color(red: 0.155, green: 0.198, blue: 0.415), Color(red: 0.112, green: 0.145, blue: 0.315))
         }
     }
 
-    /// Primary Isaac item pedestal sprite for compact icon badges / popovers.
     public var isaacPrimarySpriteName: String {
         switch self {
         case .cpu: "isaac_d6"
@@ -336,23 +336,32 @@ public enum PeakmonCardRole: String, Sendable {
         }
     }
 
-    /// Gritty Basement / Necropolis / Cathedral stone-slate tones for Isaac panels.
-    public var isaacSlateGradient: (top: Color, bottom: Color) {
+    /// Subtle Basement / Cathedral / Sheol tint wash over `isaac_slab_tex` pitted stone.
+    public var isaacSlateWash: Color {
         switch self {
-        case .cpu:
-            (Color(red: 0.295, green: 0.255, blue: 0.232), Color(red: 0.242, green: 0.208, blue: 0.188)) // Basement Cellar Slate
-        case .memory:
-            (Color(red: 0.278, green: 0.258, blue: 0.258), Color(red: 0.228, green: 0.210, blue: 0.212)) // Cathedral Dust Slate
-        case .gpu:
-            (Color(red: 0.292, green: 0.242, blue: 0.238), Color(red: 0.235, green: 0.192, blue: 0.188)) // Sheol Blood-Ash Slate
-        case .power, .battery:
-            (Color(red: 0.278, green: 0.255, blue: 0.236), Color(red: 0.228, green: 0.208, blue: 0.192)) // Depths Dank Slate
-        case .network:
-            (Color(red: 0.265, green: 0.255, blue: 0.248), Color(red: 0.218, green: 0.208, blue: 0.202)) // Flooded Cave Slate
-        case .disk:
-            (Color(red: 0.292, green: 0.258, blue: 0.228), Color(red: 0.238, green: 0.208, blue: 0.184)) // Treasure Vault Slate
-        case .banner, .processes, .generic:
-            (Color(red: 0.285, green: 0.252, blue: 0.232), Color(red: 0.235, green: 0.206, blue: 0.188))
+        case .cpu: Color(red: 0.34, green: 0.28, blue: 0.25).opacity(0.24)
+        case .memory: Color(red: 0.28, green: 0.27, blue: 0.30).opacity(0.22)
+        case .gpu: Color(red: 0.35, green: 0.24, blue: 0.24).opacity(0.25)
+        case .power, .battery: Color(red: 0.30, green: 0.28, blue: 0.25).opacity(0.22)
+        case .network: Color(red: 0.25, green: 0.28, blue: 0.27).opacity(0.22)
+        case .disk: Color(red: 0.33, green: 0.28, blue: 0.23).opacity(0.24)
+        case .banner, .processes, .generic: Color(red: 0.31, green: 0.27, blue: 0.24).opacity(0.22)
+        }
+    }
+
+    /// Deterministic texture phase offset so adjacent cards never show identical stone cracks.
+    fileprivate var texturePhaseOffset: CGSize {
+        switch self {
+        case .cpu: CGSize(width: 0, height: 0)
+        case .memory: CGSize(width: -58, height: -34)
+        case .gpu: CGSize(width: -104, height: -72)
+        case .power: CGSize(width: -36, height: -112)
+        case .network: CGSize(width: -88, height: -18)
+        case .disk: CGSize(width: -126, height: -94)
+        case .battery: CGSize(width: -44, height: -64)
+        case .processes: CGSize(width: -72, height: -48)
+        case .banner: CGSize(width: -24, height: -86)
+        case .generic: CGSize(width: -16, height: -28)
         }
     }
 }
@@ -377,7 +386,7 @@ public extension EnvironmentValues {
     }
 }
 
-// MARK: - Pixel Art Asset Cache, Embedded Pixel Font & Nearest-Neighbor Primitives
+// MARK: - Pixel Art Asset Cache, Embedded Pixel Font & Aspect-Safe Nearest-Neighbor Primitives
 
 @MainActor
 public enum PeakmonThemeAssets {
@@ -445,59 +454,109 @@ public extension Font {
     }
 }
 
-/// Nearest-neighbor pixel-art sprite view (zero bilinear blur, optional X/Y mirror).
+/// Nearest-neighbor pixel-art sprite view that strictly preserves native pixel aspect ratio
+/// whenever sized by a single bounding `size:` (eliminating squashed/stretched icons!).
 public struct PeakmonPixelSprite: View {
     let name: String
-    let width: CGFloat
-    let height: CGFloat
+    let explicitWidth: CGFloat?
+    let explicitHeight: CGFloat?
+    let boundingSize: CGFloat?
     var flipX: Bool = false
     var flipY: Bool = false
 
     public init(_ name: String, width: CGFloat, height: CGFloat, flipX: Bool = false, flipY: Bool = false) {
         self.name = name
-        self.width = width
-        self.height = height
+        self.explicitWidth = width
+        self.explicitHeight = height
+        self.boundingSize = nil
         self.flipX = flipX
         self.flipY = flipY
     }
 
     public init(_ name: String, size: CGFloat = 18, flipX: Bool = false, flipY: Bool = false) {
-        self.init(name, width: size, height: size, flipX: flipX, flipY: flipY)
+        self.name = name
+        self.explicitWidth = nil
+        self.explicitHeight = nil
+        self.boundingSize = size
+        self.flipX = flipX
+        self.flipY = flipY
     }
 
     public var body: some View {
         if let img = PeakmonThemeAssets.image(name) {
+            let resolved = resolvedDimensions(for: img)
             Image(nsImage: img)
                 .interpolation(.none)
                 .resizable()
-                .frame(width: width, height: height)
+                .frame(width: resolved.width, height: resolved.height)
                 .scaleEffect(x: flipX ? -1 : 1, y: flipY ? -1 : 1)
         }
     }
+
+    private func resolvedDimensions(for img: NSImage) -> CGSize {
+        if let w = explicitWidth, let h = explicitHeight {
+            return CGSize(width: w, height: h)
+        }
+        let target = boundingSize ?? 18
+        let rep = img.representations.first
+        let iw = CGFloat(rep?.pixelsWide ?? Int(max(1, img.size.width)))
+        let ih = CGFloat(rep?.pixelsHigh ?? Int(max(1, img.size.height)))
+        guard iw > 0, ih > 0 else {
+            return CGSize(width: target, height: target)
+        }
+        let scale = target / max(iw, ih)
+        let w = max(1, (iw * scale * 2).rounded() / 2)
+        let h = max(1, (ih * scale * 2).rounded() / 2)
+        return CGSize(width: w, height: h)
+    }
 }
 
-/// Horizontally repeating nearest-neighbor 16x16 pixel block strip.
+/// Horizontally repeating nearest-neighbor strip supporting both square and non-square tiles.
 public struct PeakmonTiledPixelStrip: View {
     let tileName: String
-    let tileSize: CGFloat
+    let tileWidth: CGFloat
+    let tileHeight: CGFloat
     let height: CGFloat
+    let flipY: Bool
 
-    public init(tileName: String, tileSize: CGFloat = 36, height: CGFloat = 36) {
+    public init(
+        tileName: String,
+        tileSize: CGFloat = 36,
+        height: CGFloat = 36,
+        flipY: Bool = false,
+    ) {
         self.tileName = tileName
-        self.tileSize = tileSize
+        self.tileWidth = tileSize
+        self.tileHeight = tileSize
         self.height = height
+        self.flipY = flipY
+    }
+
+    public init(
+        tileName: String,
+        tileWidth: CGFloat,
+        tileHeight: CGFloat,
+        height: CGFloat? = nil,
+        flipY: Bool = false,
+    ) {
+        self.tileName = tileName
+        self.tileWidth = tileWidth
+        self.tileHeight = tileHeight
+        self.height = height ?? tileHeight
+        self.flipY = flipY
     }
 
     public var body: some View {
         if let img = PeakmonThemeAssets.image(tileName) {
             GeometryReader { proxy in
-                let count = max(1, Int(ceil(proxy.size.width / tileSize)) + 1)
+                let count = max(1, Int(ceil(proxy.size.width / max(4, tileWidth))) + 1)
                 HStack(spacing: 0) {
                     ForEach(0..<count, id: \.self) { _ in
                         Image(nsImage: img)
                             .interpolation(.none)
                             .resizable()
-                            .frame(width: tileSize, height: tileSize)
+                            .frame(width: tileWidth, height: tileHeight)
+                            .scaleEffect(x: 1, y: flipY ? -1 : 1)
                     }
                 }
                 .frame(width: proxy.size.width, height: height, alignment: .topLeading)
@@ -508,34 +567,76 @@ public struct PeakmonTiledPixelStrip: View {
     }
 }
 
-/// Seamless 2D nearest-neighbor pixel-art wall tiler — keeps exact 2pt macro-pixel sharpness
-/// at ANY window dimension (eliminating blurry stretched-image mosaic artifacts!).
+/// Vertically repeating nearest-neighbor rail (for sculpted Terraria filigree side borders).
+struct PeakmonTiledVerticalRail: View {
+    let tileName: String
+    let tileWidth: CGFloat
+    let tileHeight: CGFloat
+    let flipX: Bool
+
+    var body: some View {
+        if let img = PeakmonThemeAssets.image(tileName) {
+            GeometryReader { proxy in
+                let count = max(1, Int(ceil(proxy.size.height / max(4, tileHeight))) + 1)
+                VStack(spacing: 0) {
+                    ForEach(0..<count, id: \.self) { _ in
+                        Image(nsImage: img)
+                            .interpolation(.none)
+                            .resizable()
+                            .frame(width: tileWidth, height: tileHeight)
+                            .scaleEffect(x: flipX ? -1 : 1, y: 1)
+                    }
+                }
+                .frame(width: tileWidth, height: proxy.size.height, alignment: .topLeading)
+                .clipped()
+            }
+            .frame(width: tileWidth)
+        }
+    }
+}
+
+/// Seamless 2D tiler with optional phase offset so adjacent cards sample distinct texture regions.
 public struct PeakmonTiledPixelCanvas: View {
     let tileName: String
     let tileSize: CGFloat
+    let phaseOffset: CGSize
+    let smoothInterpolation: Bool
 
-    public init(tileName: String, tileSize: CGFloat = 128) {
+    public init(
+        tileName: String,
+        tileSize: CGFloat = 128,
+        phaseOffset: CGSize = .zero,
+        smoothInterpolation: Bool = false,
+    ) {
         self.tileName = tileName
         self.tileSize = tileSize
+        self.phaseOffset = phaseOffset
+        self.smoothInterpolation = smoothInterpolation
     }
 
     public var body: some View {
         if let img = PeakmonThemeAssets.image(tileName) {
             GeometryReader { proxy in
-                let cols = max(1, Int(ceil(proxy.size.width / tileSize)) + 1)
-                let rows = max(1, Int(ceil(proxy.size.height / tileSize)) + 1)
+                let ox = phaseOffset.width.truncatingRemainder(dividingBy: tileSize)
+                let oy = phaseOffset.height.truncatingRemainder(dividingBy: tileSize)
+                let startX = ox > 0 ? ox - tileSize : ox
+                let startY = oy > 0 ? oy - tileSize : oy
+                let cols = max(1, Int(ceil((proxy.size.width - startX) / tileSize)) + 1)
+                let rows = max(1, Int(ceil((proxy.size.height - startY) / tileSize)) + 1)
+
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(0..<rows, id: \.self) { _ in
                         HStack(spacing: 0) {
                             ForEach(0..<cols, id: \.self) { _ in
                                 Image(nsImage: img)
-                                    .interpolation(.none)
+                                    .interpolation(smoothInterpolation ? .medium : .none)
                                     .resizable()
                                     .frame(width: tileSize, height: tileSize)
                             }
                         }
                     }
                 }
+                .offset(x: startX, y: startY)
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
                 .clipped()
             }
@@ -586,8 +687,102 @@ public struct PeakmonPixelMeterIcons: View {
     }
 }
 
-/// Signature Binding of Isaac torn aged-parchment title scrap (`#DBC7A4`)
-/// with hand-notched ragged edges and dark pixel-ink title lettering!
+// MARK: - Authentic Deckle-Torn Fibrous Aged-Parchment Shape & Surface (Binding of Isaac)
+
+/// Deterministic organic deckle-torn paper polygon with torn notches and hand-cut irregular edges.
+public struct IsaacTornParchmentShape: Shape {
+    public var seed: Int
+
+    public init(seed: Int = 7) {
+        self.seed = seed
+    }
+
+    public func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height
+        guard w > 8, h > 8 else { return Path(rect) }
+
+        let s = ((seed % 10_007) + 10_007) % 10_007
+        let topNotchX = w * (0.34 + CGFloat(s % 5) * 0.08)
+        let botNotchX = w * (0.62 - CGFloat((s / 3) % 4) * 0.09)
+        let rightTearY = h * (0.44 + CGFloat((s / 7) % 3) * 0.11)
+
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX + 1.5, y: rect.minY + 2.0))
+        // Top torn edge with slight wave + V-tear notch
+        p.addLine(to: CGPoint(x: rect.minX + topNotchX - 3.5, y: rect.minY + 0.8))
+        p.addLine(to: CGPoint(x: rect.minX + topNotchX, y: rect.minY + 3.6))
+        p.addLine(to: CGPoint(x: rect.minX + topNotchX + 3.0, y: rect.minY + 1.0))
+        p.addLine(to: CGPoint(x: rect.maxX - 2.5, y: rect.minY + 1.8))
+        // Right deckle edge with ragged tear
+        p.addLine(to: CGPoint(x: rect.maxX - 1.0, y: rect.minY + rightTearY - 3.2))
+        p.addLine(to: CGPoint(x: rect.maxX - 4.2, y: rect.minY + rightTearY))
+        p.addLine(to: CGPoint(x: rect.maxX - 1.2, y: rect.minY + rightTearY + 3.0))
+        p.addLine(to: CGPoint(x: rect.maxX - 2.2, y: rect.maxY - 2.2))
+        // Bottom torn edge
+        p.addLine(to: CGPoint(x: rect.minX + botNotchX + 3.5, y: rect.maxY - 1.0))
+        p.addLine(to: CGPoint(x: rect.minX + botNotchX, y: rect.maxY - 3.8))
+        p.addLine(to: CGPoint(x: rect.minX + botNotchX - 3.0, y: rect.maxY - 1.2))
+        p.addLine(to: CGPoint(x: rect.minX + 2.0, y: rect.maxY - 1.8))
+        // Left hand-cut edge
+        p.addLine(to: CGPoint(x: rect.minX + 0.8, y: rect.minY + h * 0.56))
+        p.addLine(to: CGPoint(x: rect.minX + 2.6, y: rect.minY + h * 0.42))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Real crumpled fibrous aged-parchment scrap backed by `isaac_parchment_tex.png`,
+/// burnt sepia inner rim, thick hand-drawn black ink outline, and cellar drop shadow!
+public struct IsaacParchmentSurface: View {
+    public let seed: Int
+
+    public init(seed: Int = 7) {
+        self.seed = seed
+    }
+
+    public var body: some View {
+        let safeSeed = ((seed % 10_007) + 10_007) % 10_007
+        let shape = IsaacTornParchmentShape(seed: safeSeed)
+        let ink = Color(red: 0.07, green: 0.04, blue: 0.04)
+        let burntSepia = Color(red: 0.50, green: 0.37, blue: 0.23)
+        let phase = CGSize(
+            width: -CGFloat((safeSeed * 37) % 140),
+            height: -CGFloat((safeSeed * 53) % 140),
+        )
+
+        ZStack {
+            // Hard diagonal shadow onto cellar stone slab
+            shape
+                .fill(Color.black.opacity(0.55))
+                .offset(x: 2.5, y: 3.0)
+
+            // Real fibrous crumpled tea-stained parchment texture
+            ZStack {
+                Color(red: 0.86, green: 0.78, blue: 0.64)
+                PeakmonTiledPixelCanvas(
+                    tileName: "isaac_parchment_tex",
+                    tileSize: 150,
+                    phaseOffset: phase,
+                    smoothInterpolation: true,
+                )
+            }
+            .clipShape(shape)
+
+            // Burnt sepia aged edge & top paper highlight
+            shape
+                .stroke(burntSepia.opacity(0.48), lineWidth: 3.2)
+                .clipShape(shape)
+
+            // Thick hand-inked outer contour
+            shape
+                .stroke(ink, lineWidth: 2.2)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// Signature Binding of Isaac torn aged-parchment title scrap (`[CPU]`, `[MEMORY]`, `[PROCESSES]`, …)
 public struct IsaacParchmentTag: View {
     let title: String
     let systemImage: String
@@ -599,48 +794,128 @@ public struct IsaacParchmentTag: View {
         self.tint = tint
     }
 
+    private var seed: Int {
+        title.unicodeScalars.reduce(13) { (($0 * 31) + Int($1.value)) % 10_007 }
+    }
+
     public var body: some View {
         HStack(spacing: 6) {
             ZStack {
                 Rectangle()
-                    .fill(Color(red: 0.22, green: 0.17, blue: 0.15))
+                    .fill(Color(red: 0.20, green: 0.15, blue: 0.13))
+                Rectangle()
+                    .strokeBorder(Color(red: 0.06, green: 0.04, blue: 0.04), lineWidth: 1.5)
                 Image(systemName: systemImage)
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(tint)
             }
-            .frame(width: 15, height: 15)
+            .frame(width: 16, height: 16)
 
             Text(LocalizedStringKey(title))
                 .font(.peakmonPixel(size: 11))
                 .tracking(0.5)
                 .textCase(.uppercase)
-                .foregroundStyle(Color(red: 0.15, green: 0.10, blue: 0.08))
+                .foregroundStyle(Color(red: 0.13, green: 0.08, blue: 0.06))
         }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 6)
         .background {
-            Canvas { context, size in
-                let w = size.width
-                let h = size.height
-                guard w > 8, h > 8 else { return }
-                let ink = Color(red: 0.07, green: 0.04, blue: 0.04)
-                let paper = Color(red: 0.855, green: 0.780, blue: 0.648)
-                let paperHi = Color(red: 0.925, green: 0.868, blue: 0.760)
-                let paperShadow = Color(red: 0.705, green: 0.612, blue: 0.482)
+            IsaacParchmentSurface(seed: seed)
+        }
+    }
+}
 
-                // Drop shadow onto cellar stone
-                context.fill(Path(CGRect(x: 2, y: 2, width: w - 1, height: h - 1)), with: .color(Color.black.opacity(0.45)))
-                // Outer black ink outline
-                context.fill(Path(CGRect(x: 0, y: 0, width: w - 2, height: h - 2)), with: .color(ink))
-                // Inner warm parchment scrap
-                context.fill(Path(CGRect(x: 2, y: 2, width: w - 6, height: h - 6)), with: .color(paper))
-                context.fill(Path(CGRect(x: 2, y: 2, width: w - 6, height: 2)), with: .color(paperHi))
-                context.fill(Path(CGRect(x: 2, y: h - 6, width: w - 6, height: 2)), with: .color(paperShadow))
-                // Ragged torn pixel notch on right & bottom edge
-                context.fill(Path(CGRect(x: w - 5, y: h * 0.42, width: 3, height: 3)), with: .color(ink))
-                context.fill(Path(CGRect(x: w * 0.58, y: h - 5, width: 3, height: 3)), with: .color(ink))
-            }
-            .allowsHitTesting(false)
+// MARK: - Reusable Stylized Chart / Hover Tooltip Surface Chrome
+
+public struct PeakmonChartTooltipSurface<Content: View>: View {
+    @Environment(\.peakmonTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
+    let content: Content
+
+    public init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    public var body: some View {
+        switch theme {
+        case .liquidGlass:
+            content
+                .padding(.horizontal, 11)
+                .padding(.vertical, 9)
+                .background(.regularMaterial, in: .rect(cornerRadius: 9))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 9)
+                        .stroke(Color.gray.opacity(0.24), lineWidth: 0.5)
+                }
+
+        case .minecraft:
+            // Authentic Minecraft Enchanted Obsidian-Violet Item Tooltip!
+            content
+                .environment(\.colorScheme, .dark)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 9)
+                .background {
+                    ZStack {
+                        Rectangle()
+                            .fill(Color(red: 0.07, green: 0.02, blue: 0.09).opacity(0.95))
+                        Rectangle()
+                            .strokeBorder(Color(red: 0.03, green: 0.01, blue: 0.04), lineWidth: 2)
+                        Rectangle()
+                            .inset(by: 2)
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: [
+                                        Color(red: 0.42, green: 0.16, blue: 0.92),
+                                        Color(red: 0.24, green: 0.08, blue: 0.62),
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom,
+                                ),
+                                lineWidth: 1.5,
+                            )
+                    }
+                    .shadow(color: .black.opacity(0.65), radius: 0, x: 3, y: 3)
+                }
+
+        case .terraria:
+            // Authentic Terraria Royal Gilded Sapphire Tooltip!
+            content
+                .environment(\.colorScheme, .dark)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 9)
+                .background {
+                    ZStack {
+                        Rectangle()
+                            .fill(Color(red: 0.08, green: 0.12, blue: 0.29).opacity(0.96))
+                        Rectangle()
+                            .strokeBorder(Color(red: 0.04, green: 0.03, blue: 0.10), lineWidth: 2)
+                        Rectangle()
+                            .inset(by: 2)
+                            .strokeBorder(Color(red: 0.96, green: 0.78, blue: 0.30), lineWidth: 1.5)
+                    }
+                    .shadow(color: .black.opacity(0.65), radius: 0, x: 3, y: 3)
+                }
+
+        case .isaac:
+            // Crumpled Aged Parchment Scrap Tooltip with Dark Ink Typography!
+            content
+                .environment(\.colorScheme, .light)
+                .padding(.horizontal, 13)
+                .padding(.vertical, 10)
+                .background {
+                    IsaacParchmentSurface(seed: 42)
+                }
+
+        case .metro:
+            let isDark = colorScheme == .dark
+            content
+                .padding(.horizontal, 11)
+                .padding(.vertical, 9)
+                .background(isDark ? Color(red: 0.12, green: 0.12, blue: 0.13) : Color.white)
+                .overlay {
+                    Rectangle()
+                        .strokeBorder(Color(hex: "#0078D7") ?? .blue, lineWidth: 1.5)
+                }
         }
     }
 }
@@ -668,8 +943,8 @@ public struct PeakmonThemeBackdropView: View {
 
         case .minecraft:
             ZStack {
-                Color(red: 0.10, green: 0.10, blue: 0.12)
-                PeakmonTiledPixelCanvas(tileName: "mc_wall_tile", tileSize: 128)
+                Color(red: 0.09, green: 0.09, blue: 0.11)
+                PeakmonTiledPixelCanvas(tileName: "mc_wall_tile", tileSize: 160)
 
                 GeometryReader { proxy in
                     let w = proxy.size.width
@@ -677,26 +952,26 @@ public struct PeakmonThemeBackdropView: View {
                     ZStack {
                         RadialGradient(
                             colors: [
-                                Color(red: 1.0, green: 0.62, blue: 0.16).opacity(0.24),
-                                Color(red: 0.95, green: 0.42, blue: 0.08).opacity(0.08),
+                                Color(red: 1.0, green: 0.64, blue: 0.18).opacity(0.26),
+                                Color(red: 0.95, green: 0.42, blue: 0.08).opacity(0.09),
                                 .clear,
                             ],
                             center: UnitPoint(x: max(0.14, 0.5 - 240.0 / max(w, 600)), y: 0.04),
                             startRadius: 4,
-                            endRadius: 210,
+                            endRadius: 230,
                         )
                         RadialGradient(
                             colors: [
-                                Color(red: 1.0, green: 0.62, blue: 0.16).opacity(0.24),
-                                Color(red: 0.95, green: 0.42, blue: 0.08).opacity(0.08),
+                                Color(red: 1.0, green: 0.64, blue: 0.18).opacity(0.26),
+                                Color(red: 0.95, green: 0.42, blue: 0.08).opacity(0.09),
                                 .clear,
                             ],
                             center: UnitPoint(x: min(0.86, 0.5 + 240.0 / max(w, 600)), y: 0.04),
                             startRadius: 4,
-                            endRadius: 210,
+                            endRadius: 230,
                         )
                         RadialGradient(
-                            colors: [.clear, Color.black.opacity(0.42)],
+                            colors: [.clear, Color.black.opacity(0.44)],
                             center: .center,
                             startRadius: min(w, h) * 0.30,
                             endRadius: max(w, h) * 0.78,
@@ -707,133 +982,173 @@ public struct PeakmonThemeBackdropView: View {
             .ignoresSafeArea()
 
         case .terraria:
-            ZStack {
-                Color(red: 0.05, green: 0.05, blue: 0.13)
-                PeakmonTiledPixelCanvas(tileName: "tr_wall_tile", tileSize: 128)
+            GeometryReader { proxy in
+                let w = proxy.size.width
+                let h = proxy.size.height
+                let skyH = min(180, max(42, (h * 0.44).rounded()))
+                let skyTileW = (skyH * (274.0 / 180.0)).rounded()
+                let shadowH = min(22, max(6, skyH * 0.12))
 
-                GeometryReader { proxy in
-                    let h = proxy.size.height
-                    ZStack(alignment: .top) {
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.04, green: 0.06, blue: 0.18).opacity(0.96),
-                                Color(red: 0.08, green: 0.10, blue: 0.28).opacity(0.76),
-                                .clear,
-                            ],
-                            startPoint: .top,
-                            endPoint: UnitPoint(x: 0.5, y: min(0.32, 190.0 / max(h, 400))),
-                        )
+                ZStack(alignment: .top) {
+                    Color(red: 0.05, green: 0.05, blue: 0.13)
 
-                        Canvas { context, size in
-                            let starCount = max(18, Int(size.width / 38))
-                            for i in 0..<starCount {
-                                let sx = CGFloat((i * 137 + 29) % max(1, Int(size.width - 8)))
-                                let sy = CGFloat((i * 53 + 11) % 105)
-                                let isGold = i.isMultiple(of: 3)
-                                let starColor = isGold
-                                    ? Color(red: 1.0, green: 0.88, blue: 0.46).opacity(0.85)
-                                    : Color(red: 0.58, green: 0.88, blue: 1.0).opacity(0.78)
-                                let p: CGFloat = i.isMultiple(of: 5) ? 3.0 : 2.0
-                                context.fill(Path(CGRect(x: sx, y: sy, width: p, height: p)), with: .color(starColor))
+                    // Deep Twilight Cavern Bricks & Cyan Crystal Veins
+                    PeakmonTiledPixelCanvas(tileName: "tr_wall_tile", tileSize: 192)
+
+                    // Top Midnight Starry Sky + Pine Silhouettes + Glowing Cyan Mushrooms + Mossy Horizon!
+                    VStack(spacing: 0) {
+                        ZStack(alignment: .topTrailing) {
+                            PeakmonTiledPixelStrip(
+                                tileName: "tr_sky_biome",
+                                tileWidth: skyTileW,
+                                tileHeight: skyH,
+                                height: skyH,
+                            )
+
+                            // Glowing Pixel Crescent Moon on wide main-window canvases (clear of narrow popover status text)
+                            if w >= 640, h >= 220 {
+                                PeakmonPixelSprite("tr_moon", size: 34)
+                                    .padding(.top, 18)
+                                    .padding(.trailing, 96)
                             }
                         }
-                        .frame(height: 120)
+                        LinearGradient(
+                            colors: [Color.black.opacity(0.58), .clear],
+                            startPoint: .top,
+                            endPoint: .bottom,
+                        )
+                        .frame(height: shadowH)
+                        Spacer(minLength: 0)
+                    }
 
-                        RadialGradient(
-                            colors: [Color(red: 0.16, green: 0.82, blue: 0.96).opacity(0.18), .clear],
-                            center: UnitPoint(x: 0.08, y: 0.88),
-                            startRadius: 10,
-                            endRadius: 280,
-                        )
-                        RadialGradient(
-                            colors: [Color(red: 0.36, green: 0.62, blue: 1.0).opacity(0.16), .clear],
-                            center: UnitPoint(x: 0.92, y: 0.84),
-                            startRadius: 10,
-                            endRadius: 280,
-                        )
+                    // Ambient Bioluminescent Cyan Mushroom & Dungeon Torch Glow Pools
+                    if w >= 320, h >= 220 {
+                        ZStack {
+                            RadialGradient(
+                                colors: [Color(red: 0.18, green: 0.88, blue: 1.0).opacity(0.18), .clear],
+                                center: UnitPoint(x: 0.04, y: 0.42),
+                                startRadius: 8,
+                                endRadius: 240,
+                            )
+                            RadialGradient(
+                                colors: [Color(red: 1.0, green: 0.65, blue: 0.20).opacity(0.16), .clear],
+                                center: UnitPoint(x: 0.97, y: 0.56),
+                                startRadius: 8,
+                                endRadius: 210,
+                            )
+                            PeakmonPixelSprite("mc_torch", size: 28)
+                                .position(x: 11, y: h * 0.56)
+                            PeakmonPixelSprite("mc_torch", size: 28, flipX: true)
+                                .position(x: max(20, w - 11), y: h * 0.56)
+                        }
                     }
                 }
             }
             .ignoresSafeArea()
 
         case .isaac:
-            ZStack {
-                Color(red: 0.15, green: 0.10, blue: 0.08)
+            GeometryReader { proxy in
+                let w = proxy.size.width
+                let h = proxy.size.height
+                let wallH = min(84, max(30, (h * 0.34).rounded()))
+                let wallTileH = max(34, (wallH * (92.0 / 84.0)).rounded())
+                let wallTileW = (wallTileH * (256.0 / 92.0)).rounded()
+                let shadowH = min(22, max(6, wallH * 0.24))
 
-                // Seamless 1:1 Basement Wooden Planks & Cellar Beams (2pt macro-pixels!)
-                PeakmonTiledPixelCanvas(tileName: "isaac_wall_tile", tileSize: 128)
+                ZStack(alignment: .top) {
+                    Color(red: 0.13, green: 0.09, blue: 0.07)
 
-                // Eerie Blue Soul Fire illumination along left & right cellar walls + heavy Basement shadow vignette!
-                GeometryReader { proxy in
-                    let w = proxy.size.width
-                    let h = proxy.size.height
-                    ZStack {
-                        // Left & right flickering Blue Soul Fire glow pools
-                        RadialGradient(
-                            colors: [
-                                Color(red: 0.22, green: 0.72, blue: 1.0).opacity(0.28),
-                                Color(red: 0.14, green: 0.44, blue: 0.88).opacity(0.10),
-                                .clear,
-                            ],
-                            center: UnitPoint(x: 0.015, y: 0.32),
-                            startRadius: 4,
-                            endRadius: 170,
-                        )
-                        RadialGradient(
-                            colors: [
-                                Color(red: 0.22, green: 0.72, blue: 1.0).opacity(0.28),
-                                Color(red: 0.14, green: 0.44, blue: 0.88).opacity(0.10),
-                                .clear,
-                            ],
-                            center: UnitPoint(x: 0.985, y: 0.32),
-                            startRadius: 4,
-                            endRadius: 170,
-                        )
-                        RadialGradient(
-                            colors: [
-                                Color(red: 0.22, green: 0.72, blue: 1.0).opacity(0.24),
-                                .clear,
-                            ],
-                            center: UnitPoint(x: 0.015, y: 0.80),
-                            startRadius: 4,
-                            endRadius: 150,
-                        )
-                        RadialGradient(
-                            colors: [
-                                Color(red: 0.22, green: 0.72, blue: 1.0).opacity(0.24),
-                                .clear,
-                            ],
-                            center: UnitPoint(x: 0.985, y: 0.80),
-                            startRadius: 4,
-                            endRadius: 150,
-                        )
+                    // Seamless Hand-Inked Weathered Basement Wooden Floorboards & Iron Nails
+                    PeakmonTiledPixelCanvas(
+                        tileName: "isaac_wall_tile",
+                        tileSize: 192,
+                        smoothInterpolation: true,
+                    )
 
-                        // Blue Soul Fireplaces along cellar wall edges
-                        PeakmonPixelSprite("isaac_blue_fire", width: 26, height: 30)
-                            .position(x: 13, y: h * 0.32)
-                        PeakmonPixelSprite("isaac_blue_fire", width: 26, height: 30, flipX: true)
-                            .position(x: max(20, w - 13), y: h * 0.32)
-                        PeakmonPixelSprite("isaac_blue_fire", width: 26, height: 30)
-                            .position(x: 13, y: h * 0.80)
-                        PeakmonPixelSprite("isaac_blue_fire", width: 26, height: 30, flipX: true)
-                            .position(x: max(20, w - 13), y: h * 0.80)
-
-                        // Upper corner basement cobwebs
-                        PeakmonPixelSprite("isaac_cobweb", size: 46, flipX: true)
-                            .position(x: 26, y: 26)
-                        PeakmonPixelSprite("isaac_cobweb", size: 46)
-                            .position(x: max(30, w - 26), y: 26)
-
-                        // Signature heavy Isaac Basement room corner shadow vignette
-                        RadialGradient(
-                            colors: [
-                                .clear,
-                                Color.black.opacity(0.52),
-                            ],
-                            center: .center,
-                            startRadius: min(w, h) * 0.28,
-                            endRadius: max(w, h) * 0.76,
+                    // Upper 3D Basement Stone Masonry Wall + Overhanging Cornice Molding + Deep Cast Shadow!
+                    VStack(spacing: 0) {
+                        PeakmonTiledPixelStrip(
+                            tileName: "isaac_wall_top",
+                            tileWidth: wallTileW,
+                            tileHeight: wallTileH,
+                            height: wallH,
                         )
+                        LinearGradient(
+                            colors: [Color.black.opacity(0.72), Color.black.opacity(0.28), .clear],
+                            startPoint: .top,
+                            endPoint: .bottom,
+                        )
+                        .frame(height: shadowH)
+                        Spacer(minLength: 0)
+                    }
+
+                    // Eerie Blue Soul Fire illumination along left & right cellar walls + heavy Basement shadow vignette!
+                    if w >= 320, h >= 220 {
+                        ZStack {
+                            RadialGradient(
+                                colors: [
+                                    Color(red: 0.22, green: 0.74, blue: 1.0).opacity(0.32),
+                                    Color(red: 0.14, green: 0.44, blue: 0.88).opacity(0.12),
+                                    .clear,
+                                ],
+                                center: UnitPoint(x: 0.015, y: 0.32),
+                                startRadius: 4,
+                                endRadius: 175,
+                            )
+                            RadialGradient(
+                                colors: [
+                                    Color(red: 0.22, green: 0.74, blue: 1.0).opacity(0.32),
+                                    Color(red: 0.14, green: 0.44, blue: 0.88).opacity(0.12),
+                                    .clear,
+                                ],
+                                center: UnitPoint(x: 0.985, y: 0.32),
+                                startRadius: 4,
+                                endRadius: 175,
+                            )
+                            RadialGradient(
+                                colors: [
+                                    Color(red: 0.22, green: 0.74, blue: 1.0).opacity(0.26),
+                                    .clear,
+                                ],
+                                center: UnitPoint(x: 0.015, y: 0.80),
+                                startRadius: 4,
+                                endRadius: 155,
+                            )
+                            RadialGradient(
+                                colors: [
+                                    Color(red: 0.22, green: 0.74, blue: 1.0).opacity(0.26),
+                                    .clear,
+                                ],
+                                center: UnitPoint(x: 0.985, y: 0.80),
+                                startRadius: 4,
+                                endRadius: 155,
+                            )
+
+                            PeakmonPixelSprite("isaac_blue_fire", width: 26, height: 30)
+                                .position(x: 13, y: h * 0.32)
+                            PeakmonPixelSprite("isaac_blue_fire", width: 26, height: 30, flipX: true)
+                                .position(x: max(20, w - 13), y: h * 0.32)
+                            PeakmonPixelSprite("isaac_blue_fire", width: 26, height: 30)
+                                .position(x: 13, y: h * 0.80)
+                            PeakmonPixelSprite("isaac_blue_fire", width: 26, height: 30, flipX: true)
+                                .position(x: max(20, w - 13), y: h * 0.80)
+
+                            if w >= 640 {
+                                PeakmonPixelSprite("isaac_cobweb", size: 52, flipX: true)
+                                    .opacity(0.85)
+                                    .position(x: 118, y: 42)
+                                PeakmonPixelSprite("isaac_cobweb", size: 52)
+                                    .opacity(0.85)
+                                    .position(x: max(140, w - 118), y: 42)
+                            }
+
+                            RadialGradient(
+                                colors: [.clear, Color.black.opacity(0.50)],
+                                center: .center,
+                                startRadius: min(w, h) * 0.30,
+                                endRadius: max(w, h) * 0.78,
+                            )
+                        }
                     }
                 }
             }
@@ -858,71 +1173,73 @@ struct MinecraftPanelChrome: View {
     var body: some View {
         let bodyColor = role.minecraftBodyColor(isDark: true)
         let borderOuter = Color(red: 0.05, green: 0.05, blue: 0.06)
-        let rimStone = Color(red: 0.36, green: 0.37, blue: 0.39)
-        let highlight = Color.white.opacity(0.28)
-        let shadow = Color.black.opacity(0.58)
+        let rimStone = Color(red: 0.44, green: 0.45, blue: 0.47)
+        let highlight = Color.white.opacity(0.34)
+        let shadow = Color.black.opacity(0.60)
 
-        ZStack(alignment: .top) {
-            Rectangle()
-                .fill(rimStone)
+        GeometryReader { proxy in
+            let w = proxy.size.width
+            let h = proxy.size.height
+            let headerH: CGFloat = h < 100 ? 22 : (h < 175 ? 30 : 38)
+            let capSize: CGFloat = min(w, h) < 100 ? 10 : 13
 
-            Rectangle()
-                .fill(bodyColor)
-                .padding(4.5)
+            ZStack(alignment: .top) {
+                // 3D Chiseled Stone Outer Frame
+                Rectangle()
+                    .fill(rimStone)
 
-            if showsHeaderStrip {
-                VStack(spacing: 0) {
-                    PeakmonTiledPixelStrip(
-                        tileName: role.minecraftHeaderTile,
-                        tileSize: 36,
-                        height: 36,
+                // Solid Carved Block Slab + Authentic Voxel Stone Speckle/Crack Grain!
+                ZStack {
+                    Rectangle()
+                        .fill(bodyColor)
+                    PeakmonTiledPixelCanvas(
+                        tileName: "mc_slab_grain",
+                        tileSize: 128,
+                        phaseOffset: role.texturePhaseOffset,
                     )
-                    Rectangle()
-                        .fill(Color.black.opacity(0.72))
-                        .frame(height: 2.5)
-                    Rectangle()
-                        .fill(Color.white.opacity(0.14))
-                        .frame(height: 1)
+                    // Inner slab 3D bevel (subtle top/left catchlight, bottom/right recess)
+                    Canvas { context, size in
+                        guard size.width > 8, size.height > 8 else { return }
+                        context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: 1.5)), with: .color(Color.white.opacity(0.14)))
+                        context.fill(Path(CGRect(x: 0, y: 0, width: 1.5, height: size.height)), with: .color(Color.white.opacity(0.12)))
+                        context.fill(Path(CGRect(x: 0, y: size.height - 2, width: size.width, height: 2)), with: .color(Color.black.opacity(0.36)))
+                        context.fill(Path(CGRect(x: size.width - 2, y: 0, width: 2, height: size.height)), with: .color(Color.black.opacity(0.36)))
+                    }
                 }
                 .padding(4.5)
-            }
 
-            GeometryReader { proxy in
-                let topInset: CGFloat = showsHeaderStrip ? 49 : 9
-                let sideInset: CGFloat = 10
-                let bottomInset: CGFloat = 10
-                let wellW = max(0, proxy.size.width - sideInset * 2)
-                let wellH = max(0, proxy.size.height - topInset - bottomInset)
-                if wellW > 16, wellH > 16 {
-                    ZStack {
+                // Lush 32x32 Voxel Block Material Header Strip + Cast Shadow onto Slab!
+                if showsHeaderStrip, h >= 64 {
+                    VStack(spacing: 0) {
+                        PeakmonTiledPixelStrip(
+                            tileName: role.minecraftHeaderTile,
+                            tileSize: headerH,
+                            height: headerH,
+                        )
                         Rectangle()
-                            .fill(Color.black.opacity(showsHeaderStrip ? 0.34 : 0.26))
-                        Canvas { context, size in
-                            context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: 2)), with: .color(Color.black.opacity(0.68)))
-                            context.fill(Path(CGRect(x: 0, y: 0, width: 2, height: size.height)), with: .color(Color.black.opacity(0.68)))
-                            context.fill(Path(CGRect(x: 0, y: size.height - 1.5, width: size.width, height: 1.5)), with: .color(Color.white.opacity(0.14)))
-                            context.fill(Path(CGRect(x: size.width - 1.5, y: 0, width: 1.5, height: size.height)), with: .color(Color.white.opacity(0.14)))
-                        }
+                            .fill(Color.black.opacity(0.75))
+                            .frame(height: 2)
+                        LinearGradient(
+                            colors: [Color.black.opacity(0.38), .clear],
+                            startPoint: .top,
+                            endPoint: .bottom,
+                        )
+                        .frame(height: h < 120 ? 3 : 5)
                     }
-                    .frame(width: wellW, height: wellH)
-                    .offset(x: sideInset, y: topInset)
+                    .padding(4.5)
                 }
             }
-        }
-        .overlay(alignment: .topTrailing) {
-            if showsHeaderStrip, (role == .memory || role == .disk) {
-                PeakmonPixelSprite("mc_tile_chiseled", size: 32)
-                    .overlay {
-                        Rectangle().strokeBorder(Color.black.opacity(0.75), lineWidth: 1.5)
-                    }
-                    .padding(.top, 6.5)
-                    .padding(.trailing, 18)
+            .overlay(alignment: .topTrailing) {
+                if showsHeaderStrip, (role == .memory || role == .disk), w >= 380, h >= 180 {
+                    PeakmonPixelSprite("mc_tile_chiseled", size: 32)
+                        .overlay {
+                            Rectangle().strokeBorder(Color.black.opacity(0.78), lineWidth: 1.5)
+                        }
+                        .padding(.top, 7.5)
+                        .padding(.trailing, 16)
+                }
             }
-        }
-        .overlay {
-            GeometryReader { proxy in
-                let w = proxy.size.width
-                let h = proxy.size.height
+            .overlay {
                 Canvas { context, _ in
                     guard w > 10, h > 10 else { return }
                     let p: CGFloat = 2.5
@@ -931,22 +1248,23 @@ struct MinecraftPanelChrome: View {
                     context.fill(Path(CGRect(x: 2, y: h - 2 - p, width: w - 4, height: p)), with: .color(shadow))
                     context.fill(Path(CGRect(x: w - 2 - p, y: 2, width: p, height: h - 4)), with: .color(shadow))
                 }
+                Rectangle()
+                    .strokeBorder(borderOuter, lineWidth: 2)
             }
-            Rectangle()
-                .strokeBorder(borderOuter, lineWidth: 2)
+            .overlay(alignment: .topLeading) {
+                PeakmonPixelSprite("mc_corner_cap", size: capSize)
+            }
+            .overlay(alignment: .topTrailing) {
+                PeakmonPixelSprite("mc_corner_cap", size: capSize, flipX: true)
+            }
+            .overlay(alignment: .bottomLeading) {
+                PeakmonPixelSprite("mc_corner_cap", size: capSize, flipY: true)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                PeakmonPixelSprite("mc_corner_cap", size: capSize, flipX: true, flipY: true)
+            }
         }
-        .overlay(alignment: .topLeading) {
-            PeakmonPixelSprite("mc_corner_cap", size: 13)
-        }
-        .overlay(alignment: .topTrailing) {
-            PeakmonPixelSprite("mc_corner_cap", size: 13, flipX: true)
-        }
-        .overlay(alignment: .bottomLeading) {
-            PeakmonPixelSprite("mc_corner_cap", size: 13, flipY: true)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            PeakmonPixelSprite("mc_corner_cap", size: 13, flipX: true, flipY: true)
-        }
+        .shadow(color: .black.opacity(0.45), radius: 0, x: 0, y: 3)
         .allowsHitTesting(false)
     }
 }
@@ -961,176 +1279,294 @@ struct TerrariaPanelChrome: View {
         let brightGold = Color(red: 0.96, green: 0.78, blue: 0.30)
         let antiqueGold = Color(red: 0.68, green: 0.45, blue: 0.12)
 
-        ZStack {
-            LinearGradient(
-                colors: [grad.top, grad.bottom],
-                startPoint: .top,
-                endPoint: .bottom,
-            )
-            .padding(2.5)
+        GeometryReader { proxy in
+            let w = proxy.size.width
+            let h = proxy.size.height
+            let cornerSize: CGFloat = min(w, h) < 100 ? 15 : (h < 180 ? 19 : 27)
+            let hRailInset = min(20, max(12, cornerSize * 0.75))
 
-            if role != .banner {
+            ZStack {
+                // Jewel-Tone Royal Plate + Hammered Arcane Grain!
                 ZStack {
-                    Rectangle()
-                        .fill(Color(red: 0.04, green: 0.04, blue: 0.11).opacity(0.30))
-                    Rectangle()
-                        .strokeBorder(antiqueGold.opacity(0.34), lineWidth: 1)
+                    LinearGradient(
+                        colors: [grad.top, grad.bottom],
+                        startPoint: .top,
+                        endPoint: .bottom,
+                    )
+                    PeakmonTiledPixelCanvas(
+                        tileName: "tr_panel_tex",
+                        tileSize: 144,
+                        phaseOffset: role.texturePhaseOffset,
+                    )
                 }
-                .padding(.top, 38)
-                .padding(.horizontal, 10)
-                .padding(.bottom, 10)
-            }
+                .padding(3)
 
-            Rectangle()
-                .strokeBorder(outerInk, lineWidth: 2.5)
-            Rectangle()
-                .inset(by: 2.5)
-                .strokeBorder(brightGold, lineWidth: 2.0)
-            Rectangle()
-                .inset(by: 4.5)
-                .strokeBorder(antiqueGold.opacity(0.85), lineWidth: 1.0)
-            Rectangle()
-                .inset(by: 5.5)
-                .strokeBorder(outerInk.opacity(0.55), lineWidth: 1.0)
+                // Subtle gilded header divider rule on full-size cards (preserving lush jewel body tone!)
+                if role != .banner, h >= 115 {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: 41)
+                        Rectangle()
+                            .fill(brightGold.opacity(0.24))
+                            .frame(height: 1)
+                            .padding(.horizontal, 12)
+                        Spacer(minLength: 0)
+                    }
+                }
+
+                // Base Gilded Frame + Sculpted Golden Filigree Scrollwork Rails!
+                Rectangle()
+                    .strokeBorder(outerInk, lineWidth: 2.5)
+                Rectangle()
+                    .inset(by: 2.5)
+                    .strokeBorder(brightGold, lineWidth: 2.0)
+                Rectangle()
+                    .inset(by: 4.5)
+                    .strokeBorder(antiqueGold.opacity(0.85), lineWidth: 1.0)
+
+                // Top & Bottom Golden Filigree Scrollwork Rails
+                if w >= 100, h >= 60 {
+                    VStack(spacing: 0) {
+                        PeakmonTiledPixelStrip(
+                            tileName: "tr_rail_h",
+                            tileWidth: 54,
+                            tileHeight: 9,
+                            height: 9,
+                        )
+                        .opacity(0.88)
+                        .padding(.horizontal, hRailInset)
+                        .padding(.top, 1.5)
+
+                        Spacer(minLength: 0)
+
+                        PeakmonTiledPixelStrip(
+                            tileName: "tr_rail_h",
+                            tileWidth: 54,
+                            tileHeight: 9,
+                            height: 9,
+                            flipY: true,
+                        )
+                        .opacity(0.88)
+                        .padding(.horizontal, hRailInset)
+                        .padding(.bottom, 1.5)
+                    }
+                }
+
+                // Left & Right Golden Filigree Scrollwork Rails
+                if w >= 110, h >= 110 {
+                    HStack(spacing: 0) {
+                        PeakmonTiledVerticalRail(
+                            tileName: "tr_rail_v",
+                            tileWidth: 9,
+                            tileHeight: 54,
+                            flipX: false,
+                        )
+                        .opacity(0.84)
+                        .padding(.vertical, 20)
+                        .padding(.leading, 1.5)
+
+                        Spacer(minLength: 0)
+
+                        PeakmonTiledVerticalRail(
+                            tileName: "tr_rail_v",
+                            tileWidth: 9,
+                            tileHeight: 54,
+                            flipX: true,
+                        )
+                        .opacity(0.84)
+                        .padding(.vertical, 20)
+                        .padding(.trailing, 1.5)
+                    }
+                }
+            }
+            // 4 Faceted Crimson-Ruby & Golden Scrollwork Corner Medallions!
+            .overlay(alignment: .topLeading) {
+                PeakmonPixelSprite("tr_corner_tl", size: cornerSize, flipX: false, flipY: false)
+            }
+            .overlay(alignment: .topTrailing) {
+                PeakmonPixelSprite("tr_corner_tl", size: cornerSize, flipX: true, flipY: false)
+            }
+            .overlay(alignment: .bottomLeading) {
+                PeakmonPixelSprite("tr_corner_tl", size: cornerSize, flipX: false, flipY: true)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                PeakmonPixelSprite("tr_corner_tl", size: cornerSize, flipX: true, flipY: true)
+            }
         }
-        .overlay(alignment: .topLeading) {
-            PeakmonPixelSprite("tr_corner_tl", size: 24, flipX: false, flipY: false)
-        }
-        .overlay(alignment: .topTrailing) {
-            PeakmonPixelSprite("tr_corner_tl", size: 24, flipX: true, flipY: false)
-        }
-        .overlay(alignment: .bottomLeading) {
-            PeakmonPixelSprite("tr_corner_tl", size: 24, flipX: false, flipY: true)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            PeakmonPixelSprite("tr_corner_tl", size: 24, flipX: true, flipY: true)
-        }
+        .shadow(color: Color(red: 0.02, green: 0.02, blue: 0.08).opacity(0.55), radius: 0, x: 0, y: 3)
         .allowsHitTesting(false)
     }
 }
 
-/// Authentic Binding of Isaac: Repentance Hand-Inked Basement Slate Card:
-///   • Thick hand-drawn black pixel ink outline (`#0C0807`) with organic cracked stone notches
-///   • Gritty earthy cellar slate surface + subtle recessed dark pit well
-///   • 4 hammered Iron Tack Pins (`isaac_pin`) at all 4 corners
-///   • Ambient Basement chalk doodles (Crying Isaac, Pentagram), Attack Fly, Cobwebs & dried blood drips!
+/// Authentic Binding of Isaac: Repentance Hand-Inked Pitted Stone Slab Card:
+///   • Real seamless pitted cracked cellar stone texture (`isaac_slab_tex.png`) with role wash
+///   • Thick hand-drawn black ink contour (`#0C0807`) with organic stone-chip cracks
+///   • 4 hammered Iron Tack Pins (`isaac_pin`) casting diagonal 3D cellar shadows
+///   • Visceral dried blood splatters (`isaac_blood_drip`) & hand-sketched Basement chalk doodles!
 struct IsaacPanelChrome: View {
     let role: PeakmonCardRole
     let showsHeaderStrip: Bool
 
     var body: some View {
-        let grad = role.isaacSlateGradient
         let ink = Color(red: 0.06, green: 0.04, blue: 0.04)
-        let topBevel = Color.white.opacity(0.15)
-        let bottomShadow = Color.black.opacity(0.45)
-        let bloodDark = Color(red: 0.52, green: 0.08, blue: 0.10).opacity(0.68)
+        let topBevel = Color(red: 0.88, green: 0.80, blue: 0.72).opacity(0.18)
+        let bottomShadow = Color.black.opacity(0.52)
 
-        ZStack {
-            // Cracked Basement stone slab fill
-            LinearGradient(
-                colors: [grad.top, grad.bottom],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing,
-            )
-            .padding(2.5)
+        GeometryReader { proxy in
+            let w = proxy.size.width
+            let h = proxy.size.height
+            let isCompact = min(w, h) < 100
+            let pinSize: CGFloat = isCompact ? 11 : 15
+            let pinPad: CGFloat = isCompact ? 3.5 : 5
+            let showsCardDoodles = w >= 240 && w < 620 && h >= 180
 
-            // Recessed dark cellar pit well for card body metrics
-            if showsHeaderStrip, role != .banner {
+            ZStack {
+                // Real Pitted Cracked Basement Stone Slab Texture + Subtle Role Wash!
                 ZStack {
+                    Color(red: 0.27, green: 0.24, blue: 0.22)
+                    PeakmonTiledPixelCanvas(
+                        tileName: "isaac_slab_tex",
+                        tileSize: 256,
+                        phaseOffset: role.texturePhaseOffset,
+                        smoothInterpolation: true,
+                    )
                     Rectangle()
-                        .fill(Color.black.opacity(0.18))
-                    Rectangle()
-                        .strokeBorder(Color.black.opacity(0.38), lineWidth: 1.5)
+                        .fill(role.isaacSlateWash)
+                    // Soft stone-edge vignette giving each slab 3D pillowed stone volume
+                    RadialGradient(
+                        colors: [.clear, Color.black.opacity(0.26)],
+                        center: .center,
+                        startRadius: 60,
+                        endRadius: 320,
+                    )
                 }
-                .padding(.top, 46)
-                .padding(.horizontal, 10)
-                .padding(.bottom, 10)
-            }
+                .padding(2.5)
 
-            // Hand-inked 3pt pixel border + organic stone-chip edge cracks + dried blood drips!
-            GeometryReader { proxy in
-                let w = proxy.size.width
-                let h = proxy.size.height
+                // Subtle hand-scratched divider line below header (no hollow black box!)
+                if showsHeaderStrip, role != .banner, h >= 120 {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: 44)
+                        Rectangle()
+                            .fill(Color.black.opacity(0.32))
+                            .frame(height: 1.5)
+                            .padding(.horizontal, 14)
+                        Rectangle()
+                            .fill(Color.white.opacity(0.06))
+                            .frame(height: 1)
+                            .padding(.horizontal, 14)
+                        Spacer(minLength: 0)
+                    }
+                }
+
+                // Hand-inked 3pt border bevels & organic stone-chip cracks notched into edges
                 Canvas { context, _ in
                     guard w > 16, h > 16 else { return }
-                    // Top & left stone bevel
-                    context.fill(Path(CGRect(x: 3, y: 3, width: w - 6, height: 2)), with: .color(topBevel))
-                    context.fill(Path(CGRect(x: 3, y: 3, width: 2, height: h - 6)), with: .color(topBevel))
-                    // Bottom & right cellar shadow
-                    context.fill(Path(CGRect(x: 3, y: h - 5, width: w - 6, height: 2.5)), with: .color(bottomShadow))
-                    context.fill(Path(CGRect(x: w - 5, y: 3, width: 2.5, height: h - 6)), with: .color(bottomShadow))
+                    context.fill(Path(CGRect(x: 3, y: 3, width: w - 6, height: 2.2)), with: .color(topBevel))
+                    context.fill(Path(CGRect(x: 3, y: 3, width: 2.2, height: h - 6)), with: .color(topBevel))
+                    context.fill(Path(CGRect(x: 3, y: h - 5.5, width: w - 6, height: 2.8)), with: .color(bottomShadow))
+                    context.fill(Path(CGRect(x: w - 5.5, y: 3, width: 2.8, height: h - 6)), with: .color(bottomShadow))
 
-                    // Hand-drawn pixel cracks & stone chips notched along borders!
-                    for frac in [0.28, 0.67] {
+                    for frac in [0.27, 0.66] {
                         let cx = w * frac
                         context.fill(Path(CGRect(x: cx, y: 0, width: 5, height: 4.5)), with: .color(ink))
-                        context.fill(Path(CGRect(x: cx + 2, y: 4.5, width: 2, height: 4)), with: .color(ink.opacity(0.75)))
-                        let bx = w * (1.0 - frac * 0.85)
+                        context.fill(Path(CGRect(x: cx + 1.5, y: 4.5, width: 2, height: 5)), with: .color(ink.opacity(0.75)))
+                        let bx = w * (1.0 - frac * 0.84)
                         context.fill(Path(CGRect(x: bx, y: h - 4.5, width: 5, height: 4.5)), with: .color(ink))
                     }
                     context.fill(Path(CGRect(x: 0, y: h * 0.52, width: 4.5, height: 4)), with: .color(ink))
                     context.fill(Path(CGRect(x: w - 4.5, y: h * 0.44, width: 4.5, height: 4)), with: .color(ink))
+                }
 
-                    // Subtle dried pixel blood drips on CPU, GPU & Power cards (straight from the target concept!)
-                    if role == .cpu || role == .gpu || role == .power {
-                        let bx = w * 0.76
-                        context.fill(Path(CGRect(x: bx, y: 3, width: 14, height: 4)), with: .color(bloodDark))
-                        context.fill(Path(CGRect(x: bx + 3, y: 7, width: 4, height: 9)), with: .color(bloodDark))
-                        context.fill(Path(CGRect(x: bx + 10, y: 7, width: 3, height: 5)), with: .color(bloodDark))
+                Rectangle()
+                    .strokeBorder(ink, lineWidth: isCompact ? 2.2 : 3)
+            }
+            // Visceral Dried Blood Splatters along stone slab edges (CPU, GPU, Power)
+            .overlay(alignment: .topTrailing) {
+                if (role == .cpu || role == .power || role == .gpu), w >= 220, h >= 150 {
+                    PeakmonPixelSprite("isaac_blood_drip", width: 44, height: 18)
+                        .padding(.top, 3)
+                        .padding(.trailing, role == .gpu ? 68 : 52)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if (role == .gpu || role == .cpu), w >= 220, h >= 170 {
+                    PeakmonPixelSprite("isaac_blood_drip", width: 40, height: 16, flipX: true, flipY: true)
+                        .padding(.bottom, 3)
+                        .padding(.trailing, 46)
+                }
+            }
+            // Hand-sketched Basement Chalk Doodles & Critters on 2-column Dashboard cards!
+            .overlay(alignment: .topTrailing) {
+                if showsCardDoodles {
+                    if role == .disk {
+                        PeakmonPixelSprite("isaac_cobweb", size: 46)
+                            .padding(3)
+                    } else if role == .memory {
+                        PeakmonPixelSprite("isaac_doodle_face", size: 38)
+                            .opacity(0.88)
+                            .padding(.top, 52)
+                            .padding(.trailing, 18)
+                    } else if role == .gpu {
+                        PeakmonPixelSprite("isaac_fly", size: 22)
+                            .padding(.top, 54)
+                            .padding(.trailing, 26)
                     }
                 }
             }
-
-            // Thick 3pt black Edmund-McMillen hand-inked outer contour
-            Rectangle()
-                .strokeBorder(ink, lineWidth: 3)
-        }
-        // Subtle Basement Chalk Doodles & Cobwebs per card role!
-        .overlay(alignment: .topTrailing) {
-            if role == .disk {
-                PeakmonPixelSprite("isaac_cobweb", size: 38)
-                    .padding(4)
-            } else if role == .memory {
-                PeakmonPixelSprite("isaac_doodle_face", size: 36)
-                    .padding(.top, 52)
-                    .padding(.trailing, 18)
-            } else if role == .gpu {
-                PeakmonPixelSprite("isaac_fly", width: 22, height: 19)
-                    .padding(.top, 55)
-                    .padding(.trailing, 26)
+            .overlay(alignment: .bottomTrailing) {
+                if showsCardDoodles {
+                    if role == .gpu {
+                        PeakmonPixelSprite("isaac_doodle_pentagram", size: 44)
+                            .opacity(0.88)
+                            .padding(.bottom, 34)
+                            .padding(.trailing, 16)
+                    } else if role == .disk {
+                        PeakmonPixelSprite("isaac_doodle_eye", size: 38)
+                            .opacity(0.88)
+                            .padding(.bottom, 58)
+                            .padding(.trailing, 18)
+                    } else if role == .power {
+                        PeakmonPixelSprite("isaac_doodle_bone", size: 26)
+                            .opacity(0.85)
+                            .rotationEffect(.degrees(-22))
+                            .padding(.bottom, 18)
+                            .padding(.trailing, 58)
+                    } else if role == .network {
+                        PeakmonPixelSprite("isaac_doodle_face", size: 34)
+                            .opacity(0.85)
+                            .padding(.bottom, 16)
+                            .padding(.trailing, 16)
+                    }
+                }
+            }
+            // 4 Hammered Iron Tack Nail Pins with 3D Diagonal Cast Shadows!
+            .overlay(alignment: .topLeading) {
+                isaacShadowedPin(size: pinSize).padding(pinPad)
+            }
+            .overlay(alignment: .topTrailing) {
+                isaacShadowedPin(size: pinSize).padding(pinPad)
+            }
+            .overlay(alignment: .bottomLeading) {
+                isaacShadowedPin(size: pinSize).padding(pinPad)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                isaacShadowedPin(size: pinSize).padding(pinPad)
             }
         }
-        .overlay(alignment: .bottomTrailing) {
-            if role == .gpu {
-                PeakmonPixelSprite("isaac_doodle_pentagram", size: 42)
-                    .padding(.bottom, 34)
-                    .padding(.trailing, 16)
-            } else if role == .network {
-                PeakmonPixelSprite("isaac_doodle_face", size: 32)
-                    .padding(.bottom, 16)
-                    .padding(.trailing, 18)
-            }
-        }
-        // 4 Hammered Iron Tack Nail Pins at all 4 corners!
-        .overlay(alignment: .topLeading) {
-            PeakmonPixelSprite("isaac_pin", size: 15)
-                .padding(5)
-        }
-        .overlay(alignment: .topTrailing) {
-            PeakmonPixelSprite("isaac_pin", size: 15)
-                .padding(5)
-        }
-        .overlay(alignment: .bottomLeading) {
-            PeakmonPixelSprite("isaac_pin", size: 15)
-                .padding(5)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            PeakmonPixelSprite("isaac_pin", size: 15)
-                .padding(5)
-        }
+        .shadow(color: .black.opacity(0.55), radius: 0, x: 0, y: 3.5)
         .allowsHitTesting(false)
     }
+
+    private func isaacShadowedPin(size: CGFloat) -> some View {
+        ZStack {
+            Circle()
+                .fill(Color.black.opacity(0.55))
+                .frame(width: size * 0.8, height: size * 0.8)
+                .offset(x: 2, y: 2.5)
+            PeakmonPixelSprite("isaac_pin", size: size)
+        }
+    }
 }
+
 
 /// Razor-sharp 0pt Microsoft Metro / Modern UI Live Tile surface.
 struct MetroPanelChrome: View {
@@ -1191,7 +1627,6 @@ private struct PeakmonHeroNumberModifier: ViewModifier {
                 .foregroundStyle(Color(red: 0.99, green: 0.91, blue: 0.70))
                 .shadow(color: Color(red: 0.04, green: 0.03, blue: 0.11).opacity(0.96), radius: 0, x: 2.5, y: 2.5)
         case .isaac:
-            // Crisp bone-white Isaac HUD numerals with thick pitch-black cellar ink drop shadow!
             content
                 .font(.peakmonPixel(size: size * 0.84))
                 .foregroundStyle(Color(red: 0.97, green: 0.95, blue: 0.91))
@@ -1298,6 +1733,7 @@ public struct PeakmonIconBadge: View {
 
         case .minecraft:
             PeakmonPixelSprite(resolvedRole.minecraftSpriteName, size: boxSize + 2)
+                .frame(width: boxSize + 2, height: boxSize + 2)
 
         case .terraria:
             let gold = Color(red: 0.94, green: 0.75, blue: 0.30)
@@ -1305,6 +1741,7 @@ public struct PeakmonIconBadge: View {
                PeakmonThemeAssets.image(sprite) != nil
             {
                 PeakmonPixelSprite(sprite, size: boxSize + 2)
+                    .frame(width: boxSize + 2, height: boxSize + 2)
             } else {
                 ZStack {
                     Rectangle()
@@ -1320,6 +1757,7 @@ public struct PeakmonIconBadge: View {
 
         case .isaac:
             PeakmonPixelSprite(resolvedRole.isaacPrimarySpriteName, size: boxSize + 3)
+                .frame(width: boxSize + 3, height: boxSize + 3)
 
         case .metro:
             ZStack {

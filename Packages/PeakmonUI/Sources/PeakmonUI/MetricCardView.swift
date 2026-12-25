@@ -4,7 +4,9 @@
 //
 //  A unified card surface used by the dashboard popover, upgraded
 //  with Minecraft block-material header plaques, recessed inner wells,
-//  PeakmonPixel bitmap typography, and Terraria ruby-filigree frames.
+//  PeakmonPixel bitmap typography, Binding of Isaac torn fibrous parchment
+//  tags, and Terraria ruby-filigree frames — sized cleanly to fit the
+//  fixed 760pt Menu Bar Popover without bottom clipping!
 //
 
 import SwiftUI
@@ -63,14 +65,19 @@ extension MetricCardView {
 
     public var body: some View {
         let role = inferredRole
-        return VStack(alignment: .leading, spacing: theme.isPixelArt ? 12 : 10) {
+        let hPad: CGFloat = switch theme {
+        case .terraria: 16
+        case .minecraft, .isaac: 14
+        case .liquidGlass, .metro: 12
+        }
+        return VStack(alignment: .leading, spacing: theme.isPixelArt ? 8 : 10) {
             headerRow(role: role)
             content
         }
-        .padding(.horizontal, theme.isPixelArt ? 15 : 12)
-        .padding(.top, theme == .minecraft ? 11 : 12)
-        .padding(.bottom, theme.isPixelArt ? 15 : 12)
-        .frame(minHeight: theme.isPixelArt ? minimumHeight + 16 : minimumHeight)
+        .padding(.horizontal, hPad)
+        .padding(.top, theme == .terraria ? 9 : (theme.isPixelArt ? 8 : 11))
+        .padding(.bottom, theme == .terraria ? 11 : (theme.isPixelArt ? 10 : 11))
+        .frame(minHeight: minimumHeight)
         .peakmonGlassSurface(
             tint: tint,
             cornerRadius: 10,
@@ -101,15 +108,15 @@ extension MetricCardView {
         case .minecraft:
             HStack(spacing: 8) {
                 HStack(spacing: 6) {
-                    PeakmonIconBadge(systemImage: systemImage, tint: tint, boxSize: 16, glyphSize: 10, role: role)
+                    PeakmonIconBadge(systemImage: systemImage, tint: tint, boxSize: 15, glyphSize: 9, role: role)
                     Text(LocalizedStringKey(title))
-                        .font(.peakmonPixel(size: 11))
+                        .font(.peakmonPixel(size: 10.5))
                         .textCase(.uppercase)
                         .foregroundStyle(.white)
                         .shadow(color: .black.opacity(0.95), radius: 0, x: 1.5, y: 1.5)
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
                 .background(role.minecraftBodyColor(isDark: true))
                 .overlay {
                     ZStack {
@@ -123,12 +130,12 @@ extension MetricCardView {
                 accessory
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Color.black.opacity(0.50))
+                    .background(Color.black.opacity(0.54))
             }
 
         case .terraria:
             HStack(spacing: 7) {
-                PeakmonIconBadge(systemImage: systemImage, tint: tint, boxSize: 16, glyphSize: 10, role: role)
+                PeakmonIconBadge(systemImage: systemImage, tint: tint, boxSize: 15, glyphSize: 9, role: role)
                 Text(LocalizedStringKey(title))
                     .peakmonCardTitle()
                 Spacer(minLength: 4)
@@ -138,7 +145,7 @@ extension MetricCardView {
         case .isaac:
             HStack(spacing: 7) {
                 IsaacParchmentTag(title: title, systemImage: systemImage, tint: tint)
-                PeakmonIconBadge(systemImage: systemImage, tint: tint, boxSize: 16, glyphSize: 10, role: role)
+                PeakmonIconBadge(systemImage: systemImage, tint: tint, boxSize: 15, glyphSize: 9, role: role)
                 Spacer(minLength: 4)
                 accessory
             }
@@ -179,7 +186,7 @@ public struct MetricStatLabel: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(LocalizedStringKey(label))
-                .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption2)
+                .font(theme.isPixelArt ? .peakmonPixel(size: 9.0) : .caption2)
                 .foregroundStyle(.secondary)
                 .textCase(theme == .metro ? .lowercase : .uppercase)
                 .lineLimit(1)
@@ -190,7 +197,7 @@ public struct MetricStatLabel: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .truncationMode(.tail)
-                .frame(minHeight: 17, alignment: .leading)
+                .frame(minHeight: 16, alignment: .leading)
         }
     }
 
@@ -199,7 +206,7 @@ public struct MetricStatLabel: View {
         case .liquidGlass:
             .callout.monospacedDigit().weight(.medium)
         case .minecraft, .terraria, .isaac:
-            .peakmonPixel(size: 11.5)
+            .peakmonPixel(size: 11.0)
         case .metro:
             .system(size: 13.5, weight: .regular, design: .default).monospacedDigit()
         }

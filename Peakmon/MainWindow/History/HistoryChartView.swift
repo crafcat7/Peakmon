@@ -214,33 +214,16 @@ struct HistoryTimeSparklineView: View {
         let isDark = colorScheme == .dark
 
         ZStack {
-            // Real stained aged graph-ledger parchment scrap behind Isaac's History Timeline!
+            // Cached Metal GPU vellum backdrop behind Isaac's History Timeline!
             if activeTheme == .isaac {
                 GeometryReader { proxy in
                     let plot = plotRect(for: proxy.size)
-                    let wobbly = IsaacWobblyRectShape(seed: 241, amplitude: 1.5)
-                    ZStack {
-                        wobbly.fill(Color.black.opacity(0.45)).offset(x: 1.5, y: 2.0)
-                        ZStack {
-                            Color(red: 0.42, green: 0.34, blue: 0.25)
-                            PeakmonTiledPixelCanvas(
-                                tileName: "isaac_chart_paper",
-                                tileSize: 256,
-                                smoothInterpolation: true,
-                                staggerRows: true,
-                                seed: 241,
-                            )
-                            Color(red: 0.86, green: 0.76, blue: 0.58)
-                                .opacity(0.14)
-                            RadialGradient(
-                                colors: [.clear, Color.black.opacity(0.28)],
-                                center: .center,
-                                startRadius: 50,
-                                endRadius: 440,
-                            )
-                        }
-                        .clipShape(wobbly)
-                    }
+                    IsaacChartVellumBackdrop(
+                        seed: 241,
+                        amplitude: 1.5,
+                        vignetteEndRadius: 440,
+                    )
+                    .equatable()
                     .frame(width: plot.width, height: plot.height)
                     .position(x: plot.midX, y: plot.midY)
                 }

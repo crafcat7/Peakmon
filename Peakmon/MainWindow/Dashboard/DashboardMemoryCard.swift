@@ -95,45 +95,20 @@ struct DashboardMemoryCard: View {
                 Spacer(minLength: 4)
 
                 if theme == .minecraft {
-                    ViewThatFits(in: .horizontal) {
-                        PeakmonPixelMeterIcons(
-                            fullSprite: "mc_armor_full",
-                            emptySprite: "mc_armor_empty",
-                            count: 10,
-                            fraction: usedPercent / 100.0,
-                            iconWidth: 11,
-                            iconHeight: 11,
-                            spacing: 1.5,
-                        )
-                        PeakmonPixelMeterIcons(
-                            fullSprite: "mc_armor_full",
-                            emptySprite: "mc_armor_empty",
-                            count: 6,
-                            fraction: usedPercent / 100.0,
-                            iconWidth: 11,
-                            iconHeight: 11,
-                            spacing: 1.5,
-                        )
-                    }
+                    PeakmonPixelMeterIcons(
+                        fullSprite: "mc_armor_full",
+                        emptySprite: "mc_armor_empty",
+                        count: 10,
+                        fraction: usedPercent / 100.0,
+                        iconWidth: 11,
+                        iconHeight: 11,
+                        spacing: 1.5,
+                    )
+                    .equatable()
                 } else if theme == .isaac {
-                    isaacMixedHeartRow(count: 7, fraction: usedPercent / 100.0)
+                    IsaacMixedHeartMeter(count: 7, fraction: usedPercent / 100.0)
+                        .equatable()
                 }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func isaacMixedHeartRow(count: Int, fraction: Double) -> some View {
-        let clamped = min(max(fraction, 0), 1)
-        let lit = Int((clamped * Double(count)).rounded())
-        HStack(spacing: 2) {
-            ForEach(0..<count, id: \.self) { idx in
-                let sprite: String = if idx < lit {
-                    idx >= count - 2 ? "isaac_heart_soul" : "isaac_heart_red"
-                } else {
-                    "isaac_heart_empty"
-                }
-                PeakmonPixelSprite(sprite, width: 13, height: 12)
             }
         }
     }
@@ -234,5 +209,46 @@ struct DashboardMemoryCard: View {
                 .frame(minWidth: 52, maxWidth: theme != .liquidGlass ? 64 : .infinity, alignment: .trailing)
                 .lineLimit(1)
         }
+    }
+}
+
+/// Single-Canvas Equatable mixed Red Heart + Soul Heart meter (quantized to `litCount` so sub-unit fluctuations skip redraws!).
+private struct IsaacMixedHeartMeter: View, Equatable {
+    let count: Int
+    let litCount: Int
+
+    init(count: Int, fraction: Double) {
+        let clamped = min(max(fraction, 0), 1)
+        self.count = count
+        self.litCount = Int((clamped * Double(count)).rounded())
+    }
+
+    var body: some View {
+        let redCG = PeakmonThemeAssets.cgImage("isaac_heart_red")
+        let soulCG = PeakmonThemeAssets.cgImage("isaac_heart_soul")
+        let emptyCG = PeakmonThemeAssets.cgImage("isaac_heart_empty")
+        let iw: CGFloat = 13
+        let ih: CGFloat = 12
+        let sp: CGFloat = 2
+        let totalW = CGFloat(max(0, count)) * iw + CGFloat(max(0, count - 1)) * sp
+        let n = count
+        let lit = litCount
+
+        Canvas(rendersAsynchronously: false) { context, _ in
+            context.withCGContext { cg in
+                cg.interpolationQuality = .none
+                for idx in 0..<n {
+                    let cgImg: CGImage? = if idx < lit {
+                        idx >= n - 2 ? soulCG : redCG
+                    } else {
+                        emptyCG
+                    }
+                    guard let cgImg else { continue }
+                    let x = CGFloat(idx) * (iw + sp)
+                    PeakmonThemeAssets.drawTile(cgImg, in: cg, rect: CGRect(x: x, y: 0, width: iw, height: ih))
+                }
+            }
+        }
+        .frame(width: totalW, height: ih)
     }
 }

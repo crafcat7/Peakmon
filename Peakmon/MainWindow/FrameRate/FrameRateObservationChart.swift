@@ -46,34 +46,16 @@ struct FrameRateObservationChart: View {
             let plot = plotRect(for: proxy.size)
 
             ZStack(alignment: .topLeading) {
-                // Real stained aged graph-ledger parchment scrap behind Isaac's FPS chart!
+                // Cached Metal GPU vellum backdrop behind Isaac's FPS chart!
                 if activeTheme == .isaac {
-                    let wobbly = IsaacWobblyRectShape(seed: 313, amplitude: 1.5)
-                    ZStack {
-                        wobbly.fill(Color.black.opacity(0.45)).offset(x: 1.5, y: 2.0)
-                        ZStack {
-                            Color(red: 0.42, green: 0.34, blue: 0.25)
-                            PeakmonTiledPixelCanvas(
-                                tileName: "isaac_chart_paper",
-                                tileSize: 256,
-                                smoothInterpolation: true,
-                                staggerRows: true,
-                                seed: 313,
-                            )
-                            Color(red: 0.86, green: 0.76, blue: 0.58)
-                                .opacity(0.14)
-                            RadialGradient(
-                                colors: [.clear, Color.black.opacity(0.28)],
-                                center: .center,
-                                startRadius: 50,
-                                endRadius: 420,
-                            )
-                        }
-                        .clipShape(wobbly)
-                    }
+                    IsaacChartVellumBackdrop(
+                        seed: 313,
+                        amplitude: 1.5,
+                        vignetteEndRadius: 420,
+                    )
+                    .equatable()
                     .frame(width: plot.width, height: plot.height)
                     .position(x: plot.midX, y: plot.midY)
-                    .allowsHitTesting(false)
                 }
 
                 Canvas(rendersAsynchronously: false) { context, size in

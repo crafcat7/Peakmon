@@ -101,6 +101,7 @@ struct DashboardCPUCard: View {
                             iconHeight: 13,
                             spacing: 1.5,
                         )
+                        .equatable()
                         PeakmonPixelMeterIcons(
                             fullSprite: "isaac_pill_full",
                             emptySprite: "isaac_pill_empty",
@@ -110,6 +111,7 @@ struct DashboardCPUCard: View {
                             iconHeight: 13,
                             spacing: 1.5,
                         )
+                        .equatable()
                     }
                     .padding(.leading, 4)
                 }
@@ -240,12 +242,7 @@ private struct PerCoreSamplingPlaceholder: View {
                 }
                 .frame(maxHeight: .infinity, alignment: .bottom)
             } else if theme == .terraria {
-                HStack(alignment: .bottom, spacing: 5) {
-                    ForEach(Array(heights.enumerated()), id: \.offset) { _, fraction in
-                        TerrariaManaCoreColumn(fraction: Double(fraction))
-                            .frame(maxWidth: .infinity)
-                    }
-                }
+                TerrariaManaCoreStrip(values: heights.map(Double.init), spacing: 5)
             } else if theme == .isaac {
                 IsaacTearWaveCoreStrip(values: heights.map(Double.init))
             } else if theme == .metro {
@@ -283,91 +280,123 @@ private struct PerCoreSamplingPlaceholder: View {
     }
 }
 
+/// Single-Canvas Isaac Tear Wave Core Strip (1 CALayer instead of GeometryReader + 16 sprite subviews!).
 private struct IsaacTearWaveCoreStrip: View {
     let values: [Double]
 
     var body: some View {
-        GeometryReader { proxy in
-            let w = proxy.size.width
-            let h = proxy.size.height
+        let tearCG = PeakmonThemeAssets.cgImage("isaac_tear")
+
+        Canvas(rendersAsynchronously: false) { context, size in
+            guard size.width > 0, size.height > 0 else { return }
             let count = max(1, values.count)
-            let step = w / CGFloat(count)
+            let step = size.width / CGFloat(count)
+            let ink = Color(red: 0.06, green: 0.04, blue: 0.04)
+            let tearBlue = Color(red: 0.34, green: 0.70, blue: 0.96)
+            let ripple = Color(red: 0.26, green: 0.54, blue: 0.84).opacity(0.28)
 
-            ZStack(alignment: .topLeading) {
-                Canvas { context, size in
-                    let ink = Color(red: 0.06, green: 0.04, blue: 0.04)
-                    let tearBlue = Color(red: 0.34, green: 0.70, blue: 0.96)
-                    let ripple = Color(red: 0.26, green: 0.54, blue: 0.84).opacity(0.28)
+            var guidePath = Path()
+            for gy in [size.height * 0.30, size.height * 0.62] {
+                guidePath.addRect(CGRect(x: 0, y: gy, width: size.width, height: 1))
+            }
+            context.fill(guidePath, with: .color(Color.white.opacity(0.06)))
 
-                    for gy in [size.height * 0.30, size.height * 0.62] {
-                        context.fill(Path(CGRect(x: 0, y: gy, width: size.width, height: 1)), with: .color(Color.white.opacity(0.06)))
-                    }
+            let puddleCount = max(16, count * 2)
+            let pStep = size.width / CGFloat(puddleCount)
+            var inkPuddles = Path()
+            var bluePuddles = Path()
+            for i in 0..<puddleCount {
+                let px = CGFloat(i) * pStep + pStep * 0.3
+                let py = size.height - 6 + CGFloat((i % 2) * 1)
+                inkPuddles.addEllipse(in: CGRect(x: px - 3, y: py, width: 7, height: 4.5))
+                bluePuddles.addEllipse(in: CGRect(x: px - 1.8, y: py + 1, width: 4.6, height: 2.5))
+            }
+            context.fill(inkPuddles, with: .color(ink))
+            context.fill(bluePuddles, with: .color(tearBlue))
 
-                    let puddleCount = max(16, count * 2)
-                    let pStep = size.width / CGFloat(puddleCount)
-                    for i in 0..<puddleCount {
-                        let px = CGFloat(i) * pStep + pStep * 0.3
-                        let py = size.height - 6 + CGFloat((i % 2) * 1)
-                        context.fill(Path(ellipseIn: CGRect(x: px - 3, y: py, width: 7, height: 4.5)), with: .color(ink))
-                        context.fill(Path(ellipseIn: CGRect(x: px - 1.8, y: py + 1, width: 4.6, height: 2.5)), with: .color(tearBlue))
-                    }
+            var ripplePath = Path()
+            for (idx, val) in values.enumerated() where val > 0.25 {
+                let cx = (CGFloat(idx) + 0.5) * step
+                ripplePath.addEllipse(in: CGRect(x: cx - 9, y: size.height - 8, width: 18, height: 5))
+            }
+            context.stroke(ripplePath, with: .color(ripple), lineWidth: 1)
 
-                    for (idx, val) in values.enumerated() {
+            if let tearCG {
+                let minY: CGFloat = 9
+                let maxY = max(minY, size.height - 14)
+                context.withCGContext { cg in
+                    cg.interpolationQuality = .none
+                    for (idx, rawVal) in values.enumerated() {
+                        let val = min(max(rawVal, 0), 1)
                         let cx = (CGFloat(idx) + 0.5) * step
-                        if val > 0.25 {
-                            context.stroke(
-                                Path(ellipseIn: CGRect(x: cx - 9, y: size.height - 8, width: 18, height: 5)),
-                                with: .color(ripple),
-                                lineWidth: 1,
-                            )
-                        }
+                        let cy = maxY - CGFloat(val) * (maxY - minY)
+                        let scale: CGFloat = val > 0.45 ? 1.0 : 0.82
+                        let tw = 13 * scale
+                        let th = 16 * scale
+                        PeakmonThemeAssets.drawTile(
+                            tearCG,
+                            in: cg,
+                            rect: CGRect(x: cx - tw * 0.5, y: cy - th * 0.5, width: tw, height: th),
+                        )
                     }
-                }
-                .allowsHitTesting(false)
-
-                ForEach(Array(values.enumerated()), id: \.offset) { idx, rawVal in
-                    let val = min(max(rawVal, 0), 1)
-                    let cx = (CGFloat(idx) + 0.5) * step
-                    let minY: CGFloat = 9
-                    let maxY = max(minY, h - 14)
-                    let cy = maxY - CGFloat(val) * (maxY - minY)
-                    let scale: CGFloat = val > 0.45 ? 1.0 : 0.82
-
-                    PeakmonPixelSprite("isaac_tear", width: 13 * scale, height: 16 * scale)
-                        .position(x: cx, y: cy)
-                        .allowsHitTesting(false)
                 }
             }
         }
+        .allowsHitTesting(false)
     }
 }
 
-private struct TerrariaManaCoreColumn: View {
-    let fraction: Double
+/// Single-Canvas Batched Terraria Mana Core Strip (1 CALayer + 3 batched Path fills across all cores!).
+private struct TerrariaManaCoreStrip: View {
+    let values: [Double]
+    var spacing: CGFloat = 4
 
     var body: some View {
-        Canvas { context, size in
+        Canvas(rendersAsynchronously: false) { context, size in
+            let coreCount = values.count
+            guard coreCount > 0, size.width > 0, size.height > 0 else { return }
+
             let cols = 3
             let rows = 7
             let gap: CGFloat = 1.5
-            let cellW = max(2, (size.width - gap * CGFloat(cols - 1)) / CGFloat(cols))
+            let colWidth = max(4, (size.width - spacing * CGFloat(max(coreCount - 1, 0))) / CGFloat(coreCount))
+            let cellW = max(2, (colWidth - gap * CGFloat(cols - 1)) / CGFloat(cols))
             let cellH = max(2, (size.height - gap * CGFloat(rows - 1)) / CGFloat(rows))
-            let litRows = max(1, Int(round(min(max(fraction, 0), 1) * Double(rows))))
 
-            let dimCell = Color(red: 0.10, green: 0.22, blue: 0.40).opacity(0.45)
-            let brightCyan = Color(red: 0.28, green: 0.78, blue: 1.0)
-            let hotWhiteCyan = Color(red: 0.70, green: 0.94, blue: 1.0)
+            var dimPath = Path()
+            var brightPath = Path()
+            var hotPath = Path()
 
-            for r in 0..<rows {
-                let isLit = r < litRows
-                let y = size.height - CGFloat(r + 1) * (cellH + gap) + gap
-                let fill = !isLit ? dimCell : (r == litRows - 1 ? hotWhiteCyan : brightCyan)
-                for c in 0..<cols {
-                    let x = CGFloat(c) * (cellW + gap)
-                    context.fill(Path(CGRect(x: x, y: max(0, y), width: cellW, height: cellH)), with: .color(fill))
+            for (coreOffset, fraction) in values.enumerated() {
+                let colOriginX = CGFloat(coreOffset) * (colWidth + spacing)
+                let litRows = max(1, Int(round(min(max(fraction, 0), 1) * Double(rows))))
+
+                for r in 0..<rows {
+                    let isLit = r < litRows
+                    let y = max(0, size.height - CGFloat(r + 1) * (cellH + gap) + gap)
+                    for c in 0..<cols {
+                        let rect = CGRect(
+                            x: colOriginX + CGFloat(c) * (cellW + gap),
+                            y: y,
+                            width: cellW,
+                            height: cellH,
+                        )
+                        if !isLit {
+                            dimPath.addRect(rect)
+                        } else if r == litRows - 1 {
+                            hotPath.addRect(rect)
+                        } else {
+                            brightPath.addRect(rect)
+                        }
+                    }
                 }
             }
+
+            context.fill(dimPath, with: .color(Color(red: 0.10, green: 0.22, blue: 0.40).opacity(0.45)))
+            context.fill(brightPath, with: .color(Color(red: 0.28, green: 0.78, blue: 1.0)))
+            context.fill(hotPath, with: .color(Color(red: 0.70, green: 0.94, blue: 1.0)))
         }
+        .allowsHitTesting(false)
     }
 }
 
@@ -526,14 +555,11 @@ private struct PerCoreBarChart: View {
         let activeTheme = theme
 
         if activeTheme == .terraria {
-            HStack(alignment: .bottom, spacing: 4) {
-                ForEach(Array(range), id: \.self) { coreIdx in
-                    let val = max(0, min(1, coreIdx < values.count ? values[coreIdx] : 0))
-                    TerrariaManaCoreColumn(fraction: val)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
+            let slice = range.map { idx in
+                max(0, min(1, idx < values.count ? values[idx] : 0))
             }
-            .frame(width: width, height: height)
+            TerrariaManaCoreStrip(values: slice, spacing: 4)
+                .frame(width: width, height: height)
         } else if activeTheme == .isaac {
             let slice = range.map { idx in
                 max(0, min(1, idx < values.count ? values[idx] : 0))

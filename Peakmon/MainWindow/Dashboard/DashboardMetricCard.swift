@@ -288,40 +288,37 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
                         iconHeight: 11,
                         spacing: 2,
                     )
+                    .equatable()
                 }
 
                 Spacer(minLength: 4)
 
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 4) {
-                        if role == .memory || role == .power {
-                            PeakmonPixelMeterIcons(
-                                fullSprite: "tr_heart_full",
-                                emptySprite: "tr_heart_empty",
-                                count: 5,
-                                fraction: frac,
-                                iconWidth: 12,
-                                iconHeight: 11,
-                                spacing: 2,
-                            )
-                            PeakmonPixelSprite("tr_potion_mana", size: 14)
-                        } else {
-                            PeakmonPixelMeterIcons(
-                                fullSprite: "tr_star_full",
-                                emptySprite: "tr_star_empty",
-                                count: sizeClass == .compact ? 4 : 5,
-                                fraction: min(1.0, frac + 0.2),
-                                iconWidth: 12,
-                                iconHeight: 12,
-                                spacing: 2,
-                            )
-                            PeakmonPixelSprite("tr_potion_red", size: 14)
-                        }
+                HStack(spacing: 4) {
+                    if role == .memory || role == .power {
+                        PeakmonPixelMeterIcons(
+                            fullSprite: "tr_heart_full",
+                            emptySprite: "tr_heart_empty",
+                            count: 5,
+                            fraction: frac,
+                            iconWidth: 12,
+                            iconHeight: 11,
+                            spacing: 2,
+                        )
+                        .equatable()
+                        PeakmonPixelSprite("tr_potion_mana", size: 14)
+                    } else {
+                        PeakmonPixelMeterIcons(
+                            fullSprite: "tr_star_full",
+                            emptySprite: "tr_star_empty",
+                            count: sizeClass == .compact ? 4 : 5,
+                            fraction: min(1.0, frac + 0.2),
+                            iconWidth: 12,
+                            iconHeight: 12,
+                            spacing: 2,
+                        )
+                        .equatable()
+                        PeakmonPixelSprite("tr_potion_red", size: 14)
                     }
-                    PeakmonPixelSprite(
-                        (role == .memory || role == .power) ? "tr_potion_mana" : "tr_potion_red",
-                        size: 14,
-                    )
                 }
             }
 

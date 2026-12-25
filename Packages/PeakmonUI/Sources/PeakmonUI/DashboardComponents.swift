@@ -4,8 +4,9 @@
 //
 //  Shared UI primitives used across multiple dashboard cards,
 //  upgraded with PeakmonPixel bitmap typography, Minecraft 18-segment
-//  XP bars, Terraria ruby-crested boss health gauges, and Binding of
-//  Isaac hand-inked skull Boss Health Bars!
+//  XP bars, Terraria ruby-crested boss health gauges, Binding of Isaac
+//  hand-inked skull Boss Health Bars, and authentic Windows 8 / Windows
+//  Phone pure-white segmented Metro Live Tile gauges!
 //
 
 import SwiftUI
@@ -14,6 +15,7 @@ import SwiftUI
 
 public struct MetricChipView: View {
     @Environment(\.peakmonTheme) private var theme
+    @Environment(\.peakmonMetroIsLiveTile) private var metroIsLiveTile
 
     let label: String
     let value: String
@@ -34,23 +36,28 @@ public struct MetricChipView: View {
         self.arrow = arrow
     }
 
+    private var effectiveChipColor: Color {
+        (theme == .metro && metroIsLiveTile) ? Color.white : color
+    }
+
     public var body: some View {
+        let onLiveTile = theme == .metro && metroIsLiveTile
         HStack(spacing: 4) {
             if let arrow {
                 Image(systemName: arrow)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(color)
+                    .foregroundStyle(effectiveChipColor)
             } else {
                 markerDot
             }
             Text(LocalizedStringKey(label))
                 .font(theme.isPixelArt ? .peakmonPixel(size: 10.5) : .caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(onLiveTile ? Color.white.opacity(0.78) : .secondary)
             Text(value)
                 .font(theme.isPixelArt
                       ? .peakmonPixel(size: 10.5)
                       : .caption.monospacedDigit().weight(.medium))
-                .foregroundStyle(theme.isPixelArt ? Color.white : Color.primary)
+                .foregroundStyle((theme.isPixelArt || onLiveTile) ? Color.white : Color.primary)
                 .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -86,7 +93,7 @@ public struct MetricChipView: View {
                 }
         case .metro:
             Rectangle()
-                .fill(color)
+                .fill(effectiveChipColor)
                 .frame(width: 6, height: 6)
         }
     }
@@ -96,6 +103,7 @@ public struct MetricChipView: View {
 
 public struct FooterStatView: View {
     @Environment(\.peakmonTheme) private var theme
+    @Environment(\.peakmonMetroIsLiveTile) private var metroIsLiveTile
 
     let title: String
     let value: String
@@ -117,22 +125,24 @@ public struct FooterStatView: View {
     }
 
     public var body: some View {
+        let onLiveTile = theme == .metro && metroIsLiveTile
+        let valueColor = onLiveTile ? Color.white : color
         VStack(alignment: .leading, spacing: 3) {
             Text(LocalizedStringKey(title))
                 .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(onLiveTile ? Color.white.opacity(0.74) : .secondary)
                 .textCase(theme == .metro ? .lowercase : nil)
             HStack(spacing: 4) {
                 if let arrow {
                     Image(systemName: arrow)
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(color)
+                        .foregroundStyle(valueColor)
                 }
                 Text(value)
                     .font(theme.isPixelArt
                           ? .peakmonPixel(size: 12)
                           : .callout.monospacedDigit().weight(theme == .metro ? .regular : .medium))
-                    .foregroundStyle(color)
+                    .foregroundStyle(valueColor)
                     .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
             }
         }
@@ -169,7 +179,7 @@ public struct ProportionalBarView: View {
         case .liquidGlass: height
         case .minecraft: max(height + 3, 9)
         case .terraria, .isaac: max(height + 4, 10)
-        case .metro: max(height, 6)
+        case .metro: max(height + 2, 8)
         }
     }
 
@@ -189,7 +199,7 @@ public struct ProportionalBarView: View {
 public struct PeakmonMultiSegmentBarView: View {
     @Environment(\.peakmonTheme) private var theme
     @Environment(\.peakmonCardRole) private var cardRole
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.peakmonMetroIsLiveTile) private var metroIsLiveTile
 
     public struct Segment: Sendable {
         public let fraction: Double
@@ -223,13 +233,13 @@ public struct PeakmonMultiSegmentBarView: View {
         case .liquidGlass: height
         case .minecraft: max(height + 3, 9)
         case .terraria, .isaac: max(height + 4, 10)
-        case .metro: max(height, 6)
+        case .metro: max(height + 2, 8)
         }
     }
 
     public var body: some View {
         let activeTheme = theme
-        let isDark = colorScheme == .dark
+        let onLiveTile = metroIsLiveTile
 
         Canvas { context, size in
             let rect = CGRect(origin: .zero, size: size)
@@ -294,7 +304,7 @@ public struct PeakmonMultiSegmentBarView: View {
                 let gold = Color(red: 0.94, green: 0.75, blue: 0.30)
                 let trough = Color(red: 0.07, green: 0.10, blue: 0.22)
 
-                let barShape = RoundedRectangle(cornerRadius: 3, style: .continuous)
+                let barShape = VoxelNotchedRectShape(notch: 2.0)
                 context.fill(barShape.path(in: rect), with: .color(ink))
                 let goldRect = rect.insetBy(dx: 1, dy: 1)
                 context.fill(barShape.path(in: goldRect), with: .color(gold))
@@ -317,10 +327,9 @@ public struct PeakmonMultiSegmentBarView: View {
                 }
 
             case .isaac:
-                // Authentic thick black-inked Isaac Boss Health / Active Charge Bar!
                 let ink = Color(red: 0.06, green: 0.04, blue: 0.04)
                 let trough = Color(red: 0.14, green: 0.11, blue: 0.10)
-                let barShape = RoundedRectangle(cornerRadius: 3, style: .continuous)
+                let barShape = IsaacWobblyRectShape(seed: 29, amplitude: 0.55)
                 context.fill(barShape.path(in: rect), with: .color(ink))
                 let inner = rect.insetBy(dx: 2.0, dy: 2.0)
                 guard inner.width > 2, inner.height > 1 else { return }
@@ -332,7 +341,6 @@ public struct PeakmonMultiSegmentBarView: View {
                     if w > 0.5 {
                         let r = CGRect(x: cursorX, y: inner.minY, width: w, height: inner.height)
                         context.fill(Path(r), with: .color(seg.color))
-                        // Visceral glossy top highlight on blood/charge liquid
                         context.fill(
                             Path(CGRect(x: r.minX, y: r.minY, width: r.width, height: min(1.8, r.height * 0.36))),
                             with: .color(Color.white.opacity(0.42)),
@@ -345,7 +353,6 @@ public struct PeakmonMultiSegmentBarView: View {
                     }
                 }
 
-                // Segmented Isaac Battery Charge pips on hero bars!
                 let cellCount = max(6, min(14, Int(inner.width / 22)))
                 let cellStep = inner.width / CGFloat(cellCount)
                 for idx in 1..<cellCount {
@@ -357,14 +364,36 @@ public struct PeakmonMultiSegmentBarView: View {
                 }
 
             case .metro:
-                let track = isDark ? Color.white.opacity(0.12) : Color.black.opacity(0.10)
-                context.fill(Path(rect), with: .color(track))
-                var cursorX: CGFloat = 0
-                for seg in segments {
-                    let w = max(0, min(rect.width - cursorX, rect.width * CGFloat(max(0, seg.fraction))))
-                    if w > 0 {
-                        context.fill(Path(CGRect(x: cursorX, y: 0, width: w, height: rect.height)), with: .color(seg.color))
-                        cursorX += w
+                // Authentic Windows 8 / Windows Phone Segmented White Block Gauge on Live Tiles!
+                if onLiveTile {
+                    let totalFrac = min(1.0, max(0.0, segments.reduce(0) { $0 + max(0, $1.fraction) }))
+                    let firstFrac = min(totalFrac, max(0, segments.first?.fraction ?? totalFrac))
+                    let blocks = max(10, min(28, Int(rect.width / 8.5)))
+                    let gap: CGFloat = 2.0
+                    let blockW = max(2.0, (rect.width - gap * CGFloat(blocks - 1)) / CGFloat(blocks))
+                    let litPrimary = Int((firstFrac * Double(blocks)).rounded())
+                    let litTotal = Int((totalFrac * Double(blocks)).rounded())
+
+                    for b in 0..<blocks {
+                        let bx = CGFloat(b) * (blockW + gap)
+                        let fill: Color = if b < litPrimary {
+                            Color.white
+                        } else if b < litTotal {
+                            Color.white.opacity(0.68)
+                        } else {
+                            Color.white.opacity(0.20)
+                        }
+                        context.fill(Path(CGRect(x: bx, y: 0, width: blockW, height: rect.height)), with: .color(fill))
+                    }
+                } else {
+                    context.fill(Path(rect), with: .color(Color.white.opacity(0.14)))
+                    var cursorX: CGFloat = 0
+                    for seg in segments {
+                        let w = max(0, min(rect.width - cursorX, rect.width * CGFloat(max(0, seg.fraction))))
+                        if w > 0 {
+                            context.fill(Path(CGRect(x: cursorX, y: 0, width: w, height: rect.height)), with: .color(seg.color))
+                            cursorX += w
+                        }
                     }
                 }
             }
@@ -380,7 +409,6 @@ public struct PeakmonMultiSegmentBarView: View {
                 }
                 .allowsHitTesting(false)
             } else if theme == .isaac, showsOrnateCrest, height >= 5.5, cardRole == .gpu {
-                // Iconic Pixel Boss Skull riding dynamically at the live fill head of the GPU Brimstone Blood Bar!
                 GeometryReader { proxy in
                     let totalFrac = min(max(segments.reduce(0) { $0 + max(0, $1.fraction) }, 0.06), 0.94)
                     PeakmonPixelSprite("isaac_skull", size: 17)
@@ -396,6 +424,7 @@ public struct PeakmonMultiSegmentBarView: View {
 
 public struct LabeledBarRow: View {
     @Environment(\.peakmonTheme) private var theme
+    @Environment(\.peakmonMetroIsLiveTile) private var metroIsLiveTile
 
     let label: String
     let value: String
@@ -424,11 +453,13 @@ public struct LabeledBarRow: View {
     }
 
     public var body: some View {
+        let onLiveTile = theme == .metro && metroIsLiveTile
         HStack(spacing: 10) {
             Text(LocalizedStringKey(label))
                 .font(theme.isPixelArt
                       ? .peakmonPixel(size: 10)
                       : .caption.weight(.medium))
+                .foregroundStyle(onLiveTile ? Color.white.opacity(0.86) : .primary)
                 .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                 .frame(width: labelWidth, alignment: .leading)
             ProportionalBarView(
@@ -441,6 +472,7 @@ public struct LabeledBarRow: View {
                 .font(theme.isPixelArt
                       ? .peakmonPixel(size: 10)
                       : .caption.monospacedDigit())
+                .foregroundStyle(onLiveTile ? Color.white : .primary)
                 .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                 .frame(width: valueWidth, alignment: .trailing)
         }

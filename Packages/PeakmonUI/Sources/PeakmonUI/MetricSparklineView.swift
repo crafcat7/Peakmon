@@ -2,15 +2,17 @@
 //  MetricSparklineView.swift
 //  PeakmonUI
 //
-//  Tactile, aspect-accurate rolling-window waveform chart for cards and popovers:
+//  Material-authentic rolling-window waveform chart for cards and popovers:
 //    • liquidGlass: smooth anti-aliased curve + translucent vertical gradient
-//    • minecraft:   recessed 3D Redstone oscilloscope well + phosphor grid +
-//                   fine 3.2pt-pitch pixel waveform + scanline fill + hot crest caps
-//    • terraria:    gilded Enchanted Scrying-Glass well + arcane grid + glowing
-//                   aura contour + multi-band jewel fill + diamond crest sparks
-//    • isaac:       hand-inked dark cellar ledger well + chalk grid ticks +
-//                   thick black-inked organic tear/ichor trace + glossy droplet peaks
-//    • metro:       crisp Swiss grid + mitered geometric polyline + pure flat fill
+//    • minecraft:   sunken 3D Obsidian Voxel Matrix slot + discrete 3x3pt lit
+//                   voxel block columns + pixel-stepped Redstone/Emerald trace
+//    • terraria:    chamfered Gilded Scrying-Crystal well with 4 golden corner
+//                   clasps + starry grid + crystal prism columns + 4-point stars
+//    • isaac:       pinned stained aged graph-ledger parchment (`isaac_chart_paper`)
+//                   inside hand-inked wobbly torn frame + 4 iron corner staples +
+//                   diagonal pen-and-ink crosshatching (`///`) + glossy tear drops
+//    • metro:       authentic Windows 8 Live Tile recessed dark band + razor-sharp
+//                   pure-white orthogonal step-line waveform
 //
 
 import PeakmonCore
@@ -78,7 +80,8 @@ public struct SparklineSeries: Identifiable, Sendable, Equatable {
 
 public struct MetricSparklineView: View {
     @Environment(\.peakmonTheme) private var theme
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.peakmonCardRole) private var cardRole
+    @Environment(\.peakmonMetroIsLiveTile) private var metroIsLiveTile
 
     private let series: [SparklineSeries]
     private let lineWidth: CGFloat
@@ -116,43 +119,98 @@ public struct MetricSparklineView: View {
     public var body: some View {
         let yDomain = resolvedYDomain()
         let activeTheme = theme
-        let isDark = colorScheme == .dark
+        let isLiveTile = metroIsLiveTile
+        let wellSeed = cardRole.roleSeed &+ 37
 
-        Canvas(rendersAsynchronously: false) { context, size in
-            guard size.width > 4, size.height > 4 else { return }
-            guard yDomain.upperBound > yDomain.lowerBound else { return }
+        ZStack {
+            // Material backdrop for Isaac stained graph-ledger parchment paper!
+            if activeTheme == .isaac {
+                let wobbly = IsaacWobblyRectShape(seed: wellSeed, amplitude: 1.35)
+                ZStack {
+                    wobbly
+                        .fill(Color.black.opacity(0.46))
+                        .offset(x: 1.5, y: 2.0)
 
-            let wellInset: CGFloat = activeTheme.isPixelArt ? 2.5 : (activeTheme == .metro ? 1.0 : 0.0)
-            drawChartWell(in: &context, size: size, theme: activeTheme, isDark: isDark)
-
-            let innerRect = CGRect(origin: .zero, size: size).insetBy(dx: wellInset + 1.5, dy: wellInset + 2.5)
-            guard innerRect.width > 4, innerRect.height > 4 else { return }
-
-            var plotCtx = context
-            plotCtx.clip(to: Path(CGRect(origin: .zero, size: size).insetBy(dx: wellInset, dy: wellInset)))
-
-            for line in series where line.samples.count >= 2 {
-                drawSeries(
-                    line,
-                    in: &plotCtx,
-                    plotRect: innerRect,
-                    yDomain: yDomain,
-                    theme: activeTheme,
-                )
+                    ZStack {
+                        Color(red: 0.42, green: 0.34, blue: 0.25)
+                        PeakmonTiledPixelCanvas(
+                            tileName: "isaac_chart_paper",
+                            tileSize: 256,
+                            phaseOffset: cardRole.texturePhaseOffset,
+                            smoothInterpolation: true,
+                            staggerRows: true,
+                            seed: wellSeed,
+                        )
+                        Color(red: 0.86, green: 0.76, blue: 0.58)
+                            .opacity(0.14)
+                        // Burnt charred sepia edge vignette on the pinned ledger scrap
+                        RadialGradient(
+                            colors: [.clear, Color.black.opacity(0.30)],
+                            center: .center,
+                            startRadius: 28,
+                            endRadius: 240,
+                        )
+                    }
+                    .clipShape(wobbly)
+                }
+                .allowsHitTesting(false)
             }
 
-            drawWellForegroundBorder(in: &context, size: size, theme: activeTheme, isDark: isDark)
+            Canvas(rendersAsynchronously: false) { context, size in
+                guard size.width > 4, size.height > 4 else { return }
+                guard yDomain.upperBound > yDomain.lowerBound else { return }
+
+                let wellInset: CGFloat = activeTheme.isPixelArt ? 3.0 : (activeTheme == .metro ? 1.0 : 0.0)
+                drawChartWell(
+                    in: &context,
+                    size: size,
+                    theme: activeTheme,
+                    isLiveTile: isLiveTile,
+                    seed: wellSeed,
+                )
+
+                let innerRect = CGRect(origin: .zero, size: size).insetBy(dx: wellInset + 2.0, dy: wellInset + 3.0)
+                guard innerRect.width > 4, innerRect.height > 4 else { return }
+
+                var plotCtx = context
+                if activeTheme == .isaac {
+                    plotCtx.clip(to: IsaacWobblyRectShape(seed: wellSeed, amplitude: 1.35).path(in: CGRect(origin: .zero, size: size).insetBy(dx: 2, dy: 2)))
+                } else {
+                    plotCtx.clip(to: Path(CGRect(origin: .zero, size: size).insetBy(dx: wellInset, dy: wellInset)))
+                }
+
+                for (idx, line) in series.enumerated() where line.samples.count >= 2 {
+                    drawSeries(
+                        line,
+                        seriesIndex: idx,
+                        in: &plotCtx,
+                        plotRect: innerRect,
+                        yDomain: yDomain,
+                        theme: activeTheme,
+                        isLiveTile: isLiveTile,
+                    )
+                }
+
+                drawWellForegroundBorder(
+                    in: &context,
+                    size: size,
+                    theme: activeTheme,
+                    isLiveTile: isLiveTile,
+                    seed: wellSeed,
+                )
+            }
         }
         .clipped()
     }
 
-    // MARK: - Recessed Theme Chart Wells
+    // MARK: - Material Chart Wells
 
     private func drawChartWell(
         in context: inout GraphicsContext,
         size: CGSize,
         theme: PeakmonTheme,
-        isDark: Bool,
+        isLiveTile: Bool,
+        seed _: Int,
     ) {
         let rect = CGRect(origin: .zero, size: size)
         switch theme {
@@ -160,64 +218,63 @@ public struct MetricSparklineView: View {
             break
 
         case .minecraft:
-            // Recessed dark Redstone CRT / furnace screen well + subtle phosphor grid
-            context.fill(Path(rect), with: .color(Color(red: 0.07, green: 0.08, blue: 0.09).opacity(0.88)))
-            let gridColor = Color(red: 0.34, green: 0.88, blue: 0.38).opacity(0.08)
-            var gx: CGFloat = 14
+            // Sunken 3D Obsidian Voxel Matrix Display + 4pt discrete voxel cell grid
+            context.fill(Path(rect), with: .color(Color(red: 0.055, green: 0.062, blue: 0.072).opacity(0.94)))
+            let cellGrid = Color(red: 0.34, green: 0.88, blue: 0.38).opacity(0.065)
+            var gx: CGFloat = 8
             while gx < size.width - 2 {
-                context.fill(Path(CGRect(x: gx, y: 2, width: 1, height: size.height - 4)), with: .color(gridColor))
-                gx += 14
+                context.fill(Path(CGRect(x: gx, y: 2, width: 1, height: size.height - 4)), with: .color(cellGrid))
+                gx += 8
             }
-            let stepY = max(9, floor(size.height / 3))
-            var gy = stepY
-            while gy < size.height - 3 {
-                context.fill(Path(CGRect(x: 2, y: gy, width: size.width - 4, height: 1)), with: .color(gridColor))
-                gy += stepY
+            var gy: CGFloat = 8
+            while gy < size.height - 2 {
+                context.fill(Path(CGRect(x: 2, y: gy, width: size.width - 4, height: 1)), with: .color(cellGrid))
+                gy += 8
             }
 
         case .terraria:
-            // Enchanted twilight scrying-glass well + golden-cyan starlight grid
+            let shape = VoxelNotchedRectShape(notch: 2.5).path(in: rect)
             context.fill(
-                Path(rect),
+                shape,
                 with: .linearGradient(
                     Gradient(colors: [
-                        Color(red: 0.04, green: 0.05, blue: 0.14).opacity(0.88),
-                        Color(red: 0.07, green: 0.09, blue: 0.22).opacity(0.82),
+                        Color(red: 0.035, green: 0.045, blue: 0.14).opacity(0.92),
+                        Color(red: 0.07, green: 0.10, blue: 0.25).opacity(0.88),
                     ]),
                     startPoint: CGPoint(x: rect.midX, y: rect.minY),
                     endPoint: CGPoint(x: rect.midX, y: rect.maxY),
                 ),
             )
-            let gridH = Color(red: 0.45, green: 0.72, blue: 1.0).opacity(0.11)
+            let gridH = Color(red: 0.45, green: 0.75, blue: 1.0).opacity(0.13)
             let stepY = max(9, floor(size.height / 3))
             var gy = stepY
             while gy < size.height - 3 {
-                context.fill(Path(CGRect(x: 2, y: gy, width: size.width - 4, height: 1)), with: .color(gridH))
+                context.fill(Path(CGRect(x: 3, y: gy, width: size.width - 6, height: 1)), with: .color(gridH))
+                // Twinkling arcane starlight grid intersections
+                var sx: CGFloat = 18
+                while sx < size.width - 6 {
+                    context.fill(Path(CGRect(x: sx - 0.5, y: gy - 0.5, width: 2, height: 2)), with: .color(Color(red: 0.98, green: 0.84, blue: 0.42).opacity(0.32)))
+                    sx += 24
+                }
                 gy += stepY
-            }
-            var gx: CGFloat = 18
-            while gx < size.width - 3 {
-                context.fill(Path(CGRect(x: gx, y: 2, width: 1, height: size.height - 4)), with: .color(gridH.opacity(0.6)))
-                gx += 18
             }
 
         case .isaac:
-            // Stained dark cellar slate ledger + scratched chalk rulings & tick notches
-            context.fill(Path(rect), with: .color(Color(red: 0.11, green: 0.09, blue: 0.08).opacity(0.76)))
-            let chalkLine = Color(red: 0.86, green: 0.78, blue: 0.66).opacity(0.09)
-            let stepY = max(9, floor(size.height / 3))
+            // Hand-scratched sepia ink axis ticks & baseline drawn directly onto `isaac_chart_paper` vellum!
+            let inkRule = Color(red: 0.10, green: 0.06, blue: 0.05).opacity(0.45)
+            let stepY = max(10, floor(size.height / 3))
             var gy = stepY
-            while gy < size.height - 3 {
-                context.fill(Path(CGRect(x: 3, y: gy, width: size.width - 6, height: 1)), with: .color(chalkLine))
-                context.fill(Path(CGRect(x: 3, y: gy - 0.5, width: 4, height: 1.5)), with: .color(chalkLine.opacity(2.0)))
+            while gy < size.height - 4 {
+                context.fill(Path(CGRect(x: 4, y: gy, width: 5, height: 1.5)), with: .color(inkRule))
+                context.fill(Path(CGRect(x: size.width - 9, y: gy, width: 5, height: 1.5)), with: .color(inkRule))
                 gy += stepY
             }
 
         case .metro:
-            let grid = isDark ? Color.white.opacity(0.08) : Color.black.opacity(0.07)
-            context.fill(Path(rect), with: .color(isDark ? Color.white.opacity(0.025) : Color.black.opacity(0.02)))
+            // Authentic Windows 8 Live Tile recessed horizontal plot band
+            context.fill(Path(rect), with: .color(Color.black.opacity(isLiveTile ? 0.22 : 0.30)))
             let midY = floor(size.height * 0.5)
-            context.fill(Path(CGRect(x: 0, y: midY, width: size.width, height: 1)), with: .color(grid))
+            context.fill(Path(CGRect(x: 0, y: midY, width: size.width, height: 1)), with: .color(Color.white.opacity(0.13)))
         }
     }
 
@@ -225,7 +282,8 @@ public struct MetricSparklineView: View {
         in context: inout GraphicsContext,
         size: CGSize,
         theme: PeakmonTheme,
-        isDark: Bool,
+        isLiveTile: Bool,
+        seed: Int,
     ) {
         let w = size.width
         let h = size.height
@@ -236,24 +294,43 @@ public struct MetricSparklineView: View {
             break
 
         case .minecraft:
-            // Sunken 3D stone bevel (dark top/left shadow, light bottom/right catchlight)
-            context.fill(Path(CGRect(x: 0, y: 0, width: w, height: 2)), with: .color(Color.black.opacity(0.85)))
-            context.fill(Path(CGRect(x: 0, y: 0, width: 2, height: h)), with: .color(Color.black.opacity(0.85)))
-            context.fill(Path(CGRect(x: 0, y: h - 1.5, width: w, height: 1.5)), with: .color(Color.white.opacity(0.22)))
-            context.fill(Path(CGRect(x: w - 1.5, y: 0, width: 1.5, height: h)), with: .color(Color.white.opacity(0.22)))
+            // Sunken 3D Inventory Slot Bevel (#050506 top/left shadow, #787880 bottom/right stone catchlight)
+            context.fill(Path(CGRect(x: 0, y: 0, width: w, height: 2.2)), with: .color(Color.black.opacity(0.92)))
+            context.fill(Path(CGRect(x: 0, y: 0, width: 2.2, height: h)), with: .color(Color.black.opacity(0.92)))
+            context.fill(Path(CGRect(x: 0, y: h - 2.0, width: w, height: 2.0)), with: .color(Color.white.opacity(0.28)))
+            context.fill(Path(CGRect(x: w - 2.0, y: 0, width: 2.0, height: h)), with: .color(Color.white.opacity(0.28)))
 
         case .terraria:
-            context.stroke(Path(rect.insetBy(dx: 0.5, dy: 0.5)), with: .color(Color(red: 0.04, green: 0.03, blue: 0.10)), lineWidth: 1.5)
-            context.stroke(Path(rect.insetBy(dx: 1.5, dy: 1.5)), with: .color(Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.58)), lineWidth: 1.0)
+            let outer = VoxelNotchedRectShape(notch: 2.5).path(in: rect.insetBy(dx: 0.5, dy: 0.5))
+            let inner = VoxelNotchedRectShape(notch: 2.0).path(in: rect.insetBy(dx: 1.8, dy: 1.8))
+            let gold = Color(red: 0.96, green: 0.78, blue: 0.30)
+            context.stroke(outer, with: .color(Color(red: 0.04, green: 0.03, blue: 0.10)), lineWidth: 1.8)
+            context.stroke(inner, with: .color(gold.opacity(0.76)), lineWidth: 1.2)
+            // 4 Sculpted Golden Pixel Corner Clasps inside the Scrying Well!
+            for (cx, cy) in [(2.5, 2.5), (w - 6.5, 2.5), (2.5, h - 6.5), (w - 6.5, h - 6.5)] {
+                context.fill(Path(CGRect(x: cx, y: cy, width: 4, height: 4)), with: .color(gold))
+                context.fill(Path(CGRect(x: cx + 1, y: cy + 1, width: 2, height: 2)), with: .color(Color(red: 0.94, green: 0.22, blue: 0.34)))
+            }
 
         case .isaac:
+            // Hand-inked wobbly torn ledger contour + 4 iron corner staples!
             let ink = Color(red: 0.05, green: 0.03, blue: 0.03)
-            context.stroke(Path(rect.insetBy(dx: 1, dy: 1)), with: .color(ink), lineWidth: 2.0)
-            context.fill(Path(CGRect(x: 2, y: h - 3, width: w - 4, height: 1)), with: .color(Color.white.opacity(0.08)))
+            let wobbly = IsaacWobblyRectShape(seed: seed, amplitude: 1.35).path(in: rect.insetBy(dx: 1.2, dy: 1.2))
+            context.stroke(wobbly, with: .color(ink), lineWidth: 2.4)
+            // 4 tiny iron wire staples pinning the graph vellum onto the stone slab
+            let stapleColor = Color(red: 0.58, green: 0.55, blue: 0.52)
+            for (sx, sy) in [(4.0, 4.0), (w - 9.0, 4.0), (4.0, h - 6.5), (w - 9.0, h - 6.5)] {
+                context.fill(Path(CGRect(x: sx - 0.8, y: sy - 0.8, width: 6.6, height: 3.4)), with: .color(ink))
+                context.fill(Path(CGRect(x: sx, y: sy, width: 5.0, height: 1.8)), with: .color(stapleColor))
+            }
 
         case .metro:
-            let border = isDark ? Color.white.opacity(0.12) : Color.black.opacity(0.10)
-            context.stroke(Path(rect.insetBy(dx: 0.5, dy: 0.5)), with: .color(border), lineWidth: 1.0)
+            if isLiveTile {
+                context.fill(Path(CGRect(x: 0, y: 0, width: w, height: 1)), with: .color(Color.white.opacity(0.20)))
+                context.fill(Path(CGRect(x: 0, y: h - 1, width: w, height: 1)), with: .color(Color.white.opacity(0.20)))
+            } else {
+                context.stroke(Path(rect.insetBy(dx: 0.5, dy: 0.5)), with: .color(Color.white.opacity(0.20)), lineWidth: 1.0)
+            }
         }
     }
 
@@ -261,10 +338,12 @@ public struct MetricSparklineView: View {
 
     private func drawSeries(
         _ line: SparklineSeries,
+        seriesIndex: Int,
         in context: inout GraphicsContext,
         plotRect: CGRect,
         yDomain: ClosedRange<Double>,
         theme: PeakmonTheme,
+        isLiveTile: Bool,
     ) {
         let rawPoints = line.samples.enumerated().map { index, sample -> CGPoint in
             projected(
@@ -277,7 +356,6 @@ public struct MetricSparklineView: View {
         }
         guard rawPoints.count >= 2 else { return }
 
-        // Dynamic column count proportional to actual chart width (~3.2pt per pixel column — ZERO fat stretched blocks!)
         let dynamicColumns = max(24, min(180, Int(plotRect.width / 3.2)))
 
         switch theme {
@@ -298,76 +376,35 @@ public struct MetricSparklineView: View {
             )
 
         case .minecraft:
-            let dense = resampledCurvePoints(from: rawPoints, targetCount: dynamicColumns, plotRect: plotRect)
-            let stepPoints = pixelStaircasePoints(from: dense, pixelGrid: 1.5, plotRect: plotRect)
+            // Discrete 3x3pt Lit Voxel Pixel Blocks + Pixel-Staircase Redstone/Emerald Top Trace!
+            let voxelPitch: CGFloat = 4.0
+            let colCount = max(16, Int(floor(plotRect.width / voxelPitch)))
+            let dense = resampledCurvePoints(from: rawPoints, targetCount: colCount, plotRect: plotRect)
+            let stepPoints = pixelStaircasePoints(from: dense, pixelGrid: 2.0, plotRect: plotRect)
             guard stepPoints.count >= 2 else { return }
 
-            let areaPath = buildAreaPath(points: stepPoints, baselineY: plotRect.maxY)
-            var scanCtx = context
-            scanCtx.clip(to: areaPath)
-            scanCtx.fill(
-                Path(plotRect),
-                with: .linearGradient(
-                    Gradient(colors: [
-                        line.color.opacity(min(0.42, line.fillOpacity * 2.2)),
-                        line.color.opacity(min(0.08, line.fillOpacity * 0.5)),
-                    ]),
-                    startPoint: CGPoint(x: plotRect.midX, y: plotRect.minY),
-                    endPoint: CGPoint(x: plotRect.midX, y: plotRect.maxY),
-                ),
-            )
-            var sy = floor(plotRect.minY)
-            while sy < plotRect.maxY {
-                scanCtx.fill(
-                    Path(CGRect(x: plotRect.minX, y: sy, width: plotRect.width, height: 1.2)),
-                    with: .color(line.color.opacity(min(0.32, line.fillOpacity * 1.6))),
-                )
-                sy += 3
+            // Discrete voxel matrix cells beneath the curve
+            for pt in dense {
+                let colH = plotRect.maxY - pt.y
+                guard colH >= 2.0 else { continue }
+                let cx = floor((pt.x - plotRect.minX) / voxelPitch) * voxelPitch + plotRect.minX
+                var by = plotRect.maxY - 3.0
+                while by >= pt.y - 0.5 {
+                    let frac = 1.0 - Double((by - pt.y) / max(colH, 1))
+                    let alpha = min(0.56, (0.14 + 0.36 * frac) * (seriesIndex == 0 ? 1.0 : 0.82))
+                    context.fill(
+                        Path(CGRect(x: cx + 0.5, y: max(plotRect.minY, by), width: 2.8, height: 2.4)),
+                        with: .color(line.color.opacity(alpha)),
+                    )
+                    by -= 3.5
+                }
             }
 
             let linePath = buildLinePath(points: stepPoints)
             context.stroke(
                 linePath,
-                with: .color(Color.black.opacity(0.75)),
-                style: StrokeStyle(lineWidth: 3.2, lineCap: .square, lineJoin: .miter),
-            )
-            context.stroke(
-                linePath,
-                with: .color(line.color),
-                style: StrokeStyle(lineWidth: 1.9, lineCap: .square, lineJoin: .miter),
-            )
-
-            for peak in prominentPeaks(in: dense, plotRect: plotRect) {
-                let pr = CGRect(x: peak.x - 2, y: peak.y - 2, width: 4, height: 4)
-                context.fill(Path(pr.insetBy(dx: -1, dy: -1)), with: .color(Color.black.opacity(0.85)))
-                context.fill(Path(pr), with: .color(Color.white.opacity(0.92)))
-            }
-
-        case .terraria:
-            let dense = resampledCurvePoints(from: rawPoints, targetCount: dynamicColumns, plotRect: plotRect)
-            let stepPoints = pixelStaircasePoints(from: dense, pixelGrid: 1.5, plotRect: plotRect)
-            guard stepPoints.count >= 2 else { return }
-
-            let areaPath = buildAreaPath(points: stepPoints, baselineY: plotRect.maxY)
-            context.fill(
-                areaPath,
-                with: .linearGradient(
-                    Gradient(stops: [
-                        .init(color: line.color.opacity(min(0.46, line.fillOpacity * 2.5)), location: 0.0),
-                        .init(color: line.color.opacity(min(0.20, line.fillOpacity * 1.2)), location: 0.55),
-                        .init(color: line.color.opacity(0.03), location: 1.0),
-                    ]),
-                    startPoint: CGPoint(x: plotRect.midX, y: plotRect.minY),
-                    endPoint: CGPoint(x: plotRect.midX, y: plotRect.maxY),
-                ),
-            )
-
-            let linePath = buildLinePath(points: stepPoints)
-            // Soft arcane outer glow + crisp 2pt core trace
-            context.stroke(
-                linePath,
-                with: .color(line.color.opacity(0.28)),
-                style: StrokeStyle(lineWidth: 4.6, lineCap: .round, lineJoin: .round),
+                with: .color(Color.black.opacity(0.88)),
+                style: StrokeStyle(lineWidth: 3.4, lineCap: .square, lineJoin: .miter),
             )
             context.stroke(
                 linePath,
@@ -376,64 +413,141 @@ public struct MetricSparklineView: View {
             )
 
             for peak in prominentPeaks(in: dense, plotRect: plotRect) {
-                var diamond = Path()
-                diamond.move(to: CGPoint(x: peak.x, y: peak.y - 3.2))
-                diamond.addLine(to: CGPoint(x: peak.x + 3.2, y: peak.y))
-                diamond.addLine(to: CGPoint(x: peak.x, y: peak.y + 3.2))
-                diamond.addLine(to: CGPoint(x: peak.x - 3.2, y: peak.y))
-                diamond.closeSubpath()
-                context.fill(diamond, with: .color(Color(red: 1.0, green: 0.94, blue: 0.65)))
+                let pr = CGRect(x: peak.x - 2, y: peak.y - 2, width: 4, height: 4)
+                context.fill(Path(pr.insetBy(dx: -1.2, dy: -1.2)), with: .color(Color.black.opacity(0.9)))
+                context.fill(Path(pr), with: .color(Color(red: 1.0, green: 0.96, blue: 0.75)))
+            }
+
+        case .terraria:
+            // Shimmering Vertical Crystal-Prism Columns + Stepped Arcane Glow Trace + 4-Point Stars!
+            let prismPitch: CGFloat = 4.5
+            let colCount = max(18, Int(floor(plotRect.width / prismPitch)))
+            let dense = resampledCurvePoints(from: rawPoints, targetCount: colCount, plotRect: plotRect)
+            let stepPoints = pixelStaircasePoints(from: dense, pixelGrid: 1.5, plotRect: plotRect)
+            guard stepPoints.count >= 2 else { return }
+
+            for (cIdx, pt) in dense.enumerated() {
+                let colH = plotRect.maxY - pt.y
+                guard colH > 1.5 else { continue }
+                let shimmer = cIdx.isMultiple(of: 2) ? 0.34 : 0.20
+                let colRect = CGRect(x: pt.x - 1.4, y: pt.y, width: 2.8, height: colH)
+                context.fill(
+                    Path(colRect),
+                    with: .linearGradient(
+                        Gradient(colors: [line.color.opacity(shimmer * 1.35), line.color.opacity(0.03)]),
+                        startPoint: CGPoint(x: colRect.midX, y: colRect.minY),
+                        endPoint: CGPoint(x: colRect.midX, y: colRect.maxY),
+                    ),
+                )
+            }
+
+            let linePath = buildLinePath(points: stepPoints)
+            context.stroke(
+                linePath,
+                with: .color(line.color.opacity(0.34)),
+                style: StrokeStyle(lineWidth: 4.8, lineCap: .round, lineJoin: .round),
+            )
+            context.stroke(
+                linePath,
+                with: .color(line.color),
+                style: StrokeStyle(lineWidth: 2.1, lineCap: .square, lineJoin: .miter),
+            )
+
+            for peak in prominentPeaks(in: dense, plotRect: plotRect) {
+                var star = Path()
+                let rOuter: CGFloat = 4.0
+                let rInner: CGFloat = 1.4
+                for k in 0..<8 {
+                    let ang = CGFloat(k) * (.pi / 4) - .pi / 2
+                    let rad = k.isMultiple(of: 2) ? rOuter : rInner
+                    let pt = CGPoint(x: peak.x + cos(ang) * rad, y: peak.y + sin(ang) * rad)
+                    if k == 0 { star.move(to: pt) } else { star.addLine(to: pt) }
+                }
+                star.closeSubpath()
+                context.fill(star, with: .color(Color(red: 1.0, green: 0.94, blue: 0.62)))
             }
 
         case .isaac:
-            // Lush organic hand-inked Isaac waveform with glowing ichor shading & inked droplet crests!
+            // Authentic Edward McMillen Sketchbook Pen-and-Ink Crosshatched Waveform on Stained Ledger Vellum!
             let dense = resampledCurvePoints(from: rawPoints, targetCount: dynamicColumns, plotRect: plotRect)
             guard dense.count >= 2 else { return }
 
+            let ink = Color(red: 0.05, green: 0.03, blue: 0.03)
             let areaPath = buildAreaPath(points: dense, baselineY: plotRect.maxY)
-            context.fill(
-                areaPath,
+
+            // 1) Stained ichor wash + diagonal pen-and-ink crosshatching (`///` / `\\\`) clipped under the curve!
+            var hatchCtx = context
+            hatchCtx.clip(to: areaPath)
+            hatchCtx.fill(
+                Path(plotRect),
                 with: .linearGradient(
-                    Gradient(stops: [
-                        .init(color: line.color.opacity(min(0.42, line.fillOpacity * 2.4)), location: 0.0),
-                        .init(color: line.color.opacity(min(0.18, line.fillOpacity * 1.1)), location: 0.6),
-                        .init(color: line.color.opacity(0.03), location: 1.0),
+                    Gradient(colors: [
+                        line.color.opacity(0.36),
+                        line.color.opacity(0.10),
                     ]),
                     startPoint: CGPoint(x: plotRect.midX, y: plotRect.minY),
                     endPoint: CGPoint(x: plotRect.midX, y: plotRect.maxY),
                 ),
             )
 
+            var hatch = Path()
+            let spacing: CGFloat = 5.0
+            let diag = plotRect.height + 12
+            var hx = plotRect.minX - diag
+            while hx < plotRect.maxX + diag {
+                if seriesIndex.isMultiple(of: 2) {
+                    hatch.move(to: CGPoint(x: hx, y: plotRect.maxY + 2))
+                    hatch.addLine(to: CGPoint(x: hx + diag * 0.78, y: plotRect.minY - 2))
+                } else {
+                    hatch.move(to: CGPoint(x: hx, y: plotRect.minY - 2))
+                    hatch.addLine(to: CGPoint(x: hx + diag * 0.78, y: plotRect.maxY + 2))
+                }
+                hx += spacing
+            }
+            hatchCtx.stroke(hatch, with: .color(ink.opacity(0.42)), lineWidth: 1.1)
+            hatchCtx.stroke(hatch, with: .color(line.color.opacity(0.28)), lineWidth: 0.7)
+
+            // 2) Chunky hand-inked double contour + wet specular highlight!
             let linePath = buildLinePath(points: dense)
-            let ink = Color(red: 0.05, green: 0.03, blue: 0.03)
             context.stroke(
                 linePath,
-                with: .color(ink.opacity(0.92)),
-                style: StrokeStyle(lineWidth: 3.8, lineCap: .round, lineJoin: .round),
+                with: .color(ink.opacity(0.95)),
+                style: StrokeStyle(lineWidth: 4.2, lineCap: .round, lineJoin: .round),
             )
             context.stroke(
                 linePath,
                 with: .color(line.color),
-                style: StrokeStyle(lineWidth: 2.1, lineCap: .round, lineJoin: .round),
+                style: StrokeStyle(lineWidth: 2.3, lineCap: .round, lineJoin: .round),
             )
 
-            // Glossy inked droplet pips on prominent wave crests (straight from Isaac target art!)
+            // 3) Glossy inked blood / ectoplasm droplets at prominent wave crests!
             for peak in prominentPeaks(in: dense, plotRect: plotRect) {
-                let outer = CGRect(x: peak.x - 3.2, y: peak.y - 3.2, width: 6.4, height: 6.4)
-                let inner = CGRect(x: peak.x - 2.0, y: peak.y - 2.0, width: 4.0, height: 4.0)
-                let spec = CGRect(x: peak.x - 1.2, y: peak.y - 1.4, width: 1.5, height: 1.5)
+                let outer = CGRect(x: peak.x - 3.8, y: peak.y - 3.8, width: 7.6, height: 7.6)
+                let inner = CGRect(x: peak.x - 2.3, y: peak.y - 2.3, width: 4.6, height: 4.6)
+                let spec = CGRect(x: peak.x - 1.3, y: peak.y - 1.6, width: 1.7, height: 1.7)
                 context.fill(Path(ellipseIn: outer), with: .color(ink))
                 context.fill(Path(ellipseIn: inner), with: .color(line.color))
-                context.fill(Path(ellipseIn: spec), with: .color(Color.white.opacity(0.88)))
+                context.fill(Path(ellipseIn: spec), with: .color(Color.white.opacity(0.92)))
             }
 
         case .metro:
-            let areaPath = buildAreaPath(points: rawPoints, baselineY: plotRect.maxY)
-            context.fill(areaPath, with: .color(line.color.opacity(min(0.22, line.fillOpacity * 1.25))))
+            // Authentic Windows 8 Live Tile crisp white orthogonal step-line waveform!
+            let metroCols = max(20, min(72, Int(plotRect.width / 6.0)))
+            let dense = resampledCurvePoints(from: rawPoints, targetCount: metroCols, plotRect: plotRect)
+            let stepPoints = pixelStaircasePoints(from: dense, pixelGrid: 1.0, plotRect: plotRect)
+            let strokeColor: Color = isLiveTile
+                ? (seriesIndex == 0 ? Color.white : Color.white.opacity(0.68))
+                : line.color
+            let fillOpacity: Double = isLiveTile
+                ? (seriesIndex == 0 ? 0.16 : 0.08)
+                : 0.18
+
+            let areaPath = buildAreaPath(points: stepPoints, baselineY: plotRect.maxY)
+            context.fill(areaPath, with: .color(strokeColor.opacity(fillOpacity)))
             context.stroke(
-                buildLinePath(points: rawPoints),
-                with: .color(line.color),
-                style: StrokeStyle(lineWidth: max(1.8, lineWidth), lineCap: .butt, lineJoin: .miter),
+                buildLinePath(points: stepPoints),
+                with: .color(strokeColor),
+                style: StrokeStyle(lineWidth: seriesIndex == 0 ? 1.9 : 1.4, lineCap: .square, lineJoin: .miter),
             )
         }
     }
@@ -458,8 +572,6 @@ public struct MetricSparklineView: View {
         return path
     }
 
-    /// Smooth monotone cosine/Catmull resampling so sparse sample buffers (e.g., 30-60 points across 430pt)
-    /// form natural wave peaks instead of wide flat rectangular blocks.
     private func resampledCurvePoints(
         from points: [CGPoint],
         targetCount: Int,
@@ -482,7 +594,6 @@ public struct MetricSparklineView: View {
             let p3 = points[min(n - 1, idx + 2)]
 
             let x = p1.x + (p2.x - p1.x) * frac
-            // Tensioned Catmull-Rom Y clamped cleanly inside plotRect (zero overshoot below baseline!)
             let f2 = frac * frac
             let f3 = f2 * frac
             let yCat = 0.5 * (
@@ -523,7 +634,6 @@ public struct MetricSparklineView: View {
         return result
     }
 
-    /// Selects up to 4 well-separated local wave crests that rise meaningfully above the baseline.
     private func prominentPeaks(in points: [CGPoint], plotRect: CGRect) -> [CGPoint] {
         guard points.count >= 5, plotRect.height >= 24 else { return [] }
         let thresholdY = plotRect.maxY - plotRect.height * 0.24

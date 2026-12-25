@@ -2,11 +2,8 @@
 //  MetricCardView.swift
 //  PeakmonUI
 //
-//  A unified card surface used by the dashboard popover, upgraded
-//  with Minecraft block-material header plaques, recessed inner wells,
-//  PeakmonPixel bitmap typography, Binding of Isaac torn fibrous parchment
-//  tags, and Terraria ruby-filigree frames — sized cleanly to fit the
-//  fixed 760pt Menu Bar Popover without bottom clipping!
+//  Unified card surface used by the Menu Bar Popover across all 5 themes,
+//  including full-bleed Windows 8 / Windows Phone Metro Live Tiles.
 //
 
 import SwiftUI
@@ -68,9 +65,9 @@ extension MetricCardView {
         let hPad: CGFloat = switch theme {
         case .terraria: 16
         case .minecraft, .isaac: 14
-        case .liquidGlass, .metro: 12
+        case .liquidGlass, .metro: 13
         }
-        return VStack(alignment: .leading, spacing: theme.isPixelArt ? 8 : 10) {
+        return VStack(alignment: .leading, spacing: theme.isPixelArt ? 8 : 9) {
             headerRow(role: role)
             content
         }
@@ -152,13 +149,14 @@ extension MetricCardView {
 
         case .metro:
             HStack(spacing: 8) {
-                PeakmonIconBadge(systemImage: systemImage, tint: tint, boxSize: 18, glyphSize: 10, role: role)
+                PeakmonIconBadge(systemImage: systemImage, tint: tint, boxSize: 17, glyphSize: 10, role: role)
                 Text(LocalizedStringKey(title))
-                    .font(.system(size: 13, weight: .semibold, design: .default))
+                    .font(.system(size: 13.5, weight: .semibold, design: .default))
                     .textCase(.lowercase)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.white)
                 Spacer()
                 accessory
+                    .foregroundStyle(Color.white)
             }
         }
     }
@@ -172,6 +170,7 @@ extension MetricCardView {
 
 public struct MetricStatLabel: View {
     @Environment(\.peakmonTheme) private var theme
+    @Environment(\.peakmonMetroIsLiveTile) private var metroIsLiveTile
 
     private let label: String
     private let value: String
@@ -184,15 +183,16 @@ public struct MetricStatLabel: View {
     }
 
     public var body: some View {
+        let onLiveTile = theme == .metro && metroIsLiveTile
         VStack(alignment: .leading, spacing: 2) {
             Text(LocalizedStringKey(label))
                 .font(theme.isPixelArt ? .peakmonPixel(size: 9.0) : .caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(onLiveTile ? Color.white.opacity(0.76) : .secondary)
                 .textCase(theme == .metro ? .lowercase : .uppercase)
                 .lineLimit(1)
             Text(value)
                 .font(valueFont)
-                .foregroundStyle(tint)
+                .foregroundStyle(onLiveTile ? Color.white : tint)
                 .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1, y: 1)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -208,7 +208,7 @@ public struct MetricStatLabel: View {
         case .minecraft, .terraria, .isaac:
             .peakmonPixel(size: 11.0)
         case .metro:
-            .system(size: 13.5, weight: .regular, design: .default).monospacedDigit()
+            .system(size: 13.5, weight: .light, design: .default).monospacedDigit()
         }
     }
 }

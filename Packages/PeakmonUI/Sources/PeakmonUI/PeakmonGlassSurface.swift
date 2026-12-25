@@ -84,12 +84,14 @@ private struct PeakmonGlassSurfaceModifier: ViewModifier {
                 }
 
         case .metro:
+            let isLiveTile = showsMaterialHeader && resolvedRole.metroLiveTileColor != nil
             content
+                .environment(\.peakmonMetroIsLiveTile, isLiveTile)
                 .background {
                     MetroPanelChrome(
+                        role: resolvedRole,
+                        isLiveTile: isLiveTile,
                         tint: tint,
-                        tintOpacity: tintOpacity,
-                        isDark: colorScheme == .dark,
                     )
                     .allowsHitTesting(false)
                 }

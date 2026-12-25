@@ -60,6 +60,7 @@ private struct PeakmonGlassSurfaceModifier: ViewModifier {
                         showsHeaderStrip: showsMaterialHeader,
                         isDark: colorScheme == .dark,
                     )
+                    .equatable()
                     .allowsHitTesting(false)
                 }
 
@@ -70,6 +71,7 @@ private struct PeakmonGlassSurfaceModifier: ViewModifier {
                         role: resolvedRole,
                         isDark: colorScheme == .dark,
                     )
+                    .equatable()
                     .allowsHitTesting(false)
                 }
 
@@ -80,6 +82,7 @@ private struct PeakmonGlassSurfaceModifier: ViewModifier {
                         role: resolvedRole,
                         showsHeaderStrip: showsMaterialHeader,
                     )
+                    .equatable()
                     .allowsHitTesting(false)
                 }
 
@@ -93,6 +96,7 @@ private struct PeakmonGlassSurfaceModifier: ViewModifier {
                         isLiveTile: isLiveTile,
                         tint: tint,
                     )
+                    .equatable()
                     .allowsHitTesting(false)
                 }
         }

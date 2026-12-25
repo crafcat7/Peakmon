@@ -123,37 +123,10 @@ public struct MetricSparklineView: View {
         let wellSeed = cardRole.roleSeed &+ 37
 
         ZStack {
-            // Material backdrop for Isaac stained graph-ledger parchment paper!
+            // Cached Metal GPU vellum backdrop for Isaac stained graph-ledger paper (zero per-tick redraw)!
             if activeTheme == .isaac {
-                let wobbly = IsaacWobblyRectShape(seed: wellSeed, amplitude: 1.35)
-                ZStack {
-                    wobbly
-                        .fill(Color.black.opacity(0.46))
-                        .offset(x: 1.5, y: 2.0)
-
-                    ZStack {
-                        Color(red: 0.42, green: 0.34, blue: 0.25)
-                        PeakmonTiledPixelCanvas(
-                            tileName: "isaac_chart_paper",
-                            tileSize: 256,
-                            phaseOffset: cardRole.texturePhaseOffset,
-                            smoothInterpolation: true,
-                            staggerRows: true,
-                            seed: wellSeed,
-                        )
-                        Color(red: 0.86, green: 0.76, blue: 0.58)
-                            .opacity(0.14)
-                        // Burnt charred sepia edge vignette on the pinned ledger scrap
-                        RadialGradient(
-                            colors: [.clear, Color.black.opacity(0.30)],
-                            center: .center,
-                            startRadius: 28,
-                            endRadius: 240,
-                        )
-                    }
-                    .clipShape(wobbly)
-                }
-                .allowsHitTesting(false)
+                IsaacChartVellumBackdrop(seed: wellSeed, phaseOffset: cardRole.texturePhaseOffset)
+                    .equatable()
             }
 
             Canvas(rendersAsynchronously: false) { context, size in
@@ -383,7 +356,10 @@ public struct MetricSparklineView: View {
             let stepPoints = pixelStaircasePoints(from: dense, pixelGrid: 2.0, plotRect: plotRect)
             guard stepPoints.count >= 2 else { return }
 
-            // Discrete voxel matrix cells beneath the curve
+            // Batched discrete 3x3pt voxel matrix cells (3 Path fills instead of ~400 individual fills per tick!)
+            var lowTier = Path()
+            var midTier = Path()
+            var highTier = Path()
             for pt in dense {
                 let colH = plotRect.maxY - pt.y
                 guard colH >= 2.0 else { continue }
@@ -391,14 +367,21 @@ public struct MetricSparklineView: View {
                 var by = plotRect.maxY - 3.0
                 while by >= pt.y - 0.5 {
                     let frac = 1.0 - Double((by - pt.y) / max(colH, 1))
-                    let alpha = min(0.56, (0.14 + 0.36 * frac) * (seriesIndex == 0 ? 1.0 : 0.82))
-                    context.fill(
-                        Path(CGRect(x: cx + 0.5, y: max(plotRect.minY, by), width: 2.8, height: 2.4)),
-                        with: .color(line.color.opacity(alpha)),
-                    )
+                    let cell = CGRect(x: cx + 0.5, y: max(plotRect.minY, by), width: 2.8, height: 2.4)
+                    if frac >= 0.66 {
+                        highTier.addRect(cell)
+                    } else if frac >= 0.33 {
+                        midTier.addRect(cell)
+                    } else {
+                        lowTier.addRect(cell)
+                    }
                     by -= 3.5
                 }
             }
+            let scaleAlpha = seriesIndex == 0 ? 1.0 : 0.82
+            context.fill(lowTier, with: .color(line.color.opacity(0.18 * scaleAlpha)))
+            context.fill(midTier, with: .color(line.color.opacity(0.32 * scaleAlpha)))
+            context.fill(highTier, with: .color(line.color.opacity(0.48 * scaleAlpha)))
 
             let linePath = buildLinePath(points: stepPoints)
             context.stroke(
@@ -420,26 +403,47 @@ public struct MetricSparklineView: View {
 
         case .terraria:
             // Shimmering Vertical Crystal-Prism Columns + Stepped Arcane Glow Trace + 4-Point Stars!
+            // Batched into 3 Path fills (instead of ~100 per-column CGGradient allocations per series per tick!).
             let prismPitch: CGFloat = 4.5
             let colCount = max(18, Int(floor(plotRect.width / prismPitch)))
             let dense = resampledCurvePoints(from: rawPoints, targetCount: colCount, plotRect: plotRect)
             let stepPoints = pixelStaircasePoints(from: dense, pixelGrid: 1.5, plotRect: plotRect)
             guard stepPoints.count >= 2 else { return }
 
+            var evenPrisms = Path()
+            var oddPrisms = Path()
+            var prismCrests = Path()
+            var minCurveY = plotRect.maxY
             for (cIdx, pt) in dense.enumerated() {
                 let colH = plotRect.maxY - pt.y
                 guard colH > 1.5 else { continue }
-                let shimmer = cIdx.isMultiple(of: 2) ? 0.34 : 0.20
+                minCurveY = min(minCurveY, pt.y)
                 let colRect = CGRect(x: pt.x - 1.4, y: pt.y, width: 2.8, height: colH)
-                context.fill(
-                    Path(colRect),
-                    with: .linearGradient(
-                        Gradient(colors: [line.color.opacity(shimmer * 1.35), line.color.opacity(0.03)]),
-                        startPoint: CGPoint(x: colRect.midX, y: colRect.minY),
-                        endPoint: CGPoint(x: colRect.midX, y: colRect.maxY),
-                    ),
-                )
+                if cIdx.isMultiple(of: 2) {
+                    evenPrisms.addRect(colRect)
+                } else {
+                    oddPrisms.addRect(colRect)
+                }
+                prismCrests.addRect(CGRect(x: pt.x - 1.4, y: pt.y, width: 2.8, height: min(colH, 7.0)))
             }
+            let gradTopY = min(minCurveY, plotRect.maxY - 2)
+            context.fill(
+                evenPrisms,
+                with: .linearGradient(
+                    Gradient(colors: [line.color.opacity(0.46), line.color.opacity(0.03)]),
+                    startPoint: CGPoint(x: plotRect.midX, y: gradTopY),
+                    endPoint: CGPoint(x: plotRect.midX, y: plotRect.maxY),
+                ),
+            )
+            context.fill(
+                oddPrisms,
+                with: .linearGradient(
+                    Gradient(colors: [line.color.opacity(0.27), line.color.opacity(0.03)]),
+                    startPoint: CGPoint(x: plotRect.midX, y: gradTopY),
+                    endPoint: CGPoint(x: plotRect.midX, y: plotRect.maxY),
+                ),
+            )
+            context.fill(prismCrests, with: .color(line.color.opacity(0.20)))
 
             let linePath = buildLinePath(points: stepPoints)
             context.stroke(
@@ -696,5 +700,58 @@ public struct MetricSparklineView: View {
         }()
         let yHi = max(yHiBase, yLo + 1)
         return yLo ... yHi
+    }
+}
+
+public struct IsaacChartVellumBackdrop: View, Equatable {
+    public let seed: Int
+    public let phaseOffset: CGSize
+    public let amplitude: CGFloat
+    public let vignetteEndRadius: CGFloat
+
+    public init(
+        seed: Int,
+        phaseOffset: CGSize = .zero,
+        amplitude: CGFloat = 1.35,
+        vignetteEndRadius: CGFloat = 240,
+    ) {
+        self.seed = seed
+        self.phaseOffset = phaseOffset
+        self.amplitude = amplitude
+        self.vignetteEndRadius = vignetteEndRadius
+    }
+
+    public var body: some View {
+        let wobbly = IsaacWobblyRectShape(seed: seed, amplitude: amplitude)
+        ZStack {
+            wobbly
+                .fill(Color.black.opacity(0.46))
+                .offset(x: 1.5, y: 2.0)
+
+            ZStack {
+                Color(red: 0.42, green: 0.34, blue: 0.25)
+                PeakmonTiledPixelCanvas(
+                    tileName: "isaac_chart_paper",
+                    tileSize: 256,
+                    phaseOffset: phaseOffset,
+                    smoothInterpolation: true,
+                    staggerRows: true,
+                    seed: seed,
+                )
+                Color(red: 0.86, green: 0.76, blue: 0.58)
+                    .opacity(0.14)
+                RadialGradient(
+                    colors: [.clear, Color.black.opacity(0.30)],
+                    center: .center,
+                    startRadius: 28,
+                    endRadius: vignetteEndRadius,
+                )
+            }
+            .clipShape(wobbly)
+        }
+        .padding(4)
+        .drawingGroup()
+        .padding(-4)
+        .allowsHitTesting(false)
     }
 }

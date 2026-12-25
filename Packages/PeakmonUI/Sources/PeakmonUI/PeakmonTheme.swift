@@ -433,6 +433,7 @@ public extension EnvironmentValues {
 @MainActor
 public enum PeakmonThemeAssets {
     private static var cache: [String: NSImage] = [:]
+    private static var cgCache: [String: CGImage] = [:]
     private static var didAttemptFontRegistration = false
     private static var hasRegisteredPixelFont = false
 
@@ -483,6 +484,42 @@ public enum PeakmonThemeAssets {
             }
         }
         return nil
+    }
+
+    public static func cgImage(_ name: String) -> CGImage? {
+        if let cached = cgCache[name] {
+            return cached
+        }
+        guard let nsImg = image(name),
+              let cg = nsImg.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        else {
+            return nil
+        }
+        cgCache[name] = cg
+        return cg
+    }
+
+    /// Draws a `CGImage` upright inside a top-left-flipped SwiftUI `Canvas` `CGContext`.
+    public static func drawTile(
+        _ cgImage: CGImage,
+        in cg: CGContext,
+        rect: CGRect,
+        flipX: Bool = false,
+        flipY: Bool = false,
+    ) {
+        cg.saveGState()
+        cg.translateBy(x: rect.midX, y: rect.midY)
+        cg.scaleBy(x: flipX ? -1 : 1, y: flipY ? 1 : -1)
+        cg.draw(
+            cgImage,
+            in: CGRect(
+                x: -rect.width * 0.5,
+                y: -rect.height * 0.5,
+                width: rect.width,
+                height: rect.height,
+            ),
+        )
+        cg.restoreGState()
     }
 }
 
@@ -552,7 +589,8 @@ public struct PeakmonPixelSprite: View {
     }
 }
 
-public struct PeakmonTiledPixelStrip: View {
+/// Single-layer CoreGraphics-backed horizontal pixel strip (1 CALayer instead of N ForEach Image views).
+public struct PeakmonTiledPixelStrip: View, Equatable {
     let tileName: String
     let tileWidth: CGFloat
     let tileHeight: CGFloat
@@ -587,57 +625,70 @@ public struct PeakmonTiledPixelStrip: View {
     }
 
     public var body: some View {
-        if let img = PeakmonThemeAssets.image(tileName) {
-            GeometryReader { proxy in
-                let count = max(1, Int(ceil(proxy.size.width / max(4, tileWidth))) + 1)
-                HStack(spacing: 0) {
-                    ForEach(0..<count, id: \.self) { _ in
-                        Image(nsImage: img)
-                            .interpolation(.none)
-                            .resizable()
-                            .frame(width: tileWidth, height: tileHeight)
-                            .scaleEffect(x: 1, y: flipY ? -1 : 1)
-                    }
+        let cgImg = PeakmonThemeAssets.cgImage(tileName)
+        let tw = max(4, tileWidth)
+        let th = max(4, tileHeight)
+        let flipped = flipY
+
+        Canvas(rendersAsynchronously: false) { context, size in
+            guard let cgImg, size.width > 0, size.height > 0 else { return }
+            context.withCGContext { cg in
+                cg.interpolationQuality = .none
+                cg.clip(to: CGRect(origin: .zero, size: size))
+                var x: CGFloat = 0
+                while x < size.width {
+                    PeakmonThemeAssets.drawTile(
+                        cgImg,
+                        in: cg,
+                        rect: CGRect(x: x, y: 0, width: tw, height: th),
+                        flipY: flipped,
+                    )
+                    x += tw
                 }
-                .frame(width: proxy.size.width, height: height, alignment: .topLeading)
-                .clipped()
             }
-            .frame(height: height)
         }
+        .frame(height: height)
     }
 }
 
-struct PeakmonTiledVerticalRail: View {
+/// Single-layer CoreGraphics-backed vertical pixel rail (1 CALayer instead of N ForEach Image views).
+struct PeakmonTiledVerticalRail: View, Equatable {
     let tileName: String
     let tileWidth: CGFloat
     let tileHeight: CGFloat
     let flipX: Bool
 
     var body: some View {
-        if let img = PeakmonThemeAssets.image(tileName) {
-            GeometryReader { proxy in
-                let count = max(1, Int(ceil(proxy.size.height / max(4, tileHeight))) + 1)
-                VStack(spacing: 0) {
-                    ForEach(0..<count, id: \.self) { _ in
-                        Image(nsImage: img)
-                            .interpolation(.none)
-                            .resizable()
-                            .frame(width: tileWidth, height: tileHeight)
-                            .scaleEffect(x: flipX ? -1 : 1, y: 1)
-                    }
+        let cgImg = PeakmonThemeAssets.cgImage(tileName)
+        let tw = max(4, tileWidth)
+        let th = max(4, tileHeight)
+        let flipped = flipX
+
+        Canvas(rendersAsynchronously: false) { context, size in
+            guard let cgImg, size.width > 0, size.height > 0 else { return }
+            context.withCGContext { cg in
+                cg.interpolationQuality = .none
+                cg.clip(to: CGRect(origin: .zero, size: size))
+                var y: CGFloat = 0
+                while y < size.height {
+                    PeakmonThemeAssets.drawTile(
+                        cgImg,
+                        in: cg,
+                        rect: CGRect(x: 0, y: y, width: tw, height: th),
+                        flipX: flipped,
+                    )
+                    y += th
                 }
-                .frame(width: tileWidth, height: proxy.size.height, alignment: .topLeading)
-                .clipped()
             }
-            .frame(width: tileWidth)
         }
+        .frame(width: tileWidth)
     }
 }
 
-/// Non-repeating stochastic 2D tiler supporting:
-///   • `stochasticFlips`: deterministic Wang-hashed `(flipX, flipY)` per cell for isotropic surfaces
+/// Single-layer CoreGraphics-backed non-repeating 2D tiler (1 CALayer instead of rows*cols Image views!):
+///   • `stochasticFlips`: deterministic Wang-hashed `(flipX, flipY)` per cell
 ///   • `staggerRows`: prime-step horizontal offset per row so floorboards & bricks never stack seams vertically!
-public struct PeakmonTiledPixelCanvas: View {
+public struct PeakmonTiledPixelCanvas: View, Equatable {
     let tileName: String
     let tileSize: CGFloat
     let phaseOffset: CGSize
@@ -664,7 +715,7 @@ public struct PeakmonTiledPixelCanvas: View {
         self.seed = seed
     }
 
-    private func cellHash(row: Int, col: Int) -> Int {
+    private static func cellHash(row: Int, col: Int, seed: Int) -> Int {
         var x = (row &* 73_856_093) ^ (col &* 19_349_663) ^ (seed &* 83_492_791)
         x = ((x >> 16) ^ x) &* 0x45D9F3B
         x = (x >> 16) ^ x
@@ -672,48 +723,58 @@ public struct PeakmonTiledPixelCanvas: View {
     }
 
     public var body: some View {
-        if let img = PeakmonThemeAssets.image(tileName) {
-            GeometryReader { proxy in
-                let ox = phaseOffset.width.truncatingRemainder(dividingBy: tileSize)
-                let oy = phaseOffset.height.truncatingRemainder(dividingBy: tileSize)
-                let startX = ox > 0 ? ox - tileSize : ox
-                let startY = oy > 0 ? oy - tileSize : oy
-                let cols = max(1, Int(ceil((proxy.size.width - startX) / tileSize)) + 2)
-                let rows = max(1, Int(ceil((proxy.size.height - startY) / tileSize)) + 1)
+        let cgImg = PeakmonThemeAssets.cgImage(tileName)
+        let ts = max(8, tileSize)
+        let phase = phaseOffset
+        let smooth = smoothInterpolation
+        let flips = stochasticFlips
+        let stagger = staggerRows
+        let s = seed
 
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(0..<rows, id: \.self) { r in
-                        let rowShift: CGFloat = staggerRows
-                            ? -CGFloat((r * 173 + abs(seed) * 37) % max(1, Int(tileSize)))
-                            : 0
-                        HStack(spacing: 0) {
-                            ForEach(0..<cols, id: \.self) { c in
-                                let h = cellHash(row: r, col: c)
-                                let fx: CGFloat = (stochasticFlips && (h & 1) == 1) ? -1 : 1
-                                let fy: CGFloat = (stochasticFlips && (h & 2) == 2) ? -1 : 1
-                                Image(nsImage: img)
-                                    .interpolation(smoothInterpolation ? .medium : .none)
-                                    .resizable()
-                                    .frame(width: tileSize, height: tileSize)
-                                    .scaleEffect(x: fx, y: fy)
-                            }
-                        }
-                        .offset(x: rowShift)
+        Canvas(rendersAsynchronously: false) { context, size in
+            guard let cgImg, size.width > 0, size.height > 0 else { return }
+            let ox = phase.width.truncatingRemainder(dividingBy: ts)
+            let oy = phase.height.truncatingRemainder(dividingBy: ts)
+            let startX = ox > 0 ? ox - ts : ox
+            let startY = oy > 0 ? oy - ts : oy
+            let cols = max(1, Int(ceil((size.width - startX) / ts)) + 2)
+            let rows = max(1, Int(ceil((size.height - startY) / ts)) + 1)
+            let tsInt = max(1, Int(ts))
+
+            context.withCGContext { cg in
+                cg.interpolationQuality = smooth ? .medium : .none
+                cg.clip(to: CGRect(origin: .zero, size: size))
+                for r in 0..<rows {
+                    let rowShift: CGFloat = stagger
+                        ? -CGFloat((r * 173 + abs(s) * 37) % tsInt)
+                        : 0
+                    let y = startY + CGFloat(r) * ts
+                    for c in 0..<cols {
+                        let x = startX + rowShift + CGFloat(c) * ts
+                        if x + ts <= 0 || x >= size.width { continue }
+                        let h = Self.cellHash(row: r, col: c, seed: s)
+                        let fx = flips && (h & 1) == 1
+                        let fy = flips && (h & 2) == 2
+                        PeakmonThemeAssets.drawTile(
+                            cgImg,
+                            in: cg,
+                            rect: CGRect(x: x, y: y, width: ts, height: ts),
+                            flipX: fx,
+                            flipY: fy,
+                        )
                     }
                 }
-                .offset(x: startX, y: startY)
-                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
-                .clipped()
             }
         }
     }
 }
 
-public struct PeakmonPixelMeterIcons: View {
+/// Single-Canvas Equatable HUD icon meter (quantized to `litCount` so 1Hz sub-unit fluctuations skip redraws!).
+public struct PeakmonPixelMeterIcons: View, Equatable {
     let fullSprite: String
     let emptySprite: String
     let count: Int
-    let fraction: Double
+    let litCount: Int
     let iconWidth: CGFloat
     let iconHeight: CGFloat
     let spacing: CGFloat
@@ -727,27 +788,37 @@ public struct PeakmonPixelMeterIcons: View {
         iconHeight: CGFloat = 12,
         spacing: CGFloat = 2,
     ) {
+        let clamped = min(max(fraction, 0), 1)
         self.fullSprite = fullSprite
         self.emptySprite = emptySprite
         self.count = count
-        self.fraction = fraction
+        self.litCount = Int((clamped * Double(count)).rounded())
         self.iconWidth = iconWidth
         self.iconHeight = iconHeight
         self.spacing = spacing
     }
 
     public var body: some View {
-        let clamped = min(max(fraction, 0), 1)
-        let litCount = Int((clamped * Double(count)).rounded())
-        HStack(spacing: spacing) {
-            ForEach(0..<count, id: \.self) { index in
-                PeakmonPixelSprite(
-                    index < litCount ? fullSprite : emptySprite,
-                    width: iconWidth,
-                    height: iconHeight,
-                )
+        let fullCG = PeakmonThemeAssets.cgImage(fullSprite)
+        let emptyCG = PeakmonThemeAssets.cgImage(emptySprite)
+        let totalW = CGFloat(max(0, count)) * iconWidth + CGFloat(max(0, count - 1)) * spacing
+        let iw = iconWidth
+        let ih = iconHeight
+        let sp = spacing
+        let n = count
+        let lit = litCount
+
+        Canvas(rendersAsynchronously: false) { context, _ in
+            context.withCGContext { cg in
+                cg.interpolationQuality = .none
+                for idx in 0..<n {
+                    guard let cgImg = (idx < lit ? fullCG : emptyCG) else { continue }
+                    let x = CGFloat(idx) * (iw + sp)
+                    PeakmonThemeAssets.drawTile(cgImg, in: cg, rect: CGRect(x: x, y: 0, width: iw, height: ih))
+                }
             }
         }
+        .frame(width: totalW, height: iconHeight)
     }
 }
 
@@ -924,7 +995,7 @@ public struct IsaacTornParchmentShape: Shape {
     }
 }
 
-public struct IsaacParchmentSurface: View {
+public struct IsaacParchmentSurface: View, Equatable {
     public let seed: Int
 
     public init(seed: Int = 7) {
@@ -1010,6 +1081,7 @@ public struct IsaacParchmentTag: View {
         .padding(.vertical, 6)
         .background {
             IsaacParchmentSurface(seed: seed)
+                .equatable()
         }
     }
 }
@@ -1119,9 +1191,19 @@ public struct PeakmonThemeBackdropView: View {
     }
 
     public var body: some View {
-        switch activeTheme {
-        case .liquidGlass:
-            Color.clear
+        PeakmonThemeBackdropStaticCanvas(activeTheme: activeTheme)
+            .equatable()
+    }
+}
+
+private struct PeakmonThemeBackdropStaticCanvas: View, Equatable {
+    let activeTheme: PeakmonTheme
+
+    var body: some View {
+        Group {
+            switch activeTheme {
+            case .liquidGlass:
+                Color.clear
 
         case .minecraft:
             ZStack {
@@ -1342,17 +1424,20 @@ public struct PeakmonThemeBackdropView: View {
             }
             .ignoresSafeArea()
 
-        case .metro:
-            // Authentic Windows 8 / Windows Phone 8.1 Matte Charcoal Start Screen Canvas (#121214)!
-            Color(red: 0.070, green: 0.070, blue: 0.078)
-                .ignoresSafeArea()
+            case .metro:
+                // Authentic Windows 8 / Windows Phone 8.1 Matte Charcoal Start Screen Canvas (#121214)!
+                Color(red: 0.070, green: 0.070, blue: 0.078)
+                    .ignoresSafeArea()
+            }
         }
+        .drawingGroup()
+        .ignoresSafeArea()
     }
 }
 
-// MARK: - Sculpted Non-Rectangular Stylized Panel Chrome Renderers
+// MARK: - Sculpted Non-Rectangular Stylized Panel Chrome Renderers (Equatable + Metal Cached!)
 
-struct MinecraftPanelChrome: View {
+struct MinecraftPanelChrome: View, Equatable {
     let role: PeakmonCardRole
     let showsHeaderStrip: Bool
     let isDark: Bool
@@ -1462,11 +1547,14 @@ struct MinecraftPanelChrome: View {
             }
         }
         .shadow(color: .black.opacity(0.48), radius: 0, x: 0, y: 3)
+        .padding(6)
+        .drawingGroup()
+        .padding(-6)
         .allowsHitTesting(false)
     }
 }
 
-struct TerrariaPanelChrome: View {
+struct TerrariaPanelChrome: View, Equatable {
     let role: PeakmonCardRole
     let isDark: Bool
 
@@ -1612,6 +1700,9 @@ struct TerrariaPanelChrome: View {
             }
         }
         .shadow(color: Color(red: 0.02, green: 0.02, blue: 0.08).opacity(0.55), radius: 0, x: 0, y: 3)
+        .padding(6)
+        .drawingGroup()
+        .padding(-6)
         .allowsHitTesting(false)
     }
 }
@@ -1619,9 +1710,9 @@ struct TerrariaPanelChrome: View {
 /// Organically Chipped Hand-Inked Monolithic Basalt Stone Slab Card (Binding of Isaac):
 ///   • Non-rectangular `IsaacChippedSlabShape` with broken chiseled corners, wavy hand-inked
 ///     stone perimeter, and V-shaped fracture notches + inward branching hairline cracks!
-///   • Non-repeating 480pt stochastic Fourier basalt stone slab texture (`isaac_slab_tex.png`)
+///   • Non-repeating 540pt stochastic Fourier basalt stone slab texture (`isaac_slab_tex.png`)
 ///   • 4 hammered Iron Tack Pins (`isaac_pin`), blood splatters & hand-sketched chalk doodles!
-struct IsaacPanelChrome: View {
+struct IsaacPanelChrome: View, Equatable {
     let role: PeakmonCardRole
     let showsHeaderStrip: Bool
 
@@ -1804,6 +1895,9 @@ struct IsaacPanelChrome: View {
                 isaacShadowedPin(size: pinSize).padding(pinPad)
             }
         }
+        .padding(6)
+        .drawingGroup()
+        .padding(-6)
         .allowsHitTesting(false)
     }
 
@@ -1824,7 +1918,7 @@ struct IsaacPanelChrome: View {
 ///     #C84624 Orange, #B80066 Magenta, #007E00 Emerald) with crisp 0pt edges & subtle inner rim!
 ///   • On multi-control container surfaces (Settings sections, Processes table, History panels):
 ///     renders a sharp #1C1C20 Modern UI Slate Tile with 1.5pt wireframe border and top accent strip!
-struct MetroPanelChrome: View {
+struct MetroPanelChrome: View, Equatable {
     let role: PeakmonCardRole
     let isLiveTile: Bool
     let tint: Color?

@@ -2,14 +2,8 @@
 //  DashboardNetworkCard.swift
 //  Peakmon
 //
-//  Network panel using the shared `DashboardMetricCard` chrome.
-//
-//  No per-interface / per-process drill-down: `getifaddrs` gives
-//  per-interface byte counters that don't map cleanly to "what's
-//  using my bandwidth", and per-process answers need entitlements
-//  out of reach for ad-hoc signing. The card keeps total transfer,
-//  its in/out components, and one trend; the former direction-mix
-//  block repeated the same relationship and has been removed.
+//  Network panel using the shared `DashboardMetricCard` chrome,
+//  featuring theme-curated emerald/crimson traces and recessed tactile waveform well.
 //
 
 import PeakmonCore
@@ -19,16 +13,37 @@ import SwiftUI
 struct DashboardNetworkCard: View {
     @Environment(MetricsStore.self) private var store
     @Environment(\.cardSettings) private var cardSettings
+    @Environment(\.peakmonTheme) private var theme
+
     private var tint: Color { cardSettings.tint(.network) }
 
     private var netIn: Double { store.value(for: .netInRate) }
     private var netOut: Double { store.value(for: .netOutRate) }
     private var transferTotal: Double { max(0, netIn + netOut) }
 
-    /// Network has no non-duplicative detail block, so its one chart
-    /// follows the summary vertically instead of pulling attention
-    /// into a separate right-hand region.
-    private let trendHeight: CGFloat = 52
+    private var trendHeight: CGFloat {
+        theme.isPixelArt ? 64 : 54
+    }
+
+    private var inColor: Color {
+        switch theme {
+        case .liquidGlass: .green
+        case .minecraft: Color(hex: "#58EC4C") ?? .green
+        case .terraria: Color(hex: "#4CE88A") ?? .green
+        case .isaac: Color(hex: "#52D858") ?? .green
+        case .metro: Color(hex: "#16B85E") ?? .green
+        }
+    }
+
+    private var outColor: Color {
+        switch theme {
+        case .liquidGlass: .pink
+        case .minecraft: Color(hex: "#F23E3E") ?? .red
+        case .terraria: Color(hex: "#FF5E94") ?? .pink
+        case .isaac: Color(hex: "#DC3238") ?? .red
+        case .metro: Color(hex: "#F02898") ?? .pink
+        }
+    }
 
     var body: some View {
         DashboardMetricCard(
@@ -42,7 +57,7 @@ struct DashboardNetworkCard: View {
     }
 
     private var headlineRow: some View {
-        VStack(alignment: .leading, spacing: dashboardDetailTopPadding) {
+        VStack(alignment: .leading, spacing: theme.isPixelArt ? 8 : dashboardDetailTopPadding) {
             summary
             trendChart
                 .frame(maxWidth: .infinity)
@@ -62,9 +77,9 @@ struct DashboardNetworkCard: View {
     }
 
     private var throughputChips: some View {
-        HStack(spacing: 10) {
-            MetricChipView(label: "in", value: DashboardFormatting.rateShort(netIn), color: .green, arrow: "arrow.down")
-            MetricChipView(label: "out", value: DashboardFormatting.rateShort(netOut), color: .pink, arrow: "arrow.up")
+        HStack(spacing: 12) {
+            MetricChipView(label: "in", value: DashboardFormatting.rateShort(netIn), color: inColor, arrow: "arrow.down")
+            MetricChipView(label: "out", value: DashboardFormatting.rateShort(netOut), color: outColor, arrow: "arrow.up")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -74,14 +89,15 @@ struct DashboardNetworkCard: View {
             SparklineSeries(
                 id: "net.in",
                 samples: store.historySuffix(for: .netInRate, limit: dashboardRateSparklineSampleLimit),
-                color: .green,
+                color: inColor,
+                fillOpacity: 0.17,
             ),
             SparklineSeries(
                 id: "net.out",
                 samples: store.historySuffix(for: .netOutRate, limit: dashboardRateSparklineSampleLimit),
-                color: .pink,
+                color: outColor,
+                fillOpacity: 0.13,
             ),
         ])
     }
-
 }

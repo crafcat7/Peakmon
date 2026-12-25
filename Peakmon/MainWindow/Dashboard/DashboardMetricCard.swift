@@ -5,7 +5,7 @@
 //  Shared 3-slot chrome for every dashboard metric card: header,
 //  headline, detail (flexes), footer — supporting Liquid Glass,
 //  Minecraft block plaques, Terraria ruby-filigree RPG bars,
-//  Binding of Isaac torn parchment scraps + item pedestal sprites,
+//  Binding of Isaac torn fibrous parchment scraps + item pedestal sprites,
 //  and Microsoft Metro Live Tiles!
 //
 
@@ -74,9 +74,9 @@ struct DashboardSectionLabel: View {
         case .terraria:
             Color(red: 0.96, green: 0.80, blue: 0.42)
         case .minecraft:
-            Color(red: 0.82, green: 0.80, blue: 0.76)
+            Color(red: 0.88, green: 0.85, blue: 0.80)
         case .isaac:
-            Color(red: 0.86, green: 0.78, blue: 0.65)
+            Color(red: 0.88, green: 0.80, blue: 0.67)
         case .liquidGlass, .metro:
             Color.secondary
         }
@@ -170,16 +170,16 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
 
     private var headerBodySpacing: CGFloat {
         switch theme {
-        case .minecraft: 13
-        case .isaac: 11
-        case .terraria: 10
+        case .minecraft: 15
+        case .isaac: 12
+        case .terraria: 11
         case .liquidGlass, .metro: 8
         }
     }
 
     private var effectiveTopPadding: CGFloat {
         switch theme {
-        case .minecraft: 9
+        case .minecraft: 9.5
         case .isaac: 10
         case .terraria: 11
         case .liquidGlass, .metro: contentPadding
@@ -242,7 +242,7 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
                 .overlay {
                     ZStack {
                         Rectangle().strokeBorder(Color.black.opacity(0.92), lineWidth: 2)
-                        Rectangle().inset(by: 2).strokeBorder(Color.white.opacity(0.26), lineWidth: 1)
+                        Rectangle().inset(by: 2).strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
                     }
                 }
                 Spacer()
@@ -269,9 +269,9 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
                         if role == .power {
                             PeakmonPixelSprite("tr_star_full", size: 13)
                         }
-                        PeakmonPixelSprite("tr_crystal", width: 10, height: 14)
+                        PeakmonPixelSprite("tr_crystal", size: 14)
                         if role == .memory {
-                            PeakmonPixelSprite("tr_crystal", width: 10, height: 14)
+                            PeakmonPixelSprite("tr_crystal", size: 14)
                         }
                     }
                 } else {
@@ -300,7 +300,7 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
                                 iconHeight: 11,
                                 spacing: 2,
                             )
-                            PeakmonPixelSprite("tr_potion_mana", width: 12, height: 14)
+                            PeakmonPixelSprite("tr_potion_mana", size: 14)
                         } else {
                             PeakmonPixelMeterIcons(
                                 fullSprite: "tr_star_full",
@@ -311,25 +311,23 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
                                 iconHeight: 12,
                                 spacing: 2,
                             )
-                            PeakmonPixelSprite("tr_potion_red", width: 12, height: 14)
+                            PeakmonPixelSprite("tr_potion_red", size: 14)
                         }
                     }
                     PeakmonPixelSprite(
                         (role == .memory || role == .power) ? "tr_potion_mana" : "tr_potion_red",
-                        width: 12,
-                        height: 14,
+                        size: 14,
                     )
                 }
             }
 
         case .isaac:
-            // Torn aged-parchment scrap + iconic Isaac Item Pedestal Sprites!
             HStack(spacing: 10) {
                 IsaacParchmentTag(title: title, systemImage: systemImage, tint: tint)
                 isaacHeaderPedestalSprites(for: role)
                 Spacer(minLength: 4)
             }
-            .frame(height: 29, alignment: .leading)
+            .frame(height: 30, alignment: .leading)
 
         case .liquidGlass, .metro:
             HStack(spacing: 7) {
@@ -356,29 +354,29 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
             PeakmonPixelSprite("isaac_d6", size: 25)
         case .memory:
             HStack(spacing: 3) {
-                PeakmonPixelSprite("isaac_heart_red", width: 18, height: 17)
-                PeakmonPixelSprite("isaac_heart_red", width: 18, height: 17)
-                PeakmonPixelSprite("isaac_heart_soul", width: 18, height: 17)
+                PeakmonPixelSprite("isaac_heart_red", size: 18)
+                PeakmonPixelSprite("isaac_heart_red", size: 18)
+                PeakmonPixelSprite("isaac_heart_soul", size: 18)
             }
         case .gpu:
-            PeakmonPixelSprite("isaac_brimstone", width: 23, height: 25)
+            PeakmonPixelSprite("isaac_brimstone", size: 25)
         case .power, .battery:
             HStack(spacing: 6) {
-                PeakmonPixelSprite("isaac_coin", width: 19, height: 17)
-                PeakmonPixelSprite("isaac_battery", width: 27, height: 17)
+                PeakmonPixelSprite("isaac_coin", size: 19)
+                PeakmonPixelSprite("isaac_battery", size: 26)
             }
         case .network:
             HStack(spacing: 6) {
-                PeakmonPixelSprite("isaac_tear", width: 18, height: 21)
-                PeakmonPixelSprite("isaac_spider", width: 23, height: 18)
+                PeakmonPixelSprite("isaac_tear", size: 21)
+                PeakmonPixelSprite("isaac_spider", size: 22)
             }
         case .disk:
             HStack(spacing: 6) {
-                PeakmonPixelSprite("isaac_chest", width: 23, height: 20)
-                PeakmonPixelSprite("isaac_key", width: 23, height: 14)
+                PeakmonPixelSprite("isaac_chest", size: 23)
+                PeakmonPixelSprite("isaac_key", size: 23)
             }
         case .processes, .banner, .generic:
-            PeakmonPixelSprite("isaac_coin", width: 19, height: 17)
+            PeakmonPixelSprite("isaac_coin", size: 19)
         }
     }
 
@@ -393,11 +391,11 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
                             .frame(height: 1)
                     } else if theme == .isaac {
                         Rectangle()
-                            .fill(Color.black.opacity(0.55))
+                            .fill(Color.black.opacity(0.45))
                             .frame(height: 1.5)
                     } else if theme == .minecraft {
                         Rectangle()
-                            .fill(Color.white.opacity(0.12))
+                            .fill(Color.white.opacity(0.14))
                             .frame(height: 1)
                     } else {
                         Divider().opacity(0.5)
@@ -463,7 +461,7 @@ private struct DashboardRateBalanceBlock: View {
                         .font(theme.isPixelArt
                               ? .peakmonPixel(size: 10.5)
                               : .caption.monospacedDigit())
-                        .foregroundStyle(theme.isPixelArt ? Color.white.opacity(0.88) : .secondary)
+                        .foregroundStyle(theme.isPixelArt ? Color.white.opacity(0.90) : .secondary)
                         .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                         .lineLimit(1)
                 }

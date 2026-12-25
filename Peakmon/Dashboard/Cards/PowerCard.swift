@@ -3,8 +3,7 @@
 //  Peakmon
 //
 //  Popover power card: CPU/GPU watts, a system-total accessory,
-//  and a toggleable CPU/GPU sparkline overlay. Detailed subsystem
-//  rails stay on the main dashboard where they have enough room.
+//  and a toggleable CPU/GPU sparkline overlay.
 //
 
 import PeakmonCore
@@ -52,10 +51,7 @@ struct PowerCard: View {
             accessory: {
                 VStack(alignment: .trailing, spacing: 1) {
                     Text(totalWatts.map(DashboardFormatting.watts) ?? "—")
-                        .font(.title3.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .contentTransition(.numericText(value: totalWatts ?? 0))
-                        .animation(.smooth, value: totalWatts)
+                        .peakmonHeroNumber(size: 18)
                     if let headlineScope {
                         Text(LocalizedStringKey(headlineScope))
                             .font(.caption2)
@@ -73,9 +69,6 @@ struct PowerCard: View {
         )
     }
 
-    /// Power sparkline payload. Overlays whichever of the sub-rails
-    /// the user has enabled. Falls back to the CPU rail so the
-    /// chart never goes blank.
     private var sparklineSeries: [SparklineSeries] {
         var lines: [SparklineSeries] = []
         if powerCPUEnabled {

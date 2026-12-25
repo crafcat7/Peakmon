@@ -2,10 +2,10 @@
 //  ThemeGallerySection.swift
 //  Peakmon
 //
-//  Interactive 4-theme gallery for Settings → Display. Renders live
+//  Interactive 5-theme gallery for Settings → Display. Renders live
 //  miniature specimens using each theme's real surface renderer, gauge
-//  bar, and typography so users can compare Liquid Glass, Minecraft,
-//  Terraria, and Microsoft Metro before or while switching.
+//  bar, and typography across Liquid Glass, Minecraft, Terraria,
+//  Binding of Isaac, and Microsoft Metro.
 //
 
 import PeakmonUI
@@ -83,14 +83,12 @@ private struct ThemeSpecimenCard: View {
     var body: some View {
         Button(action: onSelect) {
             VStack(alignment: .leading, spacing: 10) {
-                // Live miniature theme specimen stage
                 specimenStage
-                    .frame(height: 86)
+                    .frame(height: 88)
                     .frame(maxWidth: .infinity)
                     .clipped()
                     .allowsHitTesting(false)
 
-                // Title + style badge + active checkmark
                 HStack(spacing: 6) {
                     Image(systemName: candidate.systemImage)
                         .font(.system(size: 12, weight: .semibold))
@@ -98,7 +96,7 @@ private struct ThemeSpecimenCard: View {
 
                     Text(LocalizedStringKey(candidate.titleKey))
                         .font(candidate.isPixelArt
-                              ? .system(size: 13, weight: .bold, design: .monospaced)
+                              ? .peakmonPixel(size: 11)
                               : .subheadline.weight(.semibold))
                         .lineLimit(1)
 
@@ -113,7 +111,9 @@ private struct ThemeSpecimenCard: View {
 
                 HStack(spacing: 6) {
                     Text(LocalizedStringKey(candidate.badgeKey))
-                        .font(.system(size: 9.5, weight: .bold, design: candidate.isPixelArt ? .monospaced : .default))
+                        .font(candidate.isPixelArt
+                              ? .peakmonPixel(size: 8.5)
+                              : .system(size: 9.5, weight: .bold))
                         .tracking(0.45)
                         .foregroundStyle(accent)
                         .padding(.horizontal, 6)
@@ -180,24 +180,25 @@ private struct ThemeSpecimenCard: View {
         let radius = candidate.resolvedCornerRadius(11)
         if isSelected {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(accent, lineWidth: candidate == .liquidGlass ? 1.8 : 2.0)
+                .strokeBorder(accent, lineWidth: candidate == .liquidGlass ? 1.8 : 2.2)
         } else if candidate == .liquidGlass {
             RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .strokeBorder(Color.gray.opacity(0.18), lineWidth: 0.5)
         }
     }
 
-    /// Miniature dashboard preview rendered using the candidate theme's actual backdrop, card chrome, hero numeral, and progress bar.
     private var specimenStage: some View {
         let primarySwatch = candidate.previewSwatches[0]
         let secondarySwatch = candidate.previewSwatches[1]
 
         return ZStack {
             if candidate == .liquidGlass {
+                // Lush macOS Aurora Wallpaper Backdrop so frosted Liquid Glass cards shine in both Light & Dark schemes!
                 LinearGradient(
                     colors: [
-                        primarySwatch.opacity(colorScheme == .dark ? 0.22 : 0.14),
-                        secondarySwatch.opacity(colorScheme == .dark ? 0.16 : 0.09),
+                        Color(red: 0.11, green: 0.19, blue: 0.38),
+                        Color(red: 0.25, green: 0.14, blue: 0.42),
+                        Color(red: 0.09, green: 0.27, blue: 0.34),
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing,
@@ -207,68 +208,96 @@ private struct ThemeSpecimenCard: View {
             }
 
             HStack(spacing: 8) {
-                // Mini Hero CPU Card
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 5) {
-                        PeakmonIconBadge(
-                            systemImage: "cpu",
-                            tint: primarySwatch,
-                            boxSize: 14,
-                            glyphSize: 8,
-                        )
-                        Text("CPU")
-                            .peakmonCardTitle()
-                    }
-                    Text("42.8%")
-                        .peakmonHeroNumber(size: 16)
-                        .lineLimit(1)
-                    ProportionalBarView(
-                        fraction: 0.64,
-                        color: primarySwatch,
-                        height: 5,
-                    )
-                }
-                .padding(8)
+                specimenMiniCard(
+                    title: "CPU",
+                    value: "42.8%",
+                    systemImage: "cpu",
+                    swatch: primarySwatch,
+                    fraction: 0.64,
+                    role: .cpu,
+                )
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .peakmonGlassSurface(tint: primarySwatch, cornerRadius: 8, tintOpacity: 0.12)
-                .peakmonSurfaceStroke(primarySwatch.opacity(0.25), cornerRadius: 8, lineWidth: 0.5)
 
-                // Mini Secondary Memory Card
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 5) {
-                        PeakmonIconBadge(
-                            systemImage: "memorychip",
-                            tint: secondarySwatch,
-                            boxSize: 14,
-                            glyphSize: 8,
-                        )
-                        Text("MEM")
-                            .peakmonCardTitle()
-                    }
-                    Text("24 GB")
-                        .peakmonHeroNumber(size: 15)
-                        .lineLimit(1)
-                    ProportionalBarView(
-                        fraction: 0.48,
-                        color: secondarySwatch,
-                        height: 5,
-                    )
-                }
-                .padding(8)
-                .frame(width: 82, alignment: .topLeading)
+                specimenMiniCard(
+                    title: "MEM",
+                    value: "24 GB",
+                    systemImage: "memorychip",
+                    swatch: secondarySwatch,
+                    fraction: 0.48,
+                    role: .memory,
+                )
+                .frame(width: 84, alignment: .topLeading)
                 .frame(maxHeight: .infinity, alignment: .topLeading)
-                .peakmonGlassSurface(tint: secondarySwatch, cornerRadius: 8, tintOpacity: 0.12)
-                .peakmonSurfaceStroke(secondarySwatch.opacity(0.25), cornerRadius: 8, lineWidth: 0.5)
             }
             .padding(8)
             .environment(\.peakmonTheme, candidate)
+            .environment(\.colorScheme, .dark)
         }
         .clipShape(.rect(cornerRadius: candidate == .liquidGlass ? 8 : 0, style: .continuous))
         .overlay {
             if candidate != .liquidGlass {
                 Rectangle()
-                    .strokeBorder(Color.black.opacity(colorScheme == .dark ? 0.45 : 0.15), lineWidth: 1)
+                    .strokeBorder(Color.black.opacity(0.45), lineWidth: 1)
+            } else {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.8)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func specimenMiniCard(
+        title: String,
+        value: String,
+        systemImage: String,
+        swatch: Color,
+        fraction: Double,
+        role: PeakmonCardRole,
+    ) -> some View {
+        let inner = VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                PeakmonIconBadge(
+                    systemImage: systemImage,
+                    tint: swatch,
+                    boxSize: 13,
+                    glyphSize: 7.5,
+                    role: role,
+                )
+                Text(title)
+                    .peakmonCardTitle()
+                    .lineLimit(1)
+            }
+            Text(value)
+                .peakmonHeroNumber(size: title == "CPU" ? 15 : 14)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            ProportionalBarView(
+                fraction: fraction,
+                color: swatch,
+                height: 4.5,
+                showsOrnateCrest: false,
+            )
+        }
+        .padding(7)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+        if candidate == .liquidGlass {
+            inner
+                .background(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.20), swatch.opacity(0.16)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing,
+                    ),
+                    in: .rect(cornerRadius: 8, style: .continuous),
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.30), lineWidth: 0.8)
+                }
+        } else {
+            inner
+                .peakmonGlassSurface(tint: swatch, cornerRadius: 8, tintOpacity: 0.12, role: role)
         }
     }
 }

@@ -3,35 +3,25 @@
 //  Peakmon
 //
 //  Settings-page widgets that visualise the user's `MenuBarSegment`
-//  selection: a live pill that mimics the system status bar, plus a
-//  checkbox row used inside the segment list.
+//  selection, adapting container geometry to PeakmonTheme.
 //
 
 import PeakmonCore
+import PeakmonUI
 import SwiftUI
 
-/// Renders the live menu bar label inside a dark pill so the user
-/// sees exactly what their selection looks like in the system bar.
 struct MenuBarLivePreview: View {
     let segments: [MenuBarSegment]
     let store: MetricsStore
 
     @Environment(\.cardSettings) private var cardSettings
+    @Environment(\.peakmonTheme) private var theme
     @Environment(HistoryIssuesStore.self) private var historyIssuesStore
 
     var body: some View {
-        // Wrap the pill in a horizontal ScrollView so the preview's
-        // intrinsic width never feeds back into NavigationSplitView's
-        // column-sizing pass. Without this, adding every segment grows
-        // the pill past the window's ideal width and SwiftUI compensates
-        // by shrinking the sidebar column to near-zero.
-        //
-        // GeometryReader supplies the viewport width as a `minWidth`
-        // on the inner HStack so:
-        //  - short selections: HStack stretches to viewport width,
-        //    the two Spacers centre the pill;
-        //  - long selections: HStack falls back to the pill's own
-        //    intrinsic width, Spacers collapse, and ScrollView pans.
+        let boxRadius = theme.resolvedCornerRadius(8)
+        let pillRadius = theme.resolvedCornerRadius(99)
+
         GeometryReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 0) {
@@ -45,10 +35,16 @@ struct MenuBarLivePreview: View {
                                 startPoint: .top,
                                 endPoint: .bottom,
                             ),
-                            in: .capsule,
+                            in: .rect(cornerRadius: pillRadius),
                         )
                         .overlay {
-                            Capsule().stroke(Color.white.opacity(0.08), lineWidth: 0.5)
+                            RoundedRectangle(cornerRadius: pillRadius)
+                                .stroke(
+                                    theme == .terraria
+                                        ? Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.55)
+                                        : Color.white.opacity(0.14),
+                                    lineWidth: theme.isPixelArt ? 1.2 : 0.5,
+                                )
                         }
                     Spacer(minLength: 0)
                 }
@@ -59,9 +55,14 @@ struct MenuBarLivePreview: View {
         .frame(height: 42)
         .frame(maxWidth: .infinity)
         .background(
-            Color.gray.opacity(0.08),
-            in: .rect(cornerRadius: 8),
+            theme.isPixelArt ? Color.black.opacity(0.32) : Color.gray.opacity(0.08),
+            in: .rect(cornerRadius: boxRadius),
         )
+        .overlay {
+            if theme.usesSharpGeometry {
+                Rectangle().strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
+            }
+        }
     }
 
     @ViewBuilder
@@ -69,7 +70,7 @@ struct MenuBarLivePreview: View {
         if segments.isEmpty {
             Text("Peakmon")
                 .foregroundStyle(.white.opacity(0.85))
-                .font(.system(size: 12, weight: .medium))
+                .font(theme.isPixelArt ? .peakmonPixel(size: 11) : .system(size: 12, weight: .medium))
         } else {
             HStack(spacing: 6) {
                 ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
@@ -99,10 +100,8 @@ struct MenuBarLivePreview: View {
     }
 }
 
-/// A checkbox row representing a single segment option. Displays an
-/// optional drag handle (`line.3.horizontal`) when the row lives in a
-/// reorderable list.
 struct MenuBarSegmentRow: View {
+    @Environment(\.peakmonTheme) private var theme
     let segment: MenuBarSegment
     let isSelected: Bool
     var showsDragHandle: Bool = false
@@ -126,7 +125,7 @@ struct MenuBarSegmentRow: View {
                         .frame(width: 20)
 
                     Text(LocalizedStringKey(segment.title))
-                        .font(.system(size: 13))
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 10.5) : .system(size: 13))
                         .foregroundStyle(.primary)
 
                     Spacer()
@@ -153,15 +152,8 @@ struct MenuBarSegmentRow: View {
     }
 }
 
-/// A titled, bordered container that hosts segment rows. Layout is a
-/// plain `VStack + ForEach` (no `List`) so there is no extra padding
-/// or inner scroll view — the container hugs its content tightly.
-///
-/// When `reorderable` is true the rows expose SwiftUI 14 drag-and-
-/// drop affordances (`.draggable` + `.dropDestination`) that call
-/// `onMove(source, target)` to insert `source` immediately before
-/// `target`.
 struct MenuBarSegmentList: View {
+    @Environment(\.peakmonTheme) private var theme
     let title: String
     let items: [MenuBarSegment]
     let emptyHint: String?
@@ -174,9 +166,9 @@ struct MenuBarSegmentList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(LocalizedStringKey(title))
-                .font(.caption.weight(.semibold))
+                .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-                .textCase(.uppercase)
+                .textCase(theme == .metro ? .lowercase : .uppercase)
                 .padding(.leading, 4)
 
             container
@@ -184,7 +176,8 @@ struct MenuBarSegmentList: View {
     }
 
     private var container: some View {
-        Group {
+        let radius = theme.resolvedCornerRadius(10)
+        return Group {
             if items.isEmpty, let hint = emptyHint {
                 Text(LocalizedStringKey(hint))
                     .font(.system(size: 12))
@@ -196,10 +189,16 @@ struct MenuBarSegmentList: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background(Color.gray.opacity(0.06), in: .rect(cornerRadius: 10))
+        .background(
+            theme.isPixelArt ? Color.black.opacity(0.28) : Color.gray.opacity(0.06),
+            in: .rect(cornerRadius: radius),
+        )
         .overlay {
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: radius)
+                .stroke(
+                    theme.isPixelArt ? Color.black.opacity(0.65) : Color.gray.opacity(0.18),
+                    lineWidth: theme.isPixelArt ? 1.5 : 0.5,
+                )
         }
     }
 

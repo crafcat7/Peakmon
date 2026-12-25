@@ -3,7 +3,8 @@
 //  Peakmon
 //
 //  Reusable building blocks for the Settings detail views, styled
-//  dynamically via PeakmonTheme.
+//  dynamically via PeakmonTheme (including Isaac torn parchment headers,
+//  Minecraft block frames, Terraria gilded filigree, and Metro tiles).
 //
 
 import PeakmonUI
@@ -116,20 +117,30 @@ struct SettingsCardTile<Content: View>: View {
         self.content = content()
     }
 
+    private var role: PeakmonCardRole {
+        PeakmonCardRole.infer(systemImage: systemImage, title: title)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 9) {
-                PeakmonIconBadge(
-                    systemImage: systemImage,
-                    tint: tint,
-                    boxSize: 22,
-                    glyphSize: 11,
-                )
+                if theme == .isaac {
+                    IsaacParchmentTag(title: title, systemImage: systemImage, tint: tint)
+                } else {
+                    PeakmonIconBadge(
+                        systemImage: systemImage,
+                        tint: tint,
+                        boxSize: 22,
+                        glyphSize: 11,
+                        role: role,
+                    )
 
-                Text(LocalizedStringKey(title))
-                    .font(theme.isPixelArt
-                          ? .system(size: 12.5, weight: .bold, design: .monospaced)
-                          : .subheadline.weight(.semibold))
+                    Text(LocalizedStringKey(title))
+                        .font(theme.isPixelArt
+                              ? .peakmonPixel(size: 11)
+                              : .subheadline.weight(.semibold))
+                        .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1, y: 1)
+                }
 
                 Spacer()
 
@@ -143,13 +154,15 @@ struct SettingsCardTile<Content: View>: View {
 
             content
         }
-        .padding(12)
+        .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .peakmonGlassSurface(
             tint: tint,
             cornerRadius: 10,
             tintOpacity: isOn ? 0.09 : 0.04,
+            role: role,
         )
+        .environment(\.peakmonCardRole, role)
         .peakmonSurfaceStroke(
             isOn ? tint.opacity(0.18) : Color.gray.opacity(0.14),
             cornerRadius: 10,
@@ -189,37 +202,46 @@ struct SettingsSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                if let systemImage {
-                    PeakmonIconBadge(
-                        systemImage: systemImage,
-                        tint: iconTint ?? .secondary,
-                        boxSize: 20,
-                        glyphSize: 11,
+                if theme == .isaac {
+                    IsaacParchmentTag(
+                        title: title,
+                        systemImage: systemImage ?? "gearshape.fill",
+                        tint: iconTint ?? .red,
                     )
+                } else {
+                    if let systemImage {
+                        PeakmonIconBadge(
+                            systemImage: systemImage,
+                            tint: iconTint ?? .secondary,
+                            boxSize: 20,
+                            glyphSize: 11,
+                        )
+                    }
+                    Text(LocalizedStringKey(title))
+                        .font(theme.isPixelArt
+                              ? .peakmonPixel(size: 11)
+                              : .caption.weight(.semibold))
+                        .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1, y: 1)
+                        .textCase(theme == .metro ? .lowercase : nil)
                 }
-                Text(LocalizedStringKey(title))
-                    .font(theme.isPixelArt
-                          ? .system(size: 11.5, weight: .bold, design: .monospaced)
-                          : .caption.weight(.semibold))
-                    .textCase(theme == .metro ? .lowercase : nil)
 
                 Spacer()
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
 
             Divider().opacity(0.5)
 
             content
-                .padding(14)
+                .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             if let footer {
                 Text(LocalizedStringKey(footer))
                     .font(.caption)
                     .foregroundStyle(.tertiary)
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 10)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -244,7 +266,7 @@ struct ComingSoonBadge: View {
 
     var body: some View {
         Text("Coming soon")
-            .font(.caption2.weight(.medium))
+            .font(theme.isPixelArt ? .peakmonPixel(size: 9) : .caption2.weight(.medium))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)

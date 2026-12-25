@@ -3,8 +3,7 @@
 //  Peakmon
 //
 //  Popover memory status card: current utilisation, used capacity,
-//  and the kernel pressure band. Memory changes slowly enough that a
-//  tiny sparkline adds less value than an explicit pressure state.
+//  and the kernel pressure band.
 //
 
 import PeakmonCore
@@ -14,21 +13,16 @@ import SwiftUI
 struct MemoryCard: View {
     @Environment(MetricsStore.self) private var store
     @Environment(\.cardSettings) private var cardSettings
+    @Environment(\.peakmonTheme) private var theme
 
     private var tint: Color { cardSettings.tint(.memory) }
     private var used: Double { store.value(for: .memoryUsed) }
     private var usedPercent: Double { store.value(for: .memoryUsedPercent) }
 
-    /// Discrete kernel VM-pressure level (1 normal / 2 warning /
-    /// 4 urgent / 8 critical). Nil while the collector has not yet
-    /// shipped a sample (only on the very first tick after launch).
     private var pressureLevel: Int? {
         store.latest(for: .memoryPressureLevel).map { Int($0.value) }
     }
 
-    /// Kernel pressure colour used by the status dot and label. The
-    /// percentage remains primary text while normal and only
-    /// adopts the warning colour once pressure escalates.
     private var pressureStateTint: Color {
         switch pressureLevel {
         case 2: .yellow
@@ -57,10 +51,7 @@ struct MemoryCard: View {
             tint: tint,
             accessory: {
                 Text("\(usedPercent, specifier: "%.0f")%")
-                    .font(.title3.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(usedValueTint)
-                    .contentTransition(.numericText(value: usedPercent))
-                    .animation(.smooth, value: usedPercent)
+                    .peakmonHeroNumber(size: 18)
             },
             body: {
                 memoryStatus
@@ -73,23 +64,28 @@ struct MemoryCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text(DashboardFormatting.bytes(used))
-                    .font(.title3.monospacedDigit().weight(.semibold))
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 13.5) : .title3.monospacedDigit().weight(.semibold))
                     .foregroundStyle(tint)
+                    .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                 Text("used")
-                    .font(.caption)
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
                     .foregroundStyle(.secondary)
             }
 
             HStack(spacing: 7) {
                 Text("Pressure")
-                    .font(.caption)
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 8)
-                Circle()
-                    .fill(pressureStateTint)
-                    .frame(width: 8, height: 8)
+                Group {
+                    if theme.usesSharpGeometry {
+                        Rectangle().fill(pressureStateTint).frame(width: 8, height: 8)
+                    } else {
+                        Circle().fill(pressureStateTint).frame(width: 8, height: 8)
+                    }
+                }
                 Text(LocalizedStringKey(pressureLabel))
-                    .font(.callout.weight(.semibold))
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 11) : .callout.weight(.semibold))
                     .foregroundStyle(usedValueTint)
             }
         }

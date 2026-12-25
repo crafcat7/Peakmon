@@ -2,36 +2,34 @@
 //  ProcessRow.swift
 //  Peakmon
 //
-//  Single row inside the Top Processes card. Renders the process
-//  name, its CPU% (or memory footprint when the user has chosen the
-//  RAM-sorted variant). The compact one-line shape lets the Popover
-//  show five ranked processes without adding a scroll region.
-//
-//  Kept separate from `DashboardView.swift` so each file stays under
-//  SwiftLint's `file_length` ceiling.
+//  Single row inside the Top Processes popover card, themed via PeakmonTheme.
 //
 
 import PeakmonCore
+import PeakmonUI
 import SwiftUI
 
 struct ProcessRow: View {
+    @Environment(\.peakmonTheme) private var theme
     let snapshot: ProcessSnapshot
-    /// When true, the right-hand metric and bar are driven by
-    /// `memoryBytes` instead of `cpuPercent`. Driven by the user's
-    /// "Sort by RAM" toggle in Display settings.
     let showMemory: Bool
 
     var body: some View {
         HStack(spacing: 8) {
             Text(snapshot.name)
-                .font(.caption.monospaced())
+                .font(theme.isPixelArt
+                      ? .system(size: 11, weight: .semibold, design: .monospaced)
+                      : .caption.monospaced())
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(metricText)
-                .font(.caption.monospacedDigit().weight(.semibold))
+                .font(theme.isPixelArt
+                      ? .peakmonPixel(size: 9.5)
+                      : .caption.monospacedDigit().weight(.semibold))
                 .foregroundStyle(.primary)
+                .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                 .frame(minWidth: 56, alignment: .trailing)
         }
         .contentShape(.rect)
@@ -42,7 +40,6 @@ struct ProcessRow: View {
         if showMemory {
             return DashboardFormatting.bytesShort(Double(snapshot.memoryBytes))
         }
-        // Activity Monitor convention: % of one core, can exceed 100.
         if snapshot.cpuPercent >= 100 {
             return String(format: "%.0f%%", snapshot.cpuPercent)
         }
@@ -54,5 +51,4 @@ struct ProcessRow: View {
         let ram = DashboardFormatting.bytesShort(Double(snapshot.memoryBytes)) + " RAM"
         return "\(cpu) · \(ram)"
     }
-
 }

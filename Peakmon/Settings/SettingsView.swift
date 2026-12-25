@@ -2,24 +2,9 @@
 //  SettingsView.swift
 //  Peakmon
 //
-//  v1.0–v1.2 housed both the `SettingsCategory` enum and a
-//  standalone `SettingsView` root that ran inside its own
-//  `Window("settings")` scene. In v1.3 the dashboard and the
-//  settings pages were folded into a single `Window("main")`
-//  scene (see `MainWindow/`), so this file now only defines:
-//
-//    • `SettingsCategory`        — enum used by the main window
-//                                   sidebar to label the SETTINGS
-//                                   rows.
-//    • `GeneralPage` / `DisplayPage` / `AboutPage`
-//                                — page bodies. Promoted from
-//                                   `private` to internal access so
-//                                   `MainWindowView.detailContent`
-//                                   can switch over them directly.
-//
-//  Everything else (the old `SettingsView` struct, its sidebar
-//  helper, and the `SettingsView_Previews` block) was retired
-//  when the scene moved into `MainWindow/`.
+//  Settings pages (`GeneralPage` and `DisplayPage`) upgraded with
+//  theme-authentic switches, dropdowns, segmented pickers, action
+//  buttons, and dividers across all 5 visual themes.
 //
 
 import PeakmonCore
@@ -67,6 +52,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
 // MARK: - General
 
 struct GeneralPage: View {
+    @Environment(\.peakmonTheme) private var theme
     @AppStorage("samplingIntervalSeconds") private var samplingInterval: Double = 1.0
     @AppStorage("silentLaunch") private var silentLaunch = false
     @AppStorage(HistoryIssueNotificationService.enabledKey) private var anomalyNotificationsEnabled = false
@@ -83,6 +69,17 @@ struct GeneralPage: View {
         Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
     }
 
+    private let samplingOptions: [PeakmonPickerOption<Double>] = [
+        .init("0.5 s", value: 0.5),
+        .init("1 s", value: 1.0),
+        .init("2 s", value: 2.0),
+        .init("5 s", value: 5.0),
+    ]
+
+    private var languageOptions: [PeakmonPickerOption<String>] {
+        AppLanguage.allCases.map { .init($0.displayNameKey, value: $0.rawValue) }
+    }
+
     var body: some View {
         SettingsPage {
             SettingsOverviewRow {
@@ -97,17 +94,14 @@ struct GeneralPage: View {
                         HStack {
                             Text("Refresh every")
                             Spacer()
-                            Picker("", selection: $samplingInterval) {
-                                Text("0.5 s").tag(0.5)
-                                Text("1 s").tag(1.0)
-                                Text("2 s").tag(2.0)
-                                Text("5 s").tag(5.0)
-                            }
-                            .labelsHidden()
-                            .fixedSize()
+                            PeakmonDropdownPicker(
+                                "Refresh every",
+                                selection: $samplingInterval,
+                                options: samplingOptions,
+                            )
                         }
 
-                        Divider()
+                        PeakmonDivider()
 
                         settingsGroupLabel("DIAGNOSTICS")
 
@@ -120,9 +114,8 @@ struct GeneralPage: View {
                             }
                             Spacer()
                             Toggle("", isOn: $anomalyNotificationsEnabled)
-                                .toggleStyle(.switch)
                                 .labelsHidden()
-                                .controlSize(.small)
+                                .peakmonSwitch()
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -145,9 +138,8 @@ struct GeneralPage: View {
                             }
                             Spacer()
                             Toggle("", isOn: $menuBarEnabled)
-                                .toggleStyle(.switch)
                                 .labelsHidden()
-                                .controlSize(.small)
+                                .peakmonSwitch()
                         }
 
                         HStack(spacing: 10) {
@@ -159,10 +151,10 @@ struct GeneralPage: View {
                             }
                             Spacer()
                             Toggle("", isOn: $popoverEnabled)
-                                .toggleStyle(.switch)
                                 .labelsHidden()
-                                .controlSize(.small)
+                                .peakmonSwitch()
                                 .disabled(!menuBarEnabled)
+                                .opacity(menuBarEnabled ? 1 : 0.45)
                         }
 
                         HStack(spacing: 10) {
@@ -173,16 +165,14 @@ struct GeneralPage: View {
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Picker("Language", selection: $languageRawValue) {
-                                ForEach(AppLanguage.allCases) { language in
-                                    Text(language.displayName).tag(language.rawValue)
-                                }
-                            }
-                            .labelsHidden()
-                            .fixedSize()
+                            PeakmonDropdownPicker(
+                                "Language",
+                                selection: $languageRawValue,
+                                options: languageOptions,
+                            )
                         }
 
-                        Divider()
+                        PeakmonDivider()
 
                         settingsGroupLabel("SHORTCUTS")
 
@@ -200,7 +190,7 @@ struct GeneralPage: View {
                                 .opacity(menuBarEnabled && popoverEnabled ? 1 : 0.5)
                         }
 
-                        Divider()
+                        PeakmonDivider()
 
                         settingsGroupLabel("STARTUP")
 
@@ -218,15 +208,14 @@ struct GeneralPage: View {
                                 Button("Open Login Items") {
                                     SMAppService.openSystemSettingsLoginItems()
                                 }
-                                .controlSize(.small)
+                                .peakmonActionButton()
                             }
                             Toggle("", isOn: Binding(
                                 get: { loginController.isEnabled },
                                 set: { loginController.setEnabled($0) },
                             ))
-                            .toggleStyle(.switch)
                             .labelsHidden()
-                            .controlSize(.small)
+                            .peakmonSwitch()
                         }
                         .frame(maxWidth: .infinity)
 
@@ -236,15 +225,14 @@ struct GeneralPage: View {
                                 .foregroundStyle(.red)
                         }
 
-                        Divider()
+                        PeakmonDivider()
 
                         HStack(spacing: 10) {
                             Text("Silent launch")
                             Spacer()
                             Toggle("", isOn: $silentLaunch)
-                                .toggleStyle(.switch)
                                 .labelsHidden()
-                                .controlSize(.small)
+                                .peakmonSwitch()
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -261,10 +249,10 @@ struct GeneralPage: View {
                             .shadow(color: .purple.opacity(0.22), radius: 10, y: 4)
 
                         Text("Peakmon")
-                            .font(.title3.weight(.semibold))
+                            .font(theme.isPixelArt ? .peakmonPixel(size: 16) : .title3.weight(.semibold))
 
                         Text("Version \(version) · Build \(build)")
-                            .font(.caption.monospacedDigit())
+                            .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption.monospacedDigit())
                             .foregroundStyle(.secondary)
 
                         Text("A focused, native macOS system monitor for your menu bar.")
@@ -277,20 +265,22 @@ struct GeneralPage: View {
 
                         AppUpdateSettings()
 
-                        VStack(spacing: 8) {
-                            Link(destination: URL(string: "https://github.com/crafcat7/Peakmon")!) {
-                                Label("GitHub", systemImage: "link")
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
+                        if let repoURL = URL(string: "https://github.com/crafcat7/Peakmon"),
+                           let issuesURL = URL(string: "https://github.com/crafcat7/Peakmon/issues")
+                        {
+                            VStack(spacing: 8) {
+                                Link(destination: repoURL) {
+                                    Label("GitHub", systemImage: "link")
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .peakmonActionButton()
 
-                            Link(destination: URL(string: "https://github.com/crafcat7/Peakmon/issues")!) {
-                                Label("Report Issue", systemImage: "exclamationmark.bubble")
-                                    .frame(maxWidth: .infinity)
+                                Link(destination: issuesURL) {
+                                    Label("Report Issue", systemImage: "exclamationmark.bubble")
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .peakmonActionButton()
                             }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
                         }
 
                         Text("© 2026 crafcat7")
@@ -328,11 +318,6 @@ struct GeneralPage: View {
         }
     }
 
-    /// Hint underneath the toggle. Only surfaces the
-    /// `requiresApproval` case from `SMAppService` so users know
-    /// they need to act in System Settings → Login Items; the
-    /// normal "what this toggle does" footnote is omitted since
-    /// the toggle label is self-explanatory.
     private var loginFootnote: LocalizedStringKey? {
         if loginController.requiresApproval {
             "Approval required in System Settings → Login Items."
@@ -343,9 +328,10 @@ struct GeneralPage: View {
 
     private func settingsGroupLabel(_ title: String) -> some View {
         Text(LocalizedStringKey(title))
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(.tertiary)
+            .font(theme.isPixelArt ? .peakmonPixel(size: 9.0) : .caption2.weight(.semibold))
+            .foregroundStyle(theme.isPixelArt ? Color(red: 0.90, green: 0.82, blue: 0.66) : .secondary)
             .tracking(0.5)
+            .textCase(theme == .metro ? .lowercase : .uppercase)
     }
 }
 
@@ -371,11 +357,6 @@ struct DisplayPage: View {
         SettingsPage {
             ThemeGallerySection()
 
-            // Menu Bar section absorbed from the former GeneralPage
-            // as part of the v1.3 D1 v3 restructure. It lives on
-            // the Display page because what it controls — the live
-            // preview, the order of glyphs in the menu bar — is
-            // fundamentally a *display* concern, not a runtime one.
             SettingsSection(
                 "Menu Bar",
                 systemImage: "menubar.rectangle",
@@ -458,9 +439,6 @@ struct DisplayPage: View {
         }
     }
 
-    /// Chart series that the per-card settings section should expose
-    /// as toggleable rows. Cards without per-series controls (Memory,
-    /// Battery, GPU) return an empty list.
     private func chartSeries(for slot: CardTintSlot) -> [ChartSeries] {
         switch slot {
         case .cpu: [.cpuTotal, .cpuUser, .cpuSystem]
@@ -471,12 +449,6 @@ struct DisplayPage: View {
         }
     }
 
-    /// Top Processes tile. Distinct from the regular metric tiles
-    /// because it has no chart series and adds a sort-order picker
-    /// instead. Sampling for this card runs on a slower 2 s cadence
-    /// because walking the BSD process table is ~50x more expensive
-    /// than a host-statistics syscall — the footer makes that
-    /// trade-off visible to the user.
     @ViewBuilder
     private var processesTile: some View {
         SettingsCardTile(
@@ -487,20 +459,20 @@ struct DisplayPage: View {
         ) {
             VStack(spacing: 0) {
                 CardTintRow(slot: .processes, hideIcon: true)
-                Divider().padding(.vertical, 4)
+                PeakmonDivider().padding(.vertical, 6)
                 HStack(spacing: 10) {
                     Image(systemName: "arrow.up.arrow.down")
                         .foregroundStyle(.secondary)
                         .frame(width: 18)
                     Text("Sort by")
                     Spacer()
-                    Picker("", selection: $processesSortByMemory) {
-                        Text("CPU").tag(false)
-                        Text("RAM").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
+                    PeakmonSegmentedPicker(
+                        selection: $processesSortByMemory,
+                        options: [
+                            .init("CPU", value: false),
+                            .init("RAM", value: true),
+                        ],
+                    )
                 }
                 .frame(maxWidth: .infinity)
                 .contentShape(.rect)
@@ -514,8 +486,6 @@ struct DisplayPage: View {
         }
     }
 
-    /// Renders one compact metric tile. Visibility is handled by the
-    /// tile header; the body only contains tint and optional series.
     @ViewBuilder
     private func metricTile(_ config: MetricSectionConfig) -> some View {
         SettingsCardTile(
@@ -527,7 +497,7 @@ struct DisplayPage: View {
             VStack(spacing: 0) {
                 CardTintRow(slot: config.slot, hideIcon: true)
                 if !config.series.isEmpty {
-                    Divider().padding(.vertical, 4)
+                    PeakmonDivider().padding(.vertical, 6)
                     ChartSeriesRow(series: config.series)
                 }
             }
@@ -535,18 +505,9 @@ struct DisplayPage: View {
     }
 }
 
-/// Bundles every value `metricTile(_:)` needs. `title` and
-/// `systemImage` are no longer carried — both are derived from the
-/// `slot`'s `CardTintSlot` properties.
 private struct MetricSectionConfig {
     let slot: CardTintSlot
     let iconTint: Color
     let isOn: Binding<Bool>
     let series: [ChartSeries]
 }
-
-// MARK: - Menu bar preview + segment row
-
-//
-// See `MenuBarPreview.swift` for `MenuBarLivePreview` and
-// `MenuBarSegmentRow`.

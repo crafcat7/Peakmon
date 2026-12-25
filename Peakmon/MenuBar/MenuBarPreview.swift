@@ -3,7 +3,7 @@
 //  Peakmon
 //
 //  Settings-page widgets that visualise the user's `MenuBarSegment`
-//  selection, adapting container geometry to PeakmonTheme.
+//  selection, adapting container geometry and controls to PeakmonTheme.
 //
 
 import PeakmonCore
@@ -42,8 +42,8 @@ struct MenuBarLivePreview: View {
                                 .stroke(
                                     theme == .terraria
                                         ? Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.55)
-                                        : Color.white.opacity(0.14),
-                                    lineWidth: theme.isPixelArt ? 1.2 : 0.5,
+                                        : Color.white.opacity(0.18),
+                                    lineWidth: theme.isPixelArt ? 1.3 : 0.8,
                                 )
                         }
                     Spacer(minLength: 0)
@@ -54,13 +54,28 @@ struct MenuBarLivePreview: View {
         }
         .frame(height: 42)
         .frame(maxWidth: .infinity)
-        .background(
-            theme.isPixelArt ? Color.black.opacity(0.32) : Color.gray.opacity(0.08),
-            in: .rect(cornerRadius: boxRadius),
-        )
-        .overlay {
-            if theme.usesSharpGeometry {
-                Rectangle().strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
+        .background {
+            switch theme {
+            case .liquidGlass:
+                RoundedRectangle(cornerRadius: boxRadius)
+                    .fill(Color.gray.opacity(0.08))
+            case .isaac:
+                let shape = IsaacWobblyRectShape(seed: 61, amplitude: 1.0)
+                ZStack {
+                    shape.fill(Color.black.opacity(0.32))
+                    shape.stroke(Color(red: 0.05, green: 0.03, blue: 0.03), lineWidth: 2.0)
+                }
+            case .minecraft, .terraria:
+                let shape = VoxelNotchedRectShape(notch: 2.5)
+                ZStack {
+                    shape.fill(Color.black.opacity(0.32))
+                    shape.stroke(theme == .terraria ? Color(red: 0.96, green: 0.78, blue: 0.30).opacity(0.45) : Color.black.opacity(0.8), lineWidth: 1.5)
+                }
+            case .metro:
+                ZStack {
+                    Rectangle().fill(Color.black.opacity(0.28))
+                    Rectangle().strokeBorder(Color.white.opacity(0.20), lineWidth: 1.0)
+                }
             }
         }
     }
@@ -114,9 +129,7 @@ struct MenuBarSegmentRow: View {
         HStack(spacing: 12) {
             Button(action: onToggle) {
                 HStack(spacing: 12) {
-                    Image(systemName: isSelected ? "minus.circle.fill" : "plus.circle.fill")
-                        .font(.system(size: 17, weight: .regular))
-                        .foregroundStyle(isSelected ? Color.red.opacity(0.85) : Color.accentColor)
+                    actionBadge
                         .frame(width: 22)
 
                     Image(systemName: segment.systemImage)
@@ -149,6 +162,25 @@ struct MenuBarSegmentRow: View {
         )
         .onHover { isHovering = $0 }
         .animation(.easeInOut(duration: 0.12), value: isHovering)
+    }
+
+    @ViewBuilder
+    private var actionBadge: some View {
+        if theme == .liquidGlass {
+            Image(systemName: isSelected ? "minus.circle.fill" : "plus.circle.fill")
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(isSelected ? Color.red.opacity(0.85) : Color.accentColor)
+        } else {
+            let fill = isSelected ? Color(red: 0.72, green: 0.16, blue: 0.18) : (theme == .metro ? (Color(hex: "#0078D7") ?? .blue) : Color(red: 0.22, green: 0.56, blue: 0.26))
+            ZStack {
+                Rectangle().fill(fill)
+                Rectangle().strokeBorder(theme == .metro ? Color.white.opacity(0.75) : Color.black.opacity(0.85), lineWidth: 1.4)
+                Image(systemName: isSelected ? "minus" : "plus")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundStyle(.white)
+            }
+            .frame(width: 17, height: 17)
+        }
     }
 }
 
@@ -189,16 +221,33 @@ struct MenuBarSegmentList: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background(
-            theme.isPixelArt ? Color.black.opacity(0.28) : Color.gray.opacity(0.06),
-            in: .rect(cornerRadius: radius),
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: radius)
-                .stroke(
-                    theme.isPixelArt ? Color.black.opacity(0.65) : Color.gray.opacity(0.18),
-                    lineWidth: theme.isPixelArt ? 1.5 : 0.5,
-                )
+        .background {
+            switch theme {
+            case .liquidGlass:
+                RoundedRectangle(cornerRadius: radius)
+                    .fill(Color.gray.opacity(0.06))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: radius)
+                            .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
+                    }
+            case .isaac:
+                let shape = IsaacWobblyRectShape(seed: 77, amplitude: 1.0)
+                ZStack {
+                    shape.fill(Color.black.opacity(0.28))
+                    shape.stroke(Color(red: 0.05, green: 0.03, blue: 0.03), lineWidth: 2.0)
+                }
+            case .minecraft, .terraria:
+                let shape = VoxelNotchedRectShape(notch: 2.5)
+                ZStack {
+                    shape.fill(Color.black.opacity(0.28))
+                    shape.stroke(theme == .terraria ? Color(red: 0.96, green: 0.78, blue: 0.30).opacity(0.45) : Color.black.opacity(0.75), lineWidth: 1.5)
+                }
+            case .metro:
+                ZStack {
+                    Rectangle().fill(Color.black.opacity(0.22))
+                    Rectangle().strokeBorder(Color.white.opacity(0.18), lineWidth: 1.0)
+                }
+            }
         }
     }
 
@@ -207,7 +256,7 @@ struct MenuBarSegmentList: View {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, segment in
                 row(for: segment)
                 if index < items.count - 1 {
-                    Divider().padding(.leading, 50)
+                    PeakmonDivider().padding(.leading, 50)
                 }
             }
         }

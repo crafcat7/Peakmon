@@ -1,3 +1,4 @@
+import PeakmonUI
 import SwiftUI
 
 struct AppUpdateSettings: View {
@@ -26,8 +27,7 @@ struct AppUpdateSettings: View {
                 Button("Check for Updates…", systemImage: "arrow.triangle.2.circlepath") {
                     updater.checkForUpdates()
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .peakmonActionButton()
                 .disabled(!updater.canCheckForUpdates || updater.isCheckingRelease)
                 if updater.isCheckingRelease {
                     ProgressView()
@@ -40,6 +40,7 @@ struct AppUpdateSettings: View {
                     set: { updater.setAutomaticallyChecksForUpdates($0) },
                 ))
                 .font(.caption)
+                .peakmonCheckbox()
                 .disabled(updater.startupError != nil)
 
                 if let error = updater.startupError {

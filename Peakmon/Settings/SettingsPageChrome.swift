@@ -3,8 +3,7 @@
 //  Peakmon
 //
 //  Reusable building blocks for the Settings detail views, styled
-//  dynamically via PeakmonTheme (including Isaac torn parchment headers,
-//  Minecraft block frames, Terraria gilded filigree, and Metro tiles).
+//  dynamically via PeakmonTheme and PeakmonStylizedControls.
 //
 
 import PeakmonUI
@@ -139,22 +138,22 @@ struct SettingsCardTile<Content: View>: View {
                         .font(theme.isPixelArt
                               ? .peakmonPixel(size: 11)
                               : .subheadline.weight(.semibold))
+                        .textCase(theme == .metro ? .lowercase : nil)
                         .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1, y: 1)
                 }
 
                 Spacer()
 
                 Toggle("Show \(title)", isOn: $isOn)
-                    .toggleStyle(.switch)
                     .labelsHidden()
-                    .controlSize(.small)
+                    .peakmonSwitch()
             }
 
-            Divider().opacity(0.55)
+            PeakmonDivider()
 
             content
         }
-        .padding(14)
+        .padding(15)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .peakmonGlassSurface(
             tint: tint,
@@ -220,28 +219,31 @@ struct SettingsSection<Content: View>: View {
                     Text(LocalizedStringKey(title))
                         .font(theme.isPixelArt
                               ? .peakmonPixel(size: 11)
-                              : .caption.weight(.semibold))
+                              : (theme == .metro ? .system(size: 14, weight: .semibold) : .caption.weight(.semibold)))
                         .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1, y: 1)
                         .textCase(theme == .metro ? .lowercase : nil)
                 }
 
                 Spacer()
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 11)
+            .padding(.horizontal, theme == .terraria || theme == .isaac ? 20 : 16)
+            .padding(.top, theme == .terraria || theme == .isaac ? 14 : 12)
+            .padding(.bottom, 12)
 
-            Divider().opacity(0.5)
+            PeakmonDivider()
+                .padding(.horizontal, theme == .liquidGlass ? 0 : 16)
 
             content
-                .padding(16)
+                .padding(.horizontal, theme == .terraria || theme == .isaac ? 20 : 16)
+                .padding(.vertical, theme == .terraria || theme == .isaac ? 18 : 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             if let footer {
                 Text(LocalizedStringKey(footer))
                     .font(.caption)
                     .foregroundStyle(.tertiary)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 12)
+                    .padding(.horizontal, theme == .terraria || theme == .isaac ? 20 : 16)
+                    .padding(.bottom, 14)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)

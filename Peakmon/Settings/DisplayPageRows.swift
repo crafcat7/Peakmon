@@ -2,15 +2,7 @@
 //  DisplayPageRows.swift
 //  Peakmon
 //
-//  Row views used by the Display settings page. Each metric block
-//  composes these rows inside a per-metric `SettingsSection`:
-//
-//    - `CardTintRow`       — accent colour swatch + reset.
-//    - `ChartSeriesRow`    — sparkline series checkboxes.
-//    - `ChartSeriesToggle` — single labelled checkbox primitive.
-//
-//  Extracted from `SettingsView.swift` so that file stays under the
-//  SwiftLint `file_length` ceiling.
+//  Row views used by the Display settings page, styled via PeakmonStylizedControls.
 //
 
 import PeakmonUI
@@ -29,11 +21,11 @@ struct ChartSeriesRow: View {
                 Spacer()
             }
             .frame(maxWidth: .infinity)
-            .padding(.bottom, 4)
+            .padding(.bottom, 6)
 
-            VStack(spacing: 0) {
+            VStack(spacing: 4) {
                 ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
-                    if index > 0 { Divider().padding(.vertical, 2) }
+                    if index > 0 { PeakmonDivider().padding(.vertical, 2) }
                     ChartSeriesLine(series: item)
                 }
             }
@@ -44,10 +36,6 @@ struct ChartSeriesRow: View {
     }
 }
 
-/// One line inside `ChartSeriesRow`: a checkbox-style toggle for
-/// enabled state, plus a `ColorPicker` to override the series tint
-/// and an inline Reset button when the user has diverged from the
-/// default.
 struct ChartSeriesLine: View {
     let series: ChartSeries
     @AppStorage private var enabled: Bool
@@ -65,8 +53,7 @@ struct ChartSeriesLine: View {
                 Text(LocalizedStringKey(series.title))
                     .font(.callout)
             }
-            .toggleStyle(.checkbox)
-            .controlSize(.small)
+            .peakmonCheckbox()
             Spacer()
             if tint.hexString.uppercased() != series.defaultHex.uppercased() {
                 Button("Reset") { _tint.reset() }
@@ -123,6 +110,7 @@ struct CardTintRow: View {
 }
 
 struct ChartSeriesToggle: View {
+    @Environment(\.peakmonTheme) private var theme
     let series: ChartSeries
     @AppStorage private var enabled: Bool
     @ChartSeriesTintStorage private var tint: Color
@@ -136,14 +124,17 @@ struct ChartSeriesToggle: View {
     var body: some View {
         Toggle(isOn: $enabled) {
             HStack(spacing: 6) {
-                Circle()
-                    .fill(tint)
-                    .frame(width: 8, height: 8)
+                Group {
+                    if theme.usesSharpGeometry {
+                        Rectangle().fill(tint).frame(width: 8, height: 8)
+                    } else {
+                        Circle().fill(tint).frame(width: 8, height: 8)
+                    }
+                }
                 Text(LocalizedStringKey(series.title))
                     .font(.callout)
             }
         }
-        .toggleStyle(.checkbox)
-        .controlSize(.small)
+        .peakmonCheckbox()
     }
 }

@@ -3,7 +3,7 @@
 //  Peakmon
 //
 //  Detail surface for `MainWindowTab.settings`, adapting its header
-//  icon badge and sub-switcher geometry to PeakmonTheme.
+//  icon badge and sub-switcher geometry to all 5 PeakmonThemes.
 //
 
 import PeakmonUI
@@ -20,8 +20,8 @@ struct SettingsSurface: View {
         VStack(spacing: 0) {
             settingsHeader
 
-            Divider()
-                .opacity(0.5)
+            PeakmonDivider()
+                .padding(.horizontal, theme == .liquidGlass ? 0 : 24)
 
             pageContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -40,9 +40,10 @@ struct SettingsSurface: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(LocalizedStringKey(selection.title))
                     .font(theme.isPixelArt
-                          ? .system(size: 14, weight: .bold, design: .monospaced)
-                          : .headline)
+                          ? .peakmonPixel(size: 14)
+                          : (theme == .metro ? .system(size: 20, weight: .light) : .headline))
                     .textCase(theme == .metro ? .lowercase : nil)
+                    .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
                 Text(LocalizedStringKey(selection.subtitle))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -50,7 +51,7 @@ struct SettingsSurface: View {
 
             Spacer(minLength: 20)
 
-            subPill
+            subSwitcher
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
@@ -58,33 +59,58 @@ struct SettingsSurface: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var subPill: some View {
-        let radius = theme.resolvedCornerRadius(99)
-        return HStack(spacing: 4) {
-            ForEach(SettingsCategory.allCases) { category in
-                subPillButton(category, radius: radius)
+    @ViewBuilder
+    private var subSwitcher: some View {
+        switch theme {
+        case .liquidGlass:
+            HStack(spacing: 4) {
+                ForEach(SettingsCategory.allCases) { category in
+                    glassSubPillButton(category)
+                }
             }
-        }
-        .padding(4)
-        .background(
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(.quaternary.opacity(0.5)),
-        )
-        .overlay {
-            if theme.usesSharpGeometry {
-                Rectangle()
-                    .strokeBorder(Color.primary.opacity(0.16), lineWidth: 1)
-                    .allowsHitTesting(false)
+            .padding(4)
+            .background(
+                RoundedRectangle(cornerRadius: 99, style: .continuous)
+                    .fill(.quaternary.opacity(0.5)),
+            )
+
+        case .metro:
+            HStack(spacing: 18) {
+                ForEach(SettingsCategory.allCases) { category in
+                    let active = selection == category
+                    Button {
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            selection = category
+                        }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(LocalizedStringKey(category.title))
+                                .font(.system(size: 16, weight: active ? .semibold : .light))
+                                .textCase(.lowercase)
+                                .foregroundStyle(active ? Color.white : Color.white.opacity(0.42))
+                            Rectangle()
+                                .fill(active ? (Color(hex: "#0078D7") ?? .blue) : Color.clear)
+                                .frame(height: 2.5)
+                        }
+                        .fixedSize()
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
+
+        case .minecraft, .terraria, .isaac:
+            PeakmonSegmentedPicker(
+                selection: $selection,
+                options: SettingsCategory.allCases.map { .init($0.title, value: $0) },
+            )
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Settings section")
     }
 
     @ViewBuilder
-    private func subPillButton(_ category: SettingsCategory, radius: CGFloat) -> some View {
+    private func glassSubPillButton(_ category: SettingsCategory) -> some View {
         let isSelected = selection == category
-        let accent = theme == .liquidGlass ? category.tint : theme.primaryAccent(for: colorScheme)
+        let accent = category.tint
 
         Button {
             withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
@@ -95,30 +121,25 @@ struct SettingsSurface: View {
                 Image(systemName: category.systemImage)
                     .font(.system(size: 11, weight: .medium))
                 Text(LocalizedStringKey(category.title))
-                    .font(theme.isPixelArt
-                          ? .system(size: 11.5, weight: .bold, design: .monospaced)
-                          : .system(size: 12, weight: .medium))
-                    .textCase(theme == .metro ? .lowercase : nil)
+                    .font(.system(size: 12, weight: .medium))
             }
             .foregroundStyle(isSelected ? Color.primary : Color.secondary)
             .padding(.horizontal, 11)
             .padding(.vertical, 5)
             .background {
                 if isSelected {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    RoundedRectangle(cornerRadius: 99, style: .continuous)
                         .fill(accent.opacity(0.18))
                         .matchedGeometryEffect(id: "subpill", in: subPillNamespace)
                         .overlay {
-                            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                                .stroke(accent.opacity(theme == .liquidGlass ? 0.18 : 0.65), lineWidth: theme == .liquidGlass ? 0.5 : 1.5)
+                            RoundedRectangle(cornerRadius: 99, style: .continuous)
+                                .stroke(accent.opacity(0.18), lineWidth: 0.5)
                         }
                 }
             }
-            .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 99, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(LocalizedStringKey(category.title)))
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
     @ViewBuilder

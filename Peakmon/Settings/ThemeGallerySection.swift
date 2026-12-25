@@ -45,7 +45,7 @@ struct ThemeGallerySection: View {
                     }
                 }
 
-                Divider().opacity(0.5)
+                PeakmonDivider()
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
@@ -59,10 +59,10 @@ struct ThemeGallerySection: View {
                     Spacer(minLength: 12)
 
                     Toggle("", isOn: $useThemePalette)
-                        .toggleStyle(.switch)
                         .labelsHidden()
-                        .controlSize(.small)
+                        .peakmonSwitch()
                         .disabled(selectedTheme == .liquidGlass)
+                        .opacity(selectedTheme == .liquidGlass ? 0.45 : 1.0)
                 }
             }
         }
@@ -177,10 +177,21 @@ private struct ThemeSpecimenCard: View {
 
     @ViewBuilder
     private var selectionBorder: some View {
-        let radius = candidate.resolvedCornerRadius(11)
         if isSelected {
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(accent, lineWidth: candidate == .liquidGlass ? 1.8 : 2.2)
+            switch candidate {
+            case .liquidGlass:
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .strokeBorder(accent, lineWidth: 1.8)
+            case .isaac:
+                IsaacChippedSlabShape(seed: 997)
+                    .stroke(accent, lineWidth: 2.2)
+            case .minecraft, .terraria:
+                VoxelNotchedRectShape(notch: 4)
+                    .stroke(accent, lineWidth: 2.2)
+            case .metro:
+                Rectangle()
+                    .strokeBorder(accent, lineWidth: 2.2)
+            }
         } else if candidate == .liquidGlass {
             RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .strokeBorder(Color.gray.opacity(0.18), lineWidth: 0.5)
@@ -193,7 +204,6 @@ private struct ThemeSpecimenCard: View {
 
         return ZStack {
             if candidate == .liquidGlass {
-                // Lush macOS Aurora Wallpaper Backdrop so frosted Liquid Glass cards shine in both Light & Dark schemes!
                 LinearGradient(
                     colors: [
                         Color(red: 0.11, green: 0.19, blue: 0.38),
@@ -297,7 +307,13 @@ private struct ThemeSpecimenCard: View {
                 }
         } else {
             inner
-                .peakmonGlassSurface(tint: swatch, cornerRadius: 8, tintOpacity: 0.12, role: role)
+                .peakmonGlassSurface(
+                    tint: swatch,
+                    cornerRadius: 8,
+                    tintOpacity: 0.12,
+                    showsMaterialHeader: candidate == .metro,
+                    role: role,
+                )
         }
     }
 }

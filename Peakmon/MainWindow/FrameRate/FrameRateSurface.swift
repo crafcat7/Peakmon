@@ -8,29 +8,40 @@ import SwiftUI
 
 struct FrameRateSurface: View {
     @Environment(FrameRateObservationStore.self) private var observation
+    @Environment(\.peakmonTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
+
+    var visibilityOverride: Bool? = nil
+
     @State private var visibility = MainWindowVisibility.shared
     @State private var selectedTime: Date?
     @State private var showsDetails = false
-    @State private var controlBarHeight: CGFloat = 86
+    @State private var controlBarHeight: CGFloat = 94
     @FocusState private var focusedScope: FrameRateScope?
     @Namespace private var scopeNamespace
 
+    private var isSurfaceActive: Bool {
+        visibilityOverride ?? visibility.isMainWindowActive
+    }
+
     var body: some View {
         Group {
-            if visibility.isMainWindowActive {
+            if isSurfaceActive {
                 activeContent
             } else {
                 Color.clear
             }
         }
         .task {
-            if observation.session.startedAt == nil {
+            if visibilityOverride == nil, observation.session.startedAt == nil {
                 observation.refreshApplications()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            observation.refreshApplications()
+            if visibilityOverride == nil {
+                observation.refreshApplications()
+            }
         }
         .onChange(of: observation.scope) { _, _ in observation.selectionChanged() }
         .onChange(of: observation.selectedApplicationID) { _, _ in observation.selectionChanged() }
@@ -41,7 +52,7 @@ struct FrameRateSurface: View {
     private var activeContent: some View {
         GeometryReader { proxy in
             let markerHeight: CGFloat = observation.session.markers.isEmpty ? 0 : 44
-            let chartHeight = min(300, max(160, proxy.size.height - controlBarHeight - 12 - 254 - markerHeight))
+            let chartHeight = min(300, max(180, proxy.size.height - controlBarHeight - 12 - 254 - markerHeight))
 
             VStack(spacing: 12) {
                 controlBar
@@ -61,8 +72,27 @@ struct FrameRateSurface: View {
     private var controlBar: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
-                Label("Frame observation", systemImage: "film")
-                    .font(.headline)
+                if theme == .isaac {
+                    IsaacParchmentTag(
+                        title: "Frame observation",
+                        systemImage: "film",
+                        tint: theme.primaryAccent(for: colorScheme),
+                    )
+                } else {
+                    HStack(spacing: 8) {
+                        PeakmonIconBadge(
+                            systemImage: "film",
+                            tint: theme.primaryAccent(for: colorScheme),
+                            boxSize: 22,
+                            glyphSize: 11,
+                            role: .gpu,
+                        )
+                        Text("Frame observation")
+                            .font(theme.isPixelArt ? .peakmonPixel(size: 12.5) : .headline)
+                            .textCase(theme == .metro ? .lowercase : nil)
+                            .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
+                    }
+                }
 
                 scopePicker
 
@@ -88,7 +118,7 @@ struct FrameRateSurface: View {
             HStack(spacing: 10) {
                 if observation.scope == .desktop {
                     Label("Desktop presentation activity", systemImage: "display")
-                        .font(.callout)
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 10.5) : .callout)
                 } else {
                     applicationSelection
                 }
@@ -96,7 +126,7 @@ struct FrameRateSurface: View {
                 Spacer(minLength: 8)
 
                 Label("60-second observation", systemImage: "timer")
-                    .font(.caption)
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
                     .foregroundStyle(.secondary)
                     .fixedSize()
             }
@@ -118,18 +148,34 @@ struct FrameRateSurface: View {
         }
         .controlSize(.small)
         .padding(16)
-        .peakmonGlassSurface()
+        .peakmonGlassSurface(role: .banner)
         .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 14, lineWidth: 0.5)
         .peakmonSurfaceClip(cornerRadius: 14)
     }
 
     private var scopePicker: some View {
-        HStack(spacing: 4) {
-            scopeButton(.desktop, title: "Desktop", icon: "display")
-            scopeButton(.application, title: "Application", icon: "app.badge")
+        let radius = theme.resolvedCornerRadius(99)
+        return HStack(spacing: 4) {
+            scopeButton(.desktop, title: "Desktop", icon: "display", radius: radius)
+            scopeButton(.application, title: "Application", icon: "app.badge", radius: radius)
         }
         .padding(4)
-        .background(.quaternary.opacity(0.5), in: Capsule())
+        .background(
+            theme.isPixelArt ? Color.black.opacity(0.42) : Color.secondary.opacity(0.12),
+            in: .rect(cornerRadius: radius),
+        )
+        .overlay {
+            if theme.usesSharpGeometry {
+                Rectangle()
+                    .strokeBorder(
+                        theme == .terraria
+                            ? Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.55)
+                            : Color.black.opacity(0.65),
+                        lineWidth: 1.5,
+                    )
+                    .allowsHitTesting(false)
+            }
+        }
         .disabled(observation.isRunning)
         .opacity(observation.isRunning ? 0.6 : 1)
         .accessibilityElement(children: .contain)
@@ -138,27 +184,34 @@ struct FrameRateSurface: View {
         .onKeyPress(.rightArrow) { focusScope(.application) }
     }
 
-    private func scopeButton(_ scope: FrameRateScope, title: String, icon: String) -> some View {
+    private func scopeButton(_ scope: FrameRateScope, title: String, icon: String, radius: CGFloat) -> some View {
         let selected = observation.scope == scope
+        let accent = theme.primaryAccent(for: colorScheme)
+
         return Button {
             _ = changeScope(scope)
         } label: {
             Label(LocalizedStringKey(title), systemImage: icon)
-                .font(.system(size: 12, weight: selected ? .semibold : .medium))
-                .foregroundStyle(selected ? Color.primary : Color.secondary)
+                .font(theme.isPixelArt
+                      ? .peakmonPixel(size: 10)
+                      : .system(size: 12, weight: selected ? .semibold : .medium))
+                .foregroundStyle(selected
+                    ? (theme == .minecraft ? Color(red: 1.0, green: 0.88, blue: 0.36) : Color.primary)
+                    : Color.secondary)
                 .padding(.horizontal, 11)
                 .padding(.vertical, 6)
                 .background {
                     if selected {
-                        Capsule()
-                            .fill(Color.accentColor.opacity(0.13))
+                        RoundedRectangle(cornerRadius: radius, style: .continuous)
+                            .fill(theme == .minecraft ? Color(red: 0.30, green: 0.21, blue: 0.13) : accent.opacity(0.18))
                             .matchedGeometryEffect(id: "scope", in: scopeNamespace)
                             .overlay {
-                                Capsule().stroke(Color.accentColor.opacity(0.18), lineWidth: 0.5)
+                                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                                    .stroke(accent.opacity(theme == .liquidGlass ? 0.22 : 0.80), lineWidth: theme == .liquidGlass ? 0.5 : 1.5)
                             }
                     }
                 }
-                .contentShape(Capsule())
+                .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         }
         .buttonStyle(.plain)
         .focused($focusedScope, equals: scope)
@@ -180,35 +233,64 @@ struct FrameRateSurface: View {
         return changeScope(scope)
     }
 
+    @ViewBuilder
     private var primaryAction: some View {
-        Group {
-            if observation.isRunning {
-                Button(action: observation.stop) {
-                    HStack(spacing: 6) {
-                        if observation.isStopping {
-                            ProgressView().controlSize(.mini)
-                        } else {
-                            Image(systemName: "stop.fill")
-                        }
-                        Text(LocalizedStringKey(observation.isStopping ? "Stopping observation" : "Stop observation"))
-                    }
-                }
-                .disabled(!observation.canStop)
-            } else {
-                Button(action: observation.start) {
-                    Label {
-                        Text(LocalizedStringKey(observation.session.startedAt == nil ? "Start observation" : "Observe again"))
-                    } icon: {
-                        Image(systemName: observation.session.startedAt == nil ? "play.fill" : "arrow.clockwise")
-                    }
-                }
-                .disabled(!observation.canStart)
-                .help(observation.session.startedAt == nil ? "Start observation" : "A new observation replaces these results.")
-            }
+        let accent = theme.primaryAccent(for: colorScheme)
+        let actionTitle: String = if observation.isRunning {
+            observation.isStopping ? "Stopping observation" : "Stop observation"
+        } else {
+            observation.session.startedAt == nil ? "Start observation" : "Observe again"
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.regular)
+        let actionIcon: String = if observation.isRunning {
+            "stop.fill"
+        } else {
+            observation.session.startedAt == nil ? "play.fill" : "arrow.clockwise"
+        }
+        let isEnabled = observation.isRunning ? observation.canStop : observation.canStart
+
+        if theme == .liquidGlass {
+            Button {
+                if observation.isRunning { observation.stop() } else { observation.start() }
+            } label: {
+                Label(LocalizedStringKey(actionTitle), systemImage: actionIcon)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.regular)
+            .disabled(!isEnabled)
+        } else {
+            Button {
+                if observation.isRunning { observation.stop() } else { observation.start() }
+            } label: {
+                HStack(spacing: 6) {
+                    if observation.isStopping {
+                        ProgressView().controlSize(.mini)
+                    } else {
+                        Image(systemName: actionIcon)
+                            .font(.system(size: 11, weight: .bold))
+                    }
+                    Text(LocalizedStringKey(actionTitle))
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 10.5) : .system(size: 12.5, weight: .semibold))
+                        .textCase(theme == .metro ? .lowercase : nil)
+                }
+                .foregroundStyle(theme == .terraria ? Color(red: 0.08, green: 0.06, blue: 0.16) : Color.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .background {
+                    ZStack {
+                        Rectangle().fill(theme == .minecraft ? Color(red: 0.24, green: 0.56, blue: 0.18) : accent)
+                        if theme.isPixelArt {
+                            Rectangle().strokeBorder(Color.black.opacity(0.9), lineWidth: 2)
+                            Rectangle().inset(by: 2).strokeBorder(Color.white.opacity(0.32), lineWidth: 1)
+                        }
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!isEnabled)
+            .opacity(isEnabled ? 1 : 0.55)
+        }
     }
 
     private var applicationSelection: some View {
@@ -246,7 +328,10 @@ struct FrameRateSurface: View {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 11, weight: .medium))
                     .frame(width: 28, height: 28)
-                    .background(.quaternary.opacity(0.35), in: Circle())
+                    .background(
+                        .quaternary.opacity(0.35),
+                        in: .rect(cornerRadius: theme.resolvedCornerRadius(99)),
+                    )
             }
             .buttonStyle(.borderless)
             .help("Refresh applications")
@@ -296,7 +381,8 @@ struct FrameRateSurface: View {
     }
 
     private func choiceLabel(_ title: Text, icon: String) -> some View {
-        HStack(spacing: 7) {
+        let radius = theme.resolvedCornerRadius(99)
+        return HStack(spacing: 7) {
             Image(systemName: icon)
                 .foregroundStyle(.secondary)
             title
@@ -306,12 +392,18 @@ struct FrameRateSurface: View {
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(.secondary)
         }
-        .font(.system(size: 12, weight: .medium))
+        .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .system(size: 12, weight: .medium))
         .padding(.horizontal, 11)
         .padding(.vertical, 7)
-        .background(.quaternary.opacity(0.35), in: Capsule())
-        .overlay { Capsule().stroke(Color.gray.opacity(0.18), lineWidth: 0.5) }
-        .contentShape(Capsule())
+        .background(
+            theme.isPixelArt ? Color.black.opacity(0.40) : Color.secondary.opacity(0.14),
+            in: .rect(cornerRadius: radius),
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: radius)
+                .stroke(Color.gray.opacity(theme.isPixelArt ? 0.35 : 0.18), lineWidth: theme.isPixelArt ? 1.2 : 0.5)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: radius))
         .accessibilityElement(children: .combine)
     }
 
@@ -330,36 +422,19 @@ struct FrameRateSurface: View {
     }
 
     private func resultPanel(chartHeight: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 12) {
-                Label("Observation results", systemImage: "chart.xyaxis.line")
-                    .font(.headline)
+        let accent = theme.primaryAccent(for: colorScheme)
 
-                Spacer(minLength: 12)
-
-                statusIndicator
-
-                if observation.isRunning {
-                    Button(action: observation.mark) {
-                        Label("Add mark", systemImage: "flag")
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(!observation.canMark)
-                    .help(observation.session.markers.count >= 60 ? "The mark limit has been reached." : "Add mark")
-                }
-            }
+        return VStack(alignment: .leading, spacing: theme == .minecraft ? 16 : 15) {
+            resultHeader(accent: accent)
 
             if observation.session.readings.isEmpty {
                 emptyState
             } else {
                 readingSummary
-                Divider().opacity(0.45)
+                resultDivider
 
                 HStack(spacing: 10) {
-                    Text("Frame rate trend")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
+                    DashboardSectionLabel(title: "Frame rate trend")
                     Spacer(minLength: 8)
                     if selectedTime != nil {
                         Button {
@@ -368,7 +443,7 @@ struct FrameRateSurface: View {
                             Label("Clear selection", systemImage: "xmark.circle")
                         }
                         .buttonStyle(.borderless)
-                        .font(.caption)
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
                     }
                 }
 
@@ -388,39 +463,143 @@ struct FrameRateSurface: View {
                 resultFooter
             }
         }
-        .padding(20)
+        .padding(.top, theme == .minecraft ? 9.5 : (theme.isPixelArt ? 12 : 20))
+        .padding(.horizontal, 20)
+        .padding(.bottom, 18)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .peakmonGlassSurface(tint: .indigo, tintOpacity: 0.06)
+        .peakmonGlassSurface(
+            tint: accent,
+            tintOpacity: 0.06,
+            showsMaterialHeader: true,
+            role: .gpu,
+        )
+        .environment(\.peakmonCardRole, .gpu)
         .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 14, lineWidth: 0.5)
         .peakmonSurfaceClip(cornerRadius: 14)
     }
 
+    @ViewBuilder
+    private func resultHeader(accent: Color) -> some View {
+        switch theme {
+        case .minecraft:
+            HStack(spacing: 10) {
+                HStack(spacing: 7) {
+                    PeakmonIconBadge(systemImage: "chart.xyaxis.line", tint: accent, boxSize: 17, glyphSize: 10, role: .gpu)
+                    Text("Observation results")
+                        .peakmonCardTitle()
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(PeakmonCardRole.gpu.minecraftBodyColor(isDark: true))
+                .overlay {
+                    ZStack {
+                        Rectangle().strokeBorder(Color.black.opacity(0.92), lineWidth: 2)
+                        Rectangle().inset(by: 2).strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
+                    }
+                }
+
+                Spacer(minLength: 12)
+                statusIndicator
+                addMarkButton
+            }
+            .frame(height: 29)
+
+        case .isaac:
+            HStack(spacing: 10) {
+                IsaacParchmentTag(
+                    title: "Observation results",
+                    systemImage: "chart.xyaxis.line",
+                    tint: accent,
+                )
+                PeakmonPixelSprite("isaac_brimstone", size: 24)
+                Spacer(minLength: 12)
+                statusIndicator
+                addMarkButton
+            }
+            .frame(height: 30)
+
+        case .terraria, .liquidGlass, .metro:
+            HStack(spacing: 12) {
+                PeakmonIconBadge(
+                    systemImage: "chart.xyaxis.line",
+                    tint: accent,
+                    boxSize: 22,
+                    glyphSize: 11,
+                    role: .gpu,
+                )
+                Text("Observation results")
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 12) : .headline)
+                    .textCase(theme == .metro ? .lowercase : nil)
+                    .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
+
+                Spacer(minLength: 12)
+                statusIndicator
+                addMarkButton
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var addMarkButton: some View {
+        if observation.isRunning {
+            Button(action: observation.mark) {
+                Label("Add mark", systemImage: "flag")
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(!observation.canMark)
+            .help(observation.session.markers.count >= 60 ? "The mark limit has been reached." : "Add mark")
+        }
+    }
+
+    @ViewBuilder
+    private var resultDivider: some View {
+        if theme == .terraria {
+            Rectangle().fill(Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.32)).frame(height: 1)
+        } else if theme == .isaac {
+            Rectangle().fill(Color.black.opacity(0.50)).frame(height: 1.5)
+        } else if theme == .minecraft {
+            Rectangle().fill(Color.white.opacity(0.14)).frame(height: 1)
+        } else {
+            Divider().opacity(0.45)
+        }
+    }
+
     private var statusIndicator: some View {
-        HStack(spacing: 6) {
+        let accent = theme.primaryAccent(for: colorScheme)
+        return HStack(spacing: 6) {
             if observation.isPreparing || observation.isStopping {
                 ProgressView().controlSize(.mini)
+            } else if theme.usesSharpGeometry {
+                Rectangle()
+                    .fill(observation.isRunning ? accent : Color.secondary.opacity(0.5))
+                    .frame(width: 6, height: 6)
             } else {
                 Circle()
-                    .fill(observation.isRunning ? Color.accentColor : Color.secondary.opacity(0.5))
+                    .fill(observation.isRunning ? accent : Color.secondary.opacity(0.5))
                     .frame(width: 6, height: 6)
             }
             Text(LocalizedStringKey(observation.statusTitle))
-                .font(.caption)
+                .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
                 .foregroundStyle(.secondary)
         }
     }
 
     private var emptyState: some View {
-        HStack(alignment: .center, spacing: 16) {
-            Image(systemName: observation.isRunning ? "waveform.path" : "chart.xyaxis.line")
-                .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(.indigo)
-                .frame(width: 44, height: 44)
-                .background(.indigo.opacity(0.10), in: .rect(cornerRadius: 10))
+        let accent = theme.primaryAccent(for: colorScheme)
+        return HStack(alignment: .center, spacing: 16) {
+            PeakmonIconBadge(
+                systemImage: observation.isRunning ? "waveform.path" : "chart.xyaxis.line",
+                tint: accent,
+                boxSize: 38,
+                glyphSize: 18,
+                role: .gpu,
+            )
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(LocalizedStringKey(emptyTitle))
-                    .font(.callout.weight(.semibold))
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 12) : .callout.weight(.semibold))
                 Text(LocalizedStringKey(emptyDescription))
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -455,22 +634,22 @@ struct FrameRateSurface: View {
     }
 
     private var readingSummary: some View {
-        HStack(alignment: .center, spacing: 28) {
+        let accent = theme.primaryAccent(for: colorScheme)
+        return HStack(alignment: .center, spacing: 28) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(LocalizedStringKey(observation.isRunning ? "Latest window" : "Last reading"))
-                    .font(.caption)
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
                     .foregroundStyle(.secondary)
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(verbatim: observation.latestReading.map { String(format: "%.1f", $0.framesPerSecond) } ?? "—")
-                        .font(.system(size: 42, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
+                        .peakmonHeroNumber(size: 42)
                     Text("FPS")
-                        .font(.callout.weight(.medium))
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 13) : .callout.weight(.medium))
                         .foregroundStyle(.secondary)
                 }
                 if let source = observation.session.source {
                     Text(LocalizedStringKey(source.name))
-                        .font(.caption)
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -488,15 +667,16 @@ struct FrameRateSurface: View {
 
             VStack(alignment: .trailing, spacing: 8) {
                 Text(verbatim: String(format: "%.1f / 60 s", min(60, max(0, observation.elapsed))))
-                    .font(.callout.monospacedDigit().weight(.medium))
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 11) : .callout.monospacedDigit().weight(.medium))
                     .foregroundStyle(.secondary)
                 ProportionalBarView(
                     fraction: observation.elapsed / FrameRateObservationSession.observationDuration,
-                    color: .indigo,
-                    height: 4,
-                    backgroundOpacity: 0.12,
+                    color: accent,
+                    height: 6,
+                    backgroundOpacity: 0.16,
+                    showsOrnateCrest: false,
                 )
-                .frame(width: 120)
+                .frame(width: 136)
                 .accessibilityLabel("Elapsed")
                 .accessibilityValue(Text(verbatim: String(format: "%.1f s", observation.elapsed)))
             }
@@ -522,39 +702,44 @@ struct FrameRateSurface: View {
             Spacer(minLength: 8)
             Text("Hover to inspect · Click to keep a reading")
         }
-        .font(.caption)
+        .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
         .foregroundStyle(.secondary)
     }
 
     private var markerRow: some View {
-        ScrollView(.horizontal) {
+        let radius = theme.resolvedCornerRadius(99)
+        return ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 Text("Marks")
-                    .font(.caption)
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
                     .foregroundStyle(.secondary)
                 ForEach(Array(observation.session.markers.enumerated()), id: \.element.id) { index, marker in
+                    let isActive = selectedTime == marker.timestamp
                     Button {
-                        selectedTime = selectedTime == marker.timestamp ? nil : marker.timestamp
+                        selectedTime = isActive ? nil : marker.timestamp
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: "flag.fill")
                             Text(verbatim: String(format: "%02d · %.1f s", index + 1, marker.timestamp.timeIntervalSince(observation.session.startedAt ?? marker.timestamp)))
                                 .monospacedDigit()
                         }
-                        .font(.caption.weight(.medium))
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption.weight(.medium))
                         .foregroundStyle(.orange)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 6)
-                        .background(.orange.opacity(selectedTime == marker.timestamp ? 0.18 : 0.08), in: Capsule())
+                        .background(
+                            theme.isPixelArt ? Color.black.opacity(isActive ? 0.58 : 0.36) : .orange.opacity(isActive ? 0.18 : 0.08),
+                            in: .rect(cornerRadius: radius),
+                        )
                         .overlay {
-                            Capsule()
-                                .stroke(.orange.opacity(selectedTime == marker.timestamp ? 0.45 : 0.15), lineWidth: 0.5)
+                            RoundedRectangle(cornerRadius: radius)
+                                .stroke(.orange.opacity(isActive ? 0.80 : 0.28), lineWidth: theme.isPixelArt ? 1.5 : 0.5)
                         }
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("Mark \(index + 1)"))
                     .accessibilityValue(Text(verbatim: String(format: "%.1f s", marker.timestamp.timeIntervalSince(observation.session.startedAt ?? marker.timestamp))))
-                    .accessibilityAddTraits(selectedTime == marker.timestamp ? [.isSelected] : [])
+                    .accessibilityAddTraits(isActive ? [.isSelected] : [])
                 }
             }
         }

@@ -4,7 +4,8 @@
 //
 //  Shared UI primitives used across multiple dashboard cards,
 //  upgraded with PeakmonPixel bitmap typography, Minecraft 18-segment
-//  XP bars, and Terraria ruby-crested golden boss health gauges!
+//  XP bars, Terraria ruby-crested boss health gauges, and Binding of
+//  Isaac hand-inked skull Boss Health Bars!
 //
 
 import SwiftUI
@@ -76,6 +77,13 @@ public struct MetricChipView: View {
                 .fill(color)
                 .frame(width: 6, height: 6)
                 .rotationEffect(.degrees(45))
+        case .isaac:
+            Circle()
+                .fill(color)
+                .frame(width: 7, height: 7)
+                .overlay {
+                    Circle().stroke(Color(red: 0.06, green: 0.04, blue: 0.04), lineWidth: 1.5)
+                }
         case .metro:
             Rectangle()
                 .fill(color)
@@ -160,7 +168,7 @@ public struct ProportionalBarView: View {
         switch theme {
         case .liquidGlass: height
         case .minecraft: max(height + 3, 9)
-        case .terraria: max(height + 4, 10)
+        case .terraria, .isaac: max(height + 4, 10)
         case .metro: max(height, 6)
         }
     }
@@ -178,13 +186,9 @@ public struct ProportionalBarView: View {
 
 // MARK: - PeakmonMultiSegmentBarView
 
-/// Theme-adaptive multi-segment horizontal bar:
-///   • liquidGlass: smooth Capsule
-///   • minecraft:   chunky 18-cell recessed dark pixel XP/Boss bar
-///   • terraria:    gilded golden frame + ruby filigree top/bottom centerpiece crest!
-///   • metro:       razor-sharp 0pt flat Modern UI bar
 public struct PeakmonMultiSegmentBarView: View {
     @Environment(\.peakmonTheme) private var theme
+    @Environment(\.peakmonCardRole) private var cardRole
     @Environment(\.colorScheme) private var colorScheme
 
     public struct Segment: Sendable {
@@ -218,7 +222,7 @@ public struct PeakmonMultiSegmentBarView: View {
         switch theme {
         case .liquidGlass: height
         case .minecraft: max(height + 3, 9)
-        case .terraria: max(height + 4, 10)
+        case .terraria, .isaac: max(height + 4, 10)
         case .metro: max(height, 6)
         }
     }
@@ -246,7 +250,6 @@ public struct PeakmonMultiSegmentBarView: View {
                 }
 
             case .minecraft:
-                // Authentic chunky 18-slot Minecraft XP / Boss Bar
                 let outer = Color(red: 0.04, green: 0.04, blue: 0.05)
                 let trough = Color(red: 0.11, green: 0.12, blue: 0.14)
                 context.fill(Path(rect), with: .color(outer))
@@ -287,7 +290,6 @@ public struct PeakmonMultiSegmentBarView: View {
                 }
 
             case .terraria:
-                // Ornate golden-rimmed Terraria Boss / Mana Bar
                 let ink = Color(red: 0.05, green: 0.04, blue: 0.13)
                 let gold = Color(red: 0.94, green: 0.75, blue: 0.30)
                 let trough = Color(red: 0.07, green: 0.10, blue: 0.22)
@@ -314,6 +316,46 @@ public struct PeakmonMultiSegmentBarView: View {
                     }
                 }
 
+            case .isaac:
+                // Authentic thick black-inked Isaac Boss Health / Active Charge Bar!
+                let ink = Color(red: 0.06, green: 0.04, blue: 0.04)
+                let trough = Color(red: 0.14, green: 0.11, blue: 0.10)
+                let barShape = RoundedRectangle(cornerRadius: 3, style: .continuous)
+                context.fill(barShape.path(in: rect), with: .color(ink))
+                let inner = rect.insetBy(dx: 2.0, dy: 2.0)
+                guard inner.width > 2, inner.height > 1 else { return }
+                context.fill(Path(inner), with: .color(trough))
+
+                var cursorX = inner.minX
+                for seg in segments {
+                    let w = max(0, min(inner.maxX - cursorX, inner.width * CGFloat(max(0, seg.fraction))))
+                    if w > 0.5 {
+                        let r = CGRect(x: cursorX, y: inner.minY, width: w, height: inner.height)
+                        context.fill(Path(r), with: .color(seg.color))
+                        // Visceral glossy top highlight on blood/charge liquid
+                        context.fill(
+                            Path(CGRect(x: r.minX, y: r.minY, width: r.width, height: min(1.8, r.height * 0.36))),
+                            with: .color(Color.white.opacity(0.42)),
+                        )
+                        context.fill(
+                            Path(CGRect(x: r.minX, y: r.maxY - 1, width: r.width, height: 1)),
+                            with: .color(Color.black.opacity(0.36)),
+                        )
+                        cursorX += w
+                    }
+                }
+
+                // Segmented Isaac Battery Charge pips on hero bars!
+                let cellCount = max(6, min(14, Int(inner.width / 22)))
+                let cellStep = inner.width / CGFloat(cellCount)
+                for idx in 1..<cellCount {
+                    let x = inner.minX + CGFloat(idx) * cellStep
+                    context.fill(
+                        Path(CGRect(x: x, y: inner.minY, width: 2.0, height: inner.height)),
+                        with: .color(ink.opacity(0.82)),
+                    )
+                }
+
             case .metro:
                 let track = isDark ? Color.white.opacity(0.12) : Color.black.opacity(0.10)
                 context.fill(Path(rect), with: .color(track))
@@ -329,7 +371,7 @@ public struct PeakmonMultiSegmentBarView: View {
         }
         .frame(height: effectiveHeight)
         .overlay {
-            if activeCrest {
+            if theme == .terraria, showsOrnateCrest, height >= 5.5 {
                 ZStack {
                     PeakmonPixelSprite("tr_bar_crest", width: 20, height: 7)
                         .offset(y: -(effectiveHeight * 0.5 + 2.5))
@@ -337,12 +379,16 @@ public struct PeakmonMultiSegmentBarView: View {
                         .offset(y: effectiveHeight * 0.5 + 2.5)
                 }
                 .allowsHitTesting(false)
+            } else if theme == .isaac, showsOrnateCrest, height >= 5.5, cardRole == .gpu {
+                // Iconic Pixel Boss Skull riding dynamically at the live fill head of the GPU Brimstone Blood Bar!
+                GeometryReader { proxy in
+                    let totalFrac = min(max(segments.reduce(0) { $0 + max(0, $1.fraction) }, 0.06), 0.94)
+                    PeakmonPixelSprite("isaac_skull", size: 17)
+                        .position(x: proxy.size.width * CGFloat(totalFrac), y: proxy.size.height * 0.5)
+                }
+                .allowsHitTesting(false)
             }
         }
-    }
-
-    private var activeCrest: Bool {
-        theme == .terraria && showsOrnateCrest && height >= 5.5
     }
 }
 

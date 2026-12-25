@@ -248,7 +248,6 @@ public struct MetricSparklineView: View {
             areaPath.addLine(to: CGPoint(x: stepPoints.last!.x, y: plotRect.maxY))
             areaPath.closeSubpath()
 
-            // 16-bit 2-band stepped arcane fill (no modern smooth airbrush)
             var bandCtx = context
             bandCtx.clip(to: areaPath)
             let midY = plotRect.minY + plotRect.height * 0.55
@@ -264,6 +263,33 @@ public struct MetricSparklineView: View {
             var linePath = Path()
             linePath.move(to: stepPoints[0])
             for p in stepPoints.dropFirst() { linePath.addLine(to: p) }
+            context.stroke(
+                linePath,
+                with: .color(line.color),
+                style: StrokeStyle(lineWidth: 2.0, lineCap: .square, lineJoin: .miter),
+            )
+
+        case .isaac:
+            // Hand-inked jagged Isaac tear/ichor trace with thick dark ink contour & peak droplets!
+            let stepPoints = pixelStaircasePoints(from: rawPoints, pixelGrid: 2.0, maxColumns: 30, plotRect: plotRect)
+            guard stepPoints.count >= 2 else { return }
+
+            var areaPath = Path()
+            areaPath.move(to: CGPoint(x: stepPoints[0].x, y: plotRect.maxY))
+            for p in stepPoints { areaPath.addLine(to: p) }
+            areaPath.addLine(to: CGPoint(x: stepPoints.last!.x, y: plotRect.maxY))
+            areaPath.closeSubpath()
+
+            context.fill(areaPath, with: .color(line.color.opacity(min(0.24, line.fillOpacity * 1.4))))
+
+            var linePath = Path()
+            linePath.move(to: stepPoints[0])
+            for p in stepPoints.dropFirst() { linePath.addLine(to: p) }
+            context.stroke(
+                linePath,
+                with: .color(Color(red: 0.06, green: 0.04, blue: 0.04).opacity(0.85)),
+                style: StrokeStyle(lineWidth: 3.6, lineCap: .square, lineJoin: .miter),
+            )
             context.stroke(
                 linePath,
                 with: .color(line.color),

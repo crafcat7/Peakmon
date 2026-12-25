@@ -73,6 +73,16 @@ private struct PeakmonGlassSurfaceModifier: ViewModifier {
                     .allowsHitTesting(false)
                 }
 
+        case .isaac:
+            content
+                .background {
+                    IsaacPanelChrome(
+                        role: resolvedRole,
+                        showsHeaderStrip: showsMaterialHeader,
+                    )
+                    .allowsHitTesting(false)
+                }
+
         case .metro:
             content
                 .background {

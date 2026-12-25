@@ -135,6 +135,14 @@ extension MetricCardView {
                 accessory
             }
 
+        case .isaac:
+            HStack(spacing: 7) {
+                IsaacParchmentTag(title: title, systemImage: systemImage, tint: tint)
+                PeakmonIconBadge(systemImage: systemImage, tint: tint, boxSize: 16, glyphSize: 10, role: role)
+                Spacer(minLength: 4)
+                accessory
+            }
+
         case .metro:
             HStack(spacing: 8) {
                 PeakmonIconBadge(systemImage: systemImage, tint: tint, boxSize: 18, glyphSize: 10, role: role)
@@ -190,7 +198,7 @@ public struct MetricStatLabel: View {
         switch theme {
         case .liquidGlass:
             .callout.monospacedDigit().weight(.medium)
-        case .minecraft, .terraria:
+        case .minecraft, .terraria, .isaac:
             .peakmonPixel(size: 11.5)
         case .metro:
             .system(size: 13.5, weight: .regular, design: .default).monospacedDigit()

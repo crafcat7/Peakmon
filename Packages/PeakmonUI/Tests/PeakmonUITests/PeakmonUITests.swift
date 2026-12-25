@@ -66,10 +66,11 @@ struct PeakmonUITests {
         #expect(PeakmonTheme.liquidGlass.resolvedCornerRadius(14) == 14)
         #expect(PeakmonTheme.minecraft.isPixelArt == true)
         #expect(PeakmonTheme.terraria.isPixelArt == true)
+        #expect(PeakmonTheme.isaac.isPixelArt == true)
         #expect(PeakmonTheme.metro.isPixelArt == false)
         #expect(PeakmonTheme.metro.usesSharpGeometry == true)
 
-        for stylized in [PeakmonTheme.minecraft, .terraria, .metro] {
+        for stylized in [PeakmonTheme.minecraft, .terraria, .isaac, .metro] {
             #expect(stylized.resolvedCornerRadius(14) == 0)
             for slot in slots {
                 let darkHex = stylized.slotHex(for: slot, colorScheme: .dark)
@@ -85,7 +86,10 @@ struct PeakmonUITests {
             }
         }
         #expect(PeakmonTheme.minecraft.slotHex(for: "cpu") != PeakmonTheme.terraria.slotHex(for: "cpu"))
-        #expect(PeakmonTheme.terraria.slotHex(for: "cpu") != PeakmonTheme.metro.slotHex(for: "cpu"))
+        #expect(PeakmonTheme.terraria.slotHex(for: "cpu") != PeakmonTheme.isaac.slotHex(for: "cpu"))
+        #expect(PeakmonTheme.isaac.slotHex(for: "cpu") != PeakmonTheme.metro.slotHex(for: "cpu"))
+        #expect(PeakmonCardRole.cpu.isaacPrimarySpriteName == "isaac_d6")
+        #expect(PeakmonCardRole.gpu.isaacPrimarySpriteName == "isaac_brimstone")
     }
 
     @Test func cardRoleInferenceMapsTitlesAndSymbolsDeterministically() {

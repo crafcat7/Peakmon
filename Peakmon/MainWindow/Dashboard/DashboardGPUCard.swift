@@ -3,7 +3,8 @@
 //  Peakmon
 //
 //  GPU panel for the unified dashboard — upgraded with PeakmonPixel
-//  bitmap typography and collision-free Core / CS / SRAM power rails!
+//  bitmap typography, Isaac 9-Volt Battery / Capsule badges, and
+//  collision-free Core / CS / SRAM power rails!
 //
 
 import PeakmonCore
@@ -143,11 +144,26 @@ struct DashboardGPUCard: View {
 
     private var tripletFooter: some View {
         HStack(alignment: .top, spacing: 24) {
-            FooterStatView(
-                title: !hasGPUSubRails && hasSupplyRails ? "Model power" : "Power",
-                value: gpuPower.map { String(format: "%.1f W", $0) } ?? "—",
-                color: Color(red: 1.0, green: 0.84, blue: 0.24),
-            )
+            if theme == .isaac {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Power")
+                        .font(.peakmonPixel(size: 9.5))
+                        .foregroundStyle(.secondary)
+                    HStack(spacing: 5) {
+                        PeakmonPixelSprite("isaac_battery", width: 17, height: 11)
+                        Text(gpuPower.map { String(format: "%.1f W", $0) } ?? "—")
+                            .font(.peakmonPixel(size: 12))
+                            .foregroundStyle(Color(red: 1.0, green: 0.84, blue: 0.24))
+                            .shadow(color: .black.opacity(0.9), radius: 0, x: 1.5, y: 1.5)
+                    }
+                }
+            } else {
+                FooterStatView(
+                    title: !hasGPUSubRails && hasSupplyRails ? "Model power" : "Power",
+                    value: gpuPower.map { String(format: "%.1f W", $0) } ?? "—",
+                    color: Color(red: 1.0, green: 0.84, blue: 0.24),
+                )
+            }
 
             Spacer()
 
@@ -161,6 +177,8 @@ struct DashboardGPUCard: View {
                             PeakmonPixelSprite("tr_campfire", size: 15)
                         } else if theme == .minecraft {
                             PeakmonPixelSprite("mc_icon_blaze", size: 14)
+                        } else if theme == .isaac {
+                            PeakmonPixelSprite("isaac_pill_full", width: 8, height: 14)
                         } else {
                             Image(systemName: "thermometer.medium")
                                 .font(.caption)

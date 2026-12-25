@@ -3,9 +3,10 @@
 //  Peakmon
 //
 //  Dashboard CPU panel — dominant utilisation + USI bar + chips,
-//  per-core E/P utilisation bars (3D recessed Minecraft inventory
-//  redstone slots, Terraria glowing cyan mana-cell matrix, Metro sharp
-//  flat bars), and load average + CPU temperature footer!
+//  per-core E/P utilisation bars (Minecraft 3D redstone slots,
+//  Terraria glowing cyan mana-cell matrix, Binding of Isaac crying
+//  blue tear droplet wave + 2-row red charge capsule rack, and Metro
+//  sharp flat bars), plus load average + CPU temperature footer!
 //
 
 import PeakmonCore
@@ -63,6 +64,7 @@ struct DashboardCPUCard: View {
         case .liquidGlass: .blue
         case .minecraft: Color(hex: "#3AA6FF") ?? .blue
         case .terraria: Color(hex: "#46C8FF") ?? .cyan
+        case .isaac: Color(hex: "#5CC4F8") ?? .cyan
         case .metro: tint
         }
     }
@@ -72,27 +74,57 @@ struct DashboardCPUCard: View {
         case .liquidGlass: .orange
         case .minecraft: Color(hex: "#FFBA26") ?? .yellow
         case .terraria: Color(hex: "#FFD24C") ?? .yellow
+        case .isaac: Color(hex: "#E6B83E") ?? .yellow
         case .metro: Color(hex: "#DA532C") ?? .orange
         }
     }
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: dashboardSummarySpacing) {
-            HStack(alignment: .firstTextBaseline, spacing: dashboardHeadlineUnitSpacing) {
-                Text(String(format: "%.1f", total))
-                    .peakmonHeroNumber(size: dashboardHeadlineNumberSize)
-                Text("%")
-                    .font(theme.isPixelArt
-                          ? .peakmonPixel(size: 14)
-                          : .subheadline.weight(theme == .metro ? .light : .semibold))
-                    .foregroundStyle(theme.isPixelArt ? Color.white.opacity(0.85) : .secondary)
-                    .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
+            HStack(alignment: .center, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: dashboardHeadlineUnitSpacing) {
+                    Text(String(format: "%.1f", total))
+                        .peakmonHeroNumber(size: dashboardHeadlineNumberSize)
+                    Text("%")
+                        .font(theme.isPixelArt
+                              ? .peakmonPixel(size: 14)
+                              : .subheadline.weight(theme == .metro ? .light : .semibold))
+                        .foregroundStyle(theme.isPixelArt ? Color.white.opacity(0.85) : .secondary)
+                        .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
+                }
+
+                // Binding of Isaac 2-row Red Pill / Charge Capsule Rack right next to CPU %!
+                if theme == .isaac {
+                    VStack(alignment: .leading, spacing: 2) {
+                        PeakmonPixelMeterIcons(
+                            fullSprite: "isaac_pill_full",
+                            emptySprite: "isaac_pill_empty",
+                            count: 8,
+                            fraction: min(1.0, total / 65.0),
+                            iconWidth: 8,
+                            iconHeight: 13,
+                            spacing: 1.5,
+                        )
+                        PeakmonPixelMeterIcons(
+                            fullSprite: "isaac_pill_full",
+                            emptySprite: "isaac_pill_empty",
+                            count: 6,
+                            fraction: max(0.0, (total - 20.0) / 80.0),
+                            iconWidth: 8,
+                            iconHeight: 13,
+                            spacing: 1.5,
+                        )
+                    }
+                    .padding(.leading, 4)
+                }
             }
 
             PeakmonMultiSegmentBarView(
                 segments: [
-                    .init(fraction: user / 100.0, color: userChipColor),
-                    .init(fraction: system / 100.0, color: systemChipColor),
+                    .init(fraction: theme == .isaac ? min(1.0, (user + system) / 100.0) : user / 100.0,
+                          color: theme == .isaac ? tint : userChipColor),
+                    .init(fraction: theme == .isaac ? 0 : system / 100.0,
+                          color: systemChipColor),
                 ],
                 trackColor: Color.secondary.opacity(0.25),
                 height: 6,
@@ -121,7 +153,7 @@ struct DashboardCPUCard: View {
                     tint: tint,
                     topology: perCoreReader.topology,
                 )
-                .frame(height: dashboardPerCoreChartHeight + (theme == .minecraft ? 4 : 0))
+                .frame(height: dashboardPerCoreChartHeight + (theme == .minecraft || theme == .isaac ? 4 : 0))
             }
         }
         .padding(.top, theme.isPixelArt ? 5 : dashboardDetailTopPadding)
@@ -159,6 +191,8 @@ struct DashboardCPUCard: View {
                             PeakmonPixelSprite("tr_campfire", size: 15)
                         } else if theme == .minecraft {
                             PeakmonPixelSprite("mc_icon_blaze", size: 14)
+                        } else if theme == .isaac {
+                            PeakmonPixelSprite("isaac_pill_full", width: 8, height: 14)
                         } else {
                             Image(systemName: "thermometer.medium")
                                 .font(.caption)
@@ -214,6 +248,8 @@ private struct PerCoreSamplingPlaceholder: View {
                             .frame(maxWidth: .infinity)
                     }
                 }
+            } else if theme == .isaac {
+                IsaacTearWaveCoreStrip(values: heights.map(Double.init))
             } else {
                 HStack(alignment: .bottom, spacing: 5) {
                     ForEach(Array(heights.enumerated()), id: \.offset) { _, fraction in
@@ -236,6 +272,71 @@ private struct PerCoreSamplingPlaceholder: View {
                 .foregroundStyle(.secondary)
         }
         .accessibilityLabel("Sampling per-core utilisation")
+    }
+}
+
+/// Crying Isaac Blue Tear Droplet Wave Equalizer (straight from the Isaac visual target concept!):
+/// Each core floats a glossy hand-inked blue tear droplet (`isaac_tear`) at its live utilization height
+/// above a row of small inked tear puddles & faint splash ripples!
+private struct IsaacTearWaveCoreStrip: View {
+    let values: [Double]
+
+    var body: some View {
+        GeometryReader { proxy in
+            let w = proxy.size.width
+            let h = proxy.size.height
+            let count = max(1, values.count)
+            let step = w / CGFloat(count)
+
+            ZStack(alignment: .topLeading) {
+                // Faint horizontal cellar guide lines + baseline inked tear puddles
+                Canvas { context, size in
+                    let ink = Color(red: 0.06, green: 0.04, blue: 0.04)
+                    let tearBlue = Color(red: 0.34, green: 0.70, blue: 0.96)
+                    let ripple = Color(red: 0.26, green: 0.54, blue: 0.84).opacity(0.28)
+
+                    for gy in [size.height * 0.30, size.height * 0.62] {
+                        context.fill(Path(CGRect(x: 0, y: gy, width: size.width, height: 1)), with: .color(Color.white.opacity(0.06)))
+                    }
+
+                    // Baseline small tear beads & splash rings
+                    let puddleCount = max(16, count * 2)
+                    let pStep = size.width / CGFloat(puddleCount)
+                    for i in 0..<puddleCount {
+                        let px = CGFloat(i) * pStep + pStep * 0.3
+                        let py = size.height - 6 + CGFloat((i % 2) * 1)
+                        context.fill(Path(ellipseIn: CGRect(x: px - 3, y: py, width: 7, height: 4.5)), with: .color(ink))
+                        context.fill(Path(ellipseIn: CGRect(x: px - 1.8, y: py + 1, width: 4.6, height: 2.5)), with: .color(tearBlue))
+                    }
+
+                    for (idx, val) in values.enumerated() {
+                        let cx = (CGFloat(idx) + 0.5) * step
+                        if val > 0.25 {
+                            context.stroke(
+                                Path(ellipseIn: CGRect(x: cx - 9, y: size.height - 8, width: 18, height: 5)),
+                                with: .color(ripple),
+                                lineWidth: 1,
+                            )
+                        }
+                    }
+                }
+                .allowsHitTesting(false)
+
+                // Floating Isaac Tear Droplet sprites elevated by each core's live load!
+                ForEach(Array(values.enumerated()), id: \.offset) { idx, rawVal in
+                    let val = min(max(rawVal, 0), 1)
+                    let cx = (CGFloat(idx) + 0.5) * step
+                    let minY: CGFloat = 9
+                    let maxY = max(minY, h - 14)
+                    let cy = maxY - CGFloat(val) * (maxY - minY)
+                    let scale: CGFloat = val > 0.45 ? 1.0 : 0.82
+
+                    PeakmonPixelSprite("isaac_tear", width: 13 * scale, height: 16 * scale)
+                        .position(x: cx, y: cy)
+                        .allowsHitTesting(false)
+                }
+            }
+        }
     }
 }
 
@@ -433,6 +534,12 @@ private struct PerCoreBarChart: View {
                 }
             }
             .frame(width: width, height: height)
+        } else if activeTheme == .isaac {
+            let slice = range.map { idx in
+                max(0, min(1, idx < values.count ? values[idx] : 0))
+            }
+            IsaacTearWaveCoreStrip(values: slice)
+                .frame(width: width, height: height)
         } else {
             Canvas { context, size in
                 let spacing: CGFloat = activeTheme == .metro ? 3 : 3.5
@@ -454,12 +561,10 @@ private struct PerCoreBarChart: View {
                         context.fill(Path(roundedRect: fillRect, cornerRadius: 2), with: .color(color))
 
                     case .minecraft:
-                        // Authentic 3D recessed Minecraft inventory slot + glowing Redstone/Emerald/Gold voxel blocks!
                         let slotShadow = Color(red: 0.06, green: 0.04, blue: 0.03)
                         let slotWell = Color(red: 0.16, green: 0.11, blue: 0.08)
                         let slotRim = Color.white.opacity(0.22)
                         context.fill(Path(colRect), with: .color(slotShadow))
-                        // Bottom & right bright inventory slot bevel
                         context.fill(Path(CGRect(x: colRect.minX, y: colRect.maxY - 1.5, width: colRect.width, height: 1.5)), with: .color(slotRim))
                         context.fill(Path(CGRect(x: colRect.maxX - 1.5, y: colRect.minY, width: 1.5, height: colRect.height)), with: .color(slotRim))
 
@@ -473,10 +578,10 @@ private struct PerCoreBarChart: View {
                             let baseColor = val >= 0.78
                                 ? Color(red: 1.0, green: 0.26, blue: 0.16)
                                 : (isPerformance
-                                    ? Color(red: 0.94, green: 0.24, blue: 0.18) // Redstone Torch crimson
-                                    : Color(red: 0.36, green: 0.88, blue: 0.28)) // XP Emerald green for E-cores!
+                                    ? Color(red: 0.94, green: 0.24, blue: 0.18)
+                                    : Color(red: 0.36, green: 0.88, blue: 0.28))
                             let capColor = isPerformance
-                                ? Color(red: 1.0, green: 0.78, blue: 0.30) // Glowing torch flame tip!
+                                ? Color(red: 1.0, green: 0.78, blue: 0.30)
                                 : Color(red: 0.72, green: 1.0, blue: 0.56)
 
                             for b in 0..<litBlocks {
@@ -486,7 +591,7 @@ private struct PerCoreBarChart: View {
                             }
                         }
 
-                    case .terraria:
+                    case .terraria, .isaac:
                         break
 
                     case .metro:

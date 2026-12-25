@@ -4,7 +4,7 @@
 //
 //  Memory panel for the unified dashboard — upgraded with PeakmonPixel
 //  bitmap typography, Minecraft 10-icon Iron Armor HUD meter, and
-//  unclipped Swap-aware composition layout!
+//  Binding of Isaac Red/Soul Heart bar + Key/Bomb/Chest/Penny pickups!
 //
 
 import PeakmonCore
@@ -42,7 +42,7 @@ struct DashboardMemoryCard: View {
         case 4: "Urgent"
         case 8: "Critical"
         default: "Normal"
-        }
+    }
     }
 
     var body: some View {
@@ -94,7 +94,6 @@ struct DashboardMemoryCard: View {
 
                 Spacer(minLength: 4)
 
-                // Minecraft 10-icon Iron Armor Bar reflecting live Memory occupancy!
                 if theme == .minecraft {
                     ViewThatFits(in: .horizontal) {
                         PeakmonPixelMeterIcons(
@@ -116,7 +115,26 @@ struct DashboardMemoryCard: View {
                             spacing: 1.5,
                         )
                     }
+                } else if theme == .isaac {
+                    // Iconic Isaac Red Container Hearts + Blue Soul Hearts HUD row!
+                    isaacMixedHeartRow(count: 7, fraction: usedPercent / 100.0)
                 }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func isaacMixedHeartRow(count: Int, fraction: Double) -> some View {
+        let clamped = min(max(fraction, 0), 1)
+        let lit = Int((clamped * Double(count)).rounded())
+        HStack(spacing: 2) {
+            ForEach(0..<count, id: \.self) { idx in
+                let sprite: String = if idx < lit {
+                    idx >= count - 2 ? "isaac_heart_soul" : "isaac_heart_red"
+                } else {
+                    "isaac_heart_empty"
+                }
+                PeakmonPixelSprite(sprite, width: 13, height: 12)
             }
         }
     }
@@ -130,18 +148,48 @@ struct DashboardMemoryCard: View {
             DashboardSectionLabel(title: "Composition")
 
             VStack(spacing: 5) {
-                breakdownRow(label: "Wired", value: wired, fraction: wired / denom, color: theme.isPixelArt ? Color(hex: "#4EA8FF") ?? .cyan : .indigo)
-                breakdownRow(label: "Compressed", value: compressed, fraction: compressed / denom, color: theme.isPixelArt ? Color(hex: "#E066FF") ?? .pink : .purple)
-                breakdownRow(label: "App + cache", value: other, fraction: other / denom, color: tint)
+                breakdownRow(
+                    label: "Wired",
+                    value: wired,
+                    fraction: wired / denom,
+                    color: theme.isPixelArt ? Color(hex: "#4EA8FF") ?? .cyan : .indigo,
+                    isaacSprite: "isaac_key",
+                )
+                breakdownRow(
+                    label: "Compressed",
+                    value: compressed,
+                    fraction: compressed / denom,
+                    color: theme.isPixelArt ? Color(hex: "#E066FF") ?? .pink : .purple,
+                    isaacSprite: "isaac_bomb",
+                )
+                breakdownRow(
+                    label: "App + cache",
+                    value: other,
+                    fraction: other / denom,
+                    color: tint,
+                    isaacSprite: "isaac_chest",
+                )
                 if swap > 0 {
-                    breakdownRow(label: "Swap on disk", value: swap, fraction: min(1, swap / denom), color: Color(hex: "#FF9F2E") ?? .orange)
+                    breakdownRow(
+                        label: "Swap on disk",
+                        value: swap,
+                        fraction: min(1, swap / denom),
+                        color: Color(hex: "#FF9F2E") ?? .orange,
+                        isaacSprite: "isaac_coin",
+                    )
                 }
             }
         }
         .padding(.top, theme.isPixelArt ? 5 : dashboardDetailTopPadding)
     }
 
-    private func breakdownRow(label: String, value: Double, fraction: Double, color: Color) -> some View {
+    private func breakdownRow(
+        label: String,
+        value: Double,
+        fraction: Double,
+        color: Color,
+        isaacSprite: String,
+    ) -> some View {
         HStack(spacing: 8) {
             Group {
                 switch theme {
@@ -153,6 +201,8 @@ struct DashboardMemoryCard: View {
                 case .terraria:
                     Rectangle().fill(color).frame(width: 7, height: 7)
                         .rotationEffect(.degrees(45))
+                case .isaac:
+                    PeakmonPixelSprite(isaacSprite, width: 13, height: 11)
                 case .metro:
                     Rectangle().fill(color).frame(width: 8, height: 8)
                 }

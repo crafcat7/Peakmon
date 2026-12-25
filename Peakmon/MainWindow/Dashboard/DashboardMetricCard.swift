@@ -3,12 +3,10 @@
 //  Peakmon
 //
 //  Shared 3-slot chrome for every dashboard metric card: header,
-//  headline, detail (flexes), footer.
-//
-//  In Minecraft mode, renders the raised beveled wood/stone nameplate
-//  plaque (`[Sprite] CPU`) over each card's distinct 16x16 block
-//  material header banner, with metrics cleanly seated inside the
-//  recessed dark HUD inner console well!
+//  headline, detail (flexes), footer — supporting Liquid Glass,
+//  Minecraft block plaques, Terraria ruby-filigree RPG bars,
+//  Binding of Isaac torn parchment scraps + item pedestal sprites,
+//  and Microsoft Metro Live Tiles!
 //
 
 import PeakmonUI
@@ -66,13 +64,22 @@ struct DashboardSectionLabel: View {
                   ? .peakmonPixel(size: 9.5)
                   : .system(size: 10, weight: theme == .metro ? .semibold : .bold))
             .tracking(theme == .metro ? 0.25 : 0.5)
-            .foregroundStyle(
-                theme == .terraria
-                    ? Color(red: 0.96, green: 0.80, blue: 0.42)
-                    : (theme == .minecraft ? Color(red: 0.82, green: 0.80, blue: 0.76) : Color.secondary),
-            )
+            .foregroundStyle(sectionColor)
             .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
             .textCase(theme == .metro ? .lowercase : .uppercase)
+    }
+
+    private var sectionColor: Color {
+        switch theme {
+        case .terraria:
+            Color(red: 0.96, green: 0.80, blue: 0.42)
+        case .minecraft:
+            Color(red: 0.82, green: 0.80, blue: 0.76)
+        case .isaac:
+            Color(red: 0.86, green: 0.78, blue: 0.65)
+        case .liquidGlass, .metro:
+            Color.secondary
+        }
     }
 }
 
@@ -127,7 +134,7 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
     var body: some View {
         let role = inferredRole
         return ZStack(alignment: .topLeading) {
-            VStack(alignment: .leading, spacing: theme == .minecraft ? 13 : (theme == .terraria ? 10 : 8)) {
+            VStack(alignment: .leading, spacing: headerBodySpacing) {
                 header(role: role)
 
                 headline()
@@ -136,7 +143,7 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
 
                 Spacer(minLength: 0)
             }
-            .padding(.top, theme == .minecraft ? 9 : (theme == .terraria ? 11 : contentPadding))
+            .padding(.top, effectiveTopPadding)
             .padding(.horizontal, effectiveHorizontalPadding)
             .padding(.bottom, contentBottomPadding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -159,6 +166,24 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
             lineWidth: 0.5,
         )
         .peakmonSurfaceClip(cornerRadius: 14)
+    }
+
+    private var headerBodySpacing: CGFloat {
+        switch theme {
+        case .minecraft: 13
+        case .isaac: 11
+        case .terraria: 10
+        case .liquidGlass, .metro: 8
+        }
+    }
+
+    private var effectiveTopPadding: CGFloat {
+        switch theme {
+        case .minecraft: 9
+        case .isaac: 10
+        case .terraria: 11
+        case .liquidGlass, .metro: contentPadding
+        }
     }
 
     private var hasFooter: Bool {
@@ -199,7 +224,6 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
     private func header(role: PeakmonCardRole) -> some View {
         switch theme {
         case .minecraft:
-            // Raised beveled wood/stone nameplate plaque sitting over the 36pt block material banner!
             HStack(spacing: 0) {
                 HStack(spacing: 7) {
                     PeakmonIconBadge(
@@ -298,6 +322,15 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
                 }
             }
 
+        case .isaac:
+            // Torn aged-parchment scrap + iconic Isaac Item Pedestal Sprites!
+            HStack(spacing: 10) {
+                IsaacParchmentTag(title: title, systemImage: systemImage, tint: tint)
+                isaacHeaderPedestalSprites(for: role)
+                Spacer(minLength: 4)
+            }
+            .frame(height: 29, alignment: .leading)
+
         case .liquidGlass, .metro:
             HStack(spacing: 7) {
                 PeakmonIconBadge(
@@ -317,6 +350,39 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
     }
 
     @ViewBuilder
+    private func isaacHeaderPedestalSprites(for role: PeakmonCardRole) -> some View {
+        switch role {
+        case .cpu:
+            PeakmonPixelSprite("isaac_d6", size: 25)
+        case .memory:
+            HStack(spacing: 3) {
+                PeakmonPixelSprite("isaac_heart_red", width: 18, height: 17)
+                PeakmonPixelSprite("isaac_heart_red", width: 18, height: 17)
+                PeakmonPixelSprite("isaac_heart_soul", width: 18, height: 17)
+            }
+        case .gpu:
+            PeakmonPixelSprite("isaac_brimstone", width: 23, height: 25)
+        case .power, .battery:
+            HStack(spacing: 6) {
+                PeakmonPixelSprite("isaac_coin", width: 19, height: 17)
+                PeakmonPixelSprite("isaac_battery", width: 27, height: 17)
+            }
+        case .network:
+            HStack(spacing: 6) {
+                PeakmonPixelSprite("isaac_tear", width: 18, height: 21)
+                PeakmonPixelSprite("isaac_spider", width: 23, height: 18)
+            }
+        case .disk:
+            HStack(spacing: 6) {
+                PeakmonPixelSprite("isaac_chest", width: 23, height: 20)
+                PeakmonPixelSprite("isaac_key", width: 23, height: 14)
+            }
+        case .processes, .banner, .generic:
+            PeakmonPixelSprite("isaac_coin", width: 19, height: 17)
+        }
+    }
+
+    @ViewBuilder
     private var footerBlock: some View {
         if hasFooter {
             VStack(alignment: .leading, spacing: dashboardCardFooterSpacing) {
@@ -325,6 +391,10 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
                         Rectangle()
                             .fill(Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.32))
                             .frame(height: 1)
+                    } else if theme == .isaac {
+                        Rectangle()
+                            .fill(Color.black.opacity(0.55))
+                            .frame(height: 1.5)
                     } else if theme == .minecraft {
                         Rectangle()
                             .fill(Color.white.opacity(0.12))
@@ -378,9 +448,11 @@ private struct DashboardRateBalanceBlock: View {
 
     var body: some View {
         let clamped = min(max(balance.fraction, 0), 1)
-        let primaryFill: Color = theme == .minecraft
-            ? (Color(hex: "#58E84C") ?? .green)
-            : balance.primaryColor
+        let primaryFill: Color = switch theme {
+        case .minecraft: Color(hex: "#58E84C") ?? .green
+        case .isaac: Color(hex: "#58A6EC") ?? .blue
+        case .liquidGlass, .terraria, .metro: balance.primaryColor
+        }
 
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
@@ -414,12 +486,12 @@ private struct DashboardRateBalanceBlock: View {
                 MetricChipView(
                     label: balance.primaryLabel,
                     value: balance.primaryValue,
-                    color: primaryFill,
+                    color: theme == .isaac ? (Color(hex: "#D83036") ?? .red) : primaryFill,
                 )
                 MetricChipView(
                     label: balance.secondaryLabel,
                     value: balance.secondaryValue,
-                    color: balance.secondaryColor,
+                    color: theme == .isaac ? (Color(hex: "#58A6EC") ?? .blue) : balance.secondaryColor,
                 )
                 Spacer(minLength: 0)
             }

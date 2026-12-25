@@ -222,6 +222,14 @@ struct DashboardSystemBanner: View {
                     .strokeBorder(Color(red: 0.94, green: 0.75, blue: 0.30), lineWidth: 1.5)
                 PeakmonPixelSprite("tr_crystal", width: 18, height: 24)
             }
+        } else if theme == .isaac {
+            ZStack {
+                Rectangle()
+                    .fill(Color(red: 0.20, green: 0.16, blue: 0.15))
+                Rectangle()
+                    .strokeBorder(Color(red: 0.06, green: 0.04, blue: 0.04), lineWidth: 2)
+                PeakmonPixelSprite("isaac_d6", size: 24)
+            }
         } else if let icon = deviceIcon {
             Image(nsImage: icon)
                 .resizable()
@@ -278,31 +286,51 @@ struct DashboardSystemBanner: View {
                     }
                 }
 
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(.tertiary)
+                if theme == .isaac {
+                    PeakmonPixelSprite("isaac_skull_red", size: 16)
+                        .allowsHitTesting(false)
+                } else {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.tertiary)
+                }
             }
             .padding(.horizontal, 11)
             .padding(.vertical, 7)
             .background(
-                theme == .minecraft
-                    ? Color(red: 0.58, green: 0.38, blue: 0.14)
-                    : (theme == .terraria ? Color(red: 0.11, green: 0.15, blue: 0.34) : healthTint.opacity(0.09)),
+                bannerHealthBackground,
                 in: .rect(cornerRadius: theme.resolvedCornerRadius(9)),
             )
             .overlay {
                 RoundedRectangle(cornerRadius: theme.resolvedCornerRadius(9))
                     .stroke(
-                        theme == .minecraft
-                            ? Color(red: 0.96, green: 0.76, blue: 0.26)
-                            : (theme == .terraria ? Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.75) : healthTint.opacity(0.18)),
-                        lineWidth: theme.isPixelArt ? 1.5 : 0.5,
+                        bannerHealthStroke,
+                        lineWidth: theme.isPixelArt ? 2.0 : 0.5,
                     )
+                    .allowsHitTesting(false)
             }
             .contentShape(.rect(cornerRadius: theme.resolvedCornerRadius(9)))
         }
         .buttonStyle(.plain)
         .help("View health history")
+    }
+
+    private var bannerHealthBackground: Color {
+        switch theme {
+        case .minecraft: Color(red: 0.58, green: 0.38, blue: 0.14)
+        case .terraria: Color(red: 0.11, green: 0.15, blue: 0.34)
+        case .isaac: Color(red: 0.38, green: 0.22, blue: 0.16)
+        case .liquidGlass, .metro: healthTint.opacity(0.09)
+        }
+    }
+
+    private var bannerHealthStroke: Color {
+        switch theme {
+        case .minecraft: Color(red: 0.96, green: 0.76, blue: 0.26)
+        case .terraria: Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.75)
+        case .isaac: Color(red: 0.06, green: 0.04, blue: 0.04)
+        case .liquidGlass, .metro: healthTint.opacity(0.18)
+        }
     }
 
     /// SN shown full or masked to the last four characters — enough

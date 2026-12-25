@@ -4,11 +4,10 @@
 //
 //  Top navigation control of the unified main window:
 //    • liquidGlass: Floating continuous Capsule pill
-//    • minecraft:   Unified chunky 3D Stone Hotbar Tray with recessed dark inventory slots,
-//                   active slot rimmed in Grass-Green & Gold with pixel item sprites,
-//                   flanked by glowing pixel Wall Torches on stone brackets
-//    • terraria:    Flanked by Golden Valkyrie Pixel Wings, gilded royal-sapphire tabs,
-//                   active tab glowing bright azure & crowned top/bottom with Ruby Filigree Crests
+//    • minecraft:   Unified chunky 3D Stone Hotbar Tray flanked by pixel Wall Torches
+//    • terraria:    Flanked by Golden Valkyrie Pixel Wings, gilded royal-sapphire tabs
+//    • isaac:       Hand-inked Basement Boss-Door slate plaque flanked by Blue Soul Fires,
+//                   Soul Heart / Treasure Chest / Brimstone / D6 sprites & parchment active rim
 //    • metro:       Flat Modern UI Pivot header + 3pt solid Cobalt underline
 //
 
@@ -31,6 +30,8 @@ struct MainWindowTopBar: View {
             minecraftHotbar
         case .terraria:
             terrariaWingedBannerBar
+        case .isaac:
+            isaacBasementDoorBar
         case .metro:
             metroPivotBar
         }
@@ -118,7 +119,6 @@ struct MainWindowTopBar: View {
             PeakmonPixelSprite("mc_torch", size: 26)
                 .allowsHitTesting(false)
 
-            // Unified 3D Stone Hotbar Tray (all decorative bevels strictly in .background / allowsHitTesting(false)!)
             HStack(spacing: 4) {
                 ForEach(MainWindowTab.allCases) { tab in
                     let isSelected = selection == tab
@@ -292,7 +292,93 @@ struct MainWindowTopBar: View {
         .accessibilityLabel("Main navigation")
     }
 
-    // MARK: - 4. Microsoft Metro Pivot Bar
+    // MARK: - 4. Binding of Isaac Basement Boss-Door Slate Plaque
+
+    private func isaacTabSprite(for tab: MainWindowTab) -> String {
+        switch tab {
+        case .dashboard: "isaac_heart_soul"
+        case .history: "isaac_chest"
+        case .frameRate: "isaac_brimstone"
+        case .settings: "isaac_d6"
+        }
+    }
+
+    private var isaacBasementDoorBar: some View {
+        let ink = Color(red: 0.06, green: 0.04, blue: 0.04)
+        let traySlate = Color(red: 0.28, green: 0.24, blue: 0.22)
+        let activeFill = Color(red: 0.19, green: 0.15, blue: 0.14)
+        let parchmentRim = Color(red: 0.85, green: 0.76, blue: 0.62)
+
+        return HStack(spacing: 10) {
+            PeakmonPixelSprite("isaac_blue_fire", width: 22, height: 26)
+                .allowsHitTesting(false)
+
+            HStack(spacing: 4) {
+                ForEach(MainWindowTab.allCases) { tab in
+                    let isSelected = selection == tab
+                    Button {
+                        selection = tab
+                    } label: {
+                        HStack(spacing: 6) {
+                            PeakmonPixelSprite(isaacTabSprite(for: tab), size: 15)
+                            Text(LocalizedStringKey(tab.title))
+                                .font(.peakmonPixel(size: 11))
+                                .foregroundStyle(isSelected ? Color.white : Color(red: 0.82, green: 0.78, blue: 0.72))
+                                .shadow(color: .black.opacity(0.95), radius: 0, x: 1.5, y: 1.5)
+                            updateDot(for: tab, isSelected: isSelected)
+                        }
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 6)
+                        .background {
+                            if isSelected {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .fill(activeFill)
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .strokeBorder(ink, lineWidth: 2)
+                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                        .inset(by: 2)
+                                        .strokeBorder(parchmentRim.opacity(0.65), lineWidth: 1)
+                                }
+                                .allowsHitTesting(false)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Rectangle()
+                    .fill(ink.opacity(0.65))
+                    .frame(width: 2, height: 18)
+                    .padding(.horizontal, 2)
+
+                quickThemeMenu
+                    .padding(.trailing, 4)
+            }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(traySlate)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(ink, lineWidth: 2.5)
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .inset(by: 2.5)
+                        .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+                }
+                .allowsHitTesting(false)
+            }
+
+            PeakmonPixelSprite("isaac_blue_fire", width: 22, height: 26, flipX: true)
+                .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Main navigation")
+    }
+
+    // MARK: - 5. Microsoft Metro Pivot Bar
 
     private var metroPivotBar: some View {
         let isDark = colorScheme == .dark
@@ -412,7 +498,7 @@ struct MainWindowTopBar: View {
                 }
             }
             .padding(8)
-            .frame(width: 190)
+            .frame(width: 205)
         }
         .help("Switch visual theme")
         .accessibilityLabel("Switch visual theme")

@@ -24,12 +24,42 @@
         }
       }
     },
+    "BASEMENT PIXEL" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地牢手绘像素"
+          }
+        }
+      }
+    },
+    "Binding of Isaac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以撒的结合"
+          }
+        }
+      }
+    },
     "FANTASY PIXEL" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "奇幻像素"
+          }
+        }
+      }
+    },
+    "Hand-inked cellar slates, torn parchment tags, and D6 or Brimstone HUD." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手绘黑边地窖石板、撕边羊皮纸标签与 D6 骰子 / 硫磺火道具界面。"
           }
         }
       }

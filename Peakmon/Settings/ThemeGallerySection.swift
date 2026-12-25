@@ -137,6 +137,9 @@ private struct ThemeSpecimenCard: View {
                                 case .terraria:
                                     Rectangle().fill(swatch).frame(width: 6, height: 6)
                                         .rotationEffect(.degrees(45))
+                                case .isaac:
+                                    Circle().fill(swatch).frame(width: 7, height: 7)
+                                        .overlay { Circle().stroke(Color.black.opacity(0.85), lineWidth: 1.2) }
                                 case .metro:
                                     Rectangle().fill(swatch).frame(width: 7, height: 7)
                                 }
@@ -163,6 +166,7 @@ private struct ThemeSpecimenCard: View {
             )
             .overlay {
                 selectionBorder
+                    .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
         }

@@ -202,6 +202,8 @@ struct DashboardPowerCard: View {
                     PeakmonPixelSprite("tr_campfire", size: 14)
                 } else if theme == .minecraft, batteryTemperature != nil {
                     PeakmonPixelSprite("mc_icon_blaze", size: 13)
+                } else if theme == .isaac, batteryTemperature != nil {
+                    PeakmonPixelSprite("isaac_pill_full", width: 8, height: 13)
                 } else {
                     Image(systemName: "thermometer.medium")
                         .font(.caption)

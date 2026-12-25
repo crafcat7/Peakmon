@@ -265,10 +265,8 @@ private struct HistoryMetricPicker: View {
         }
         .padding(16)
         .peakmonGlassSurface()
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
-        }
+        .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 14, lineWidth: 0.5)
+        .peakmonSurfaceClip(cornerRadius: 14)
     }
 
     private func metricRow(_ definitions: [HistoryMetricDefinition]) -> some View {
@@ -426,10 +424,8 @@ private struct HistoryMetricDetailPanel: View {
             tint: definition.tint.color,
             tintOpacity: 0.08,
         )
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
-        }
+        .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 14, lineWidth: 0.5)
+        .peakmonSurfaceClip(cornerRadius: 14)
     }
 }
 

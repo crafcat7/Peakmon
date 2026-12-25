@@ -54,10 +54,8 @@ struct HistoryEventPanel: View {
         .padding(.vertical, 13)
         .frame(maxWidth: .infinity, alignment: .leading)
         .peakmonGlassSurface()
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
-        }
+        .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 14, lineWidth: 0.5)
+        .peakmonSurfaceClip(cornerRadius: 14)
     }
 
     private var expandedPanel: some View {
@@ -85,10 +83,8 @@ struct HistoryEventPanel: View {
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .peakmonGlassSurface()
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
-        }
+        .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 14, lineWidth: 0.5)
+        .peakmonSurfaceClip(cornerRadius: 14)
     }
 
     private var countBadge: some View {

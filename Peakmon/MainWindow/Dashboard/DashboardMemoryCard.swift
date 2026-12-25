@@ -2,17 +2,9 @@
 //  DashboardMemoryCard.swift
 //  Peakmon
 //
-//  Memory panel for the unified dashboard, mirroring
-//  `DashboardCPUCard`:
-//
-//    Headline — used bytes and used percentage, followed by the
-//               discrete kernel pressure state.
-//    Detail   — physical-memory composition that sums to `used`,
-//               with disk-backed swap shown separately.
-//
-//  Used percentage and kernel pressure are different signals. The
-//  percentage describes occupancy; the pressure state tells the user
-//  whether the kernel is struggling to satisfy memory demand.
+//  Memory panel for the unified dashboard — upgraded with PeakmonPixel
+//  bitmap typography, Minecraft 10-icon Iron Armor HUD meter, and
+//  unclipped Swap-aware composition layout!
 //
 
 import PeakmonCore
@@ -22,6 +14,7 @@ import SwiftUI
 struct DashboardMemoryCard: View {
     @Environment(MetricsStore.self) private var store
     @Environment(\.cardSettings) private var cardSettings
+    @Environment(\.peakmonTheme) private var theme
 
     private var tint: Color { cardSettings.tint(.memory) }
 
@@ -31,8 +24,6 @@ struct DashboardMemoryCard: View {
     private var compressed: Double { store.value(for: .memoryCompressed) }
     private var swap: Double { store.value(for: .memorySwapUsed) }
 
-    /// Discrete kernel VM pressure band (1 normal / 2 warning /
-    /// 4 urgent / 8 critical). `nil` until the first sample.
     private var pressureLevel: Int? {
         return store.latest(for: .memoryPressureLevel).map { Int($0.value) }
     }
@@ -41,7 +32,7 @@ struct DashboardMemoryCard: View {
         switch pressureLevel {
         case 2: .yellow
         case 4, 8: .red
-        default: .primary
+        default: theme.isPixelArt ? Color(red: 0.42, green: 0.94, blue: 0.48) : .primary
         }
     }
 
@@ -60,75 +51,137 @@ struct DashboardMemoryCard: View {
             systemImage: "memorychip",
             tint: tint,
             isEmphasized: true,
+            hudMeterFraction: usedPercent / 100.0,
             headline: { summary },
             detail: { byteBreakdown },
         )
     }
 
-    // MARK: - Collapsed
+    // MARK: - Summary
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: dashboardSummarySpacing) {
             HStack(alignment: .firstTextBaseline, spacing: dashboardHeadlineUnitSpacing) {
                 Text(DashboardFormatting.bytesHeadline(used))
-                    .font(.system(size: dashboardHeadlineNumberSize, weight: .bold, design: .rounded).monospacedDigit())
+                    .peakmonHeroNumber(size: dashboardHeadlineNumberSize)
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
                 Text("Used")
-                    .font(.subheadline.weight(.semibold))
+                    .font(theme.isPixelArt
+                          ? .peakmonPixel(size: 12)
+                          : .subheadline.weight(theme == .metro ? .light : .semibold))
                     .foregroundStyle(.secondary)
+                    .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
             }
             .lineLimit(1)
 
-            HStack(spacing: 3) {
+            HStack(spacing: 5) {
                 Text(String(format: "%.0f%%", usedPercent))
-                    .font(.caption.monospacedDigit().weight(.semibold))
+                    .font(theme.isPixelArt
+                          ? .peakmonPixel(size: 10.5)
+                          : .caption.monospacedDigit().weight(.semibold))
                     .foregroundStyle(pressureTint)
+                    .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                 Text("Used")
-                    .font(.caption)
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .caption)
                     .foregroundStyle(.secondary)
                 Text("·")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Text(LocalizedStringKey(pressureLabel))
-                    .font(.caption)
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .caption)
                     .foregroundStyle(.secondary)
+
+                Spacer(minLength: 4)
+
+                // Minecraft 10-icon Iron Armor Bar reflecting live Memory occupancy!
+                if theme == .minecraft {
+                    ViewThatFits(in: .horizontal) {
+                        PeakmonPixelMeterIcons(
+                            fullSprite: "mc_armor_full",
+                            emptySprite: "mc_armor_empty",
+                            count: 10,
+                            fraction: usedPercent / 100.0,
+                            iconWidth: 11,
+                            iconHeight: 11,
+                            spacing: 1.5,
+                        )
+                        PeakmonPixelMeterIcons(
+                            fullSprite: "mc_armor_full",
+                            emptySprite: "mc_armor_empty",
+                            count: 6,
+                            fraction: usedPercent / 100.0,
+                            iconWidth: 11,
+                            iconHeight: 11,
+                            spacing: 1.5,
+                        )
+                    }
+                }
             }
         }
     }
 
     // MARK: - Detail
 
-    /// Physical-memory composition. Swap is disk-backed and therefore
-    /// stays outside the values that sum to the `used` headline.
     private var byteBreakdown: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let denom = max(used, 1)
+        let other = max(0, used - wired - compressed)
+        return VStack(alignment: .leading, spacing: 5) {
             DashboardSectionLabel(title: "Composition")
 
             VStack(spacing: 5) {
-                breakdownRow(label: "Wired", value: wired, color: .indigo)
-                breakdownRow(label: "Compressed", value: compressed, color: .purple)
-                let other = max(0, used - wired - compressed)
-                breakdownRow(label: "App + cache", value: other, color: tint)
-            }
-            if swap > 0 {
-                breakdownRow(label: "Swap on disk", value: swap, color: .orange)
-                    .padding(.top, 3)
+                breakdownRow(label: "Wired", value: wired, fraction: wired / denom, color: theme.isPixelArt ? Color(hex: "#4EA8FF") ?? .cyan : .indigo)
+                breakdownRow(label: "Compressed", value: compressed, fraction: compressed / denom, color: theme.isPixelArt ? Color(hex: "#E066FF") ?? .pink : .purple)
+                breakdownRow(label: "App + cache", value: other, fraction: other / denom, color: tint)
+                if swap > 0 {
+                    breakdownRow(label: "Swap on disk", value: swap, fraction: min(1, swap / denom), color: Color(hex: "#FF9F2E") ?? .orange)
+                }
             }
         }
-        .padding(.top, dashboardDetailTopPadding)
+        .padding(.top, theme.isPixelArt ? 5 : dashboardDetailTopPadding)
     }
 
-    private func breakdownRow(label: String, value: Double, color: Color) -> some View {
-        HStack(spacing: 10) {
-            Circle().fill(color).frame(width: 8, height: 8)
+    private func breakdownRow(label: String, value: Double, fraction: Double, color: Color) -> some View {
+        HStack(spacing: 8) {
+            Group {
+                switch theme {
+                case .liquidGlass:
+                    Circle().fill(color).frame(width: 8, height: 8)
+                case .minecraft:
+                    Rectangle().fill(color).frame(width: 8, height: 8)
+                        .overlay { Rectangle().stroke(Color.black.opacity(0.85), lineWidth: 1) }
+                case .terraria:
+                    Rectangle().fill(color).frame(width: 7, height: 7)
+                        .rotationEffect(.degrees(45))
+                case .metro:
+                    Rectangle().fill(color).frame(width: 8, height: 8)
+                }
+            }
             Text(LocalizedStringKey(label))
-                .font(.caption.weight(.medium))
+                .font(theme.isPixelArt
+                      ? .peakmonPixel(size: 10)
+                      : .caption.weight(.medium))
+                .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                 .frame(width: 92, alignment: .leading)
+                .lineLimit(1)
+
+            if theme.isPixelArt {
+                ProportionalBarView(
+                    fraction: fraction,
+                    color: color,
+                    height: 5,
+                    showsOrnateCrest: false,
+                )
+            }
+
             Text(DashboardFormatting.bytesShort(value))
-                .font(.caption.monospacedDigit())
-                .frame(maxWidth: .infinity, alignment: .trailing)
+                .font(theme.isPixelArt
+                      ? .peakmonPixel(size: 10)
+                      : .caption.monospacedDigit())
+                .foregroundStyle(theme.isPixelArt ? Color.white : Color.primary)
+                .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
+                .frame(minWidth: 52, maxWidth: theme.isPixelArt ? 64 : .infinity, alignment: .trailing)
+                .lineLimit(1)
         }
     }
-
 }

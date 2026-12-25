@@ -2,17 +2,10 @@
 //  DashboardCPUCard.swift
 //  Peakmon
 //
-//  Dashboard CPU panel — default-full information, no second-level
-//  disclosure. Layout:
-//
-//    Top      — dominant utilisation + USI bar + chips.
-//    Per-core — low-cadence E/P core utilisation bars.
-//    Footer   — load average (1/5/15 min) + CPU temperature.
-//
-//  Top processes live in a dedicated full-width panel
-//  (`DashboardProcessesPanel`), not here: an embedded table would
-//  force the CPU card much taller than the Memory card beside it
-//  and re-introduce the ragged-grid problem.
+//  Dashboard CPU panel — dominant utilisation + USI bar + chips,
+//  per-core E/P utilisation bars (3D recessed Minecraft inventory
+//  redstone slots, Terraria glowing cyan mana-cell matrix, Metro sharp
+//  flat bars), and load average + CPU temperature footer!
 //
 
 import PeakmonCore
@@ -22,6 +15,7 @@ import SwiftUI
 struct DashboardCPUCard: View {
     @Environment(MetricsStore.self) private var store
     @Environment(\.cardSettings) private var cardSettings
+    @Environment(\.peakmonTheme) private var theme
 
     @State private var perCoreReader = PerCoreCPUReader()
     @State private var perCoreUsage: [Double] = []
@@ -43,6 +37,7 @@ struct DashboardCPUCard: View {
             systemImage: "cpu",
             tint: tint,
             isEmphasized: true,
+            hudMeterFraction: max(0.2, total / 100.0),
             headline: { summary },
             detail: { perCoreSection },
             footer: { bottomRow },
@@ -63,40 +58,52 @@ struct DashboardCPUCard: View {
 
     // MARK: - Summary
 
+    private var userChipColor: Color {
+        switch theme {
+        case .liquidGlass: .blue
+        case .minecraft: Color(hex: "#3AA6FF") ?? .blue
+        case .terraria: Color(hex: "#46C8FF") ?? .cyan
+        case .metro: tint
+        }
+    }
+
+    private var systemChipColor: Color {
+        switch theme {
+        case .liquidGlass: .orange
+        case .minecraft: Color(hex: "#FFBA26") ?? .yellow
+        case .terraria: Color(hex: "#FFD24C") ?? .yellow
+        case .metro: Color(hex: "#DA532C") ?? .orange
+        }
+    }
+
     private var summary: some View {
         VStack(alignment: .leading, spacing: dashboardSummarySpacing) {
             HStack(alignment: .firstTextBaseline, spacing: dashboardHeadlineUnitSpacing) {
                 Text(String(format: "%.1f", total))
-                    .font(.system(size: dashboardHeadlineNumberSize, weight: .bold, design: .rounded).monospacedDigit())
+                    .peakmonHeroNumber(size: dashboardHeadlineNumberSize)
                 Text("%")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .font(theme.isPixelArt
+                          ? .peakmonPixel(size: 14)
+                          : .subheadline.weight(theme == .metro ? .light : .semibold))
+                    .foregroundStyle(theme.isPixelArt ? Color.white.opacity(0.85) : .secondary)
+                    .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
             }
 
-            usiBar
-                .frame(height: 6)
-                .padding(.top, dashboardMetricBarTopPadding)
+            PeakmonMultiSegmentBarView(
+                segments: [
+                    .init(fraction: user / 100.0, color: userChipColor),
+                    .init(fraction: system / 100.0, color: systemChipColor),
+                ],
+                trackColor: Color.secondary.opacity(0.25),
+                height: 6,
+                showsOrnateCrest: true,
+            )
+            .padding(.top, dashboardMetricBarTopPadding)
 
             HStack(spacing: 12) {
-                MetricChipView(label: "user", value: String(format: "%.0f%%", user), color: .blue)
-                MetricChipView(label: "system", value: String(format: "%.0f%%", system), color: .orange)
+                MetricChipView(label: "user", value: String(format: "%.0f%%", user), color: userChipColor)
+                MetricChipView(label: "system", value: String(format: "%.0f%%", system), color: systemChipColor)
             }
-        }
-    }
-
-    private var usiBar: some View {
-        GeometryReader { proxy in
-            let width = proxy.size.width
-            let userW = width * (user / 100)
-            let systemW = width * (system / 100)
-            let idleW = max(0, width - userW - systemW)
-
-            HStack(spacing: 0) {
-                Rectangle().fill(Color.blue).frame(width: userW)
-                Rectangle().fill(Color.orange).frame(width: systemW)
-                Rectangle().fill(Color.secondary.opacity(0.25)).frame(width: idleW)
-            }
-            .clipShape(.capsule)
         }
     }
 
@@ -114,10 +121,10 @@ struct DashboardCPUCard: View {
                     tint: tint,
                     topology: perCoreReader.topology,
                 )
-                .frame(height: dashboardPerCoreChartHeight)
+                .frame(height: dashboardPerCoreChartHeight + (theme == .minecraft ? 4 : 0))
             }
         }
-        .padding(.top, dashboardDetailTopPadding)
+        .padding(.top, theme.isPixelArt ? 5 : dashboardDetailTopPadding)
     }
 
     // MARK: - Footer
@@ -126,13 +133,17 @@ struct DashboardCPUCard: View {
         HStack(alignment: .top, spacing: 24) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Load average")
-                    .font(.caption)
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
                     .foregroundStyle(.secondary)
+                    .textCase(theme == .metro ? .lowercase : nil)
                 Text(String(
                     format: "%.2f · %.2f · %.2f",
                     loadAverage.oneMinute, loadAverage.fiveMinute, loadAverage.fifteenMinute,
                 ))
-                .font(.callout.monospacedDigit().weight(.medium))
+                .font(theme.isPixelArt
+                      ? .peakmonPixel(size: 11)
+                      : .callout.monospacedDigit().weight(theme == .metro ? .regular : .medium))
+                .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
             }
 
             Spacer()
@@ -140,50 +151,124 @@ struct DashboardCPUCard: View {
             if let cpuTemp {
                 VStack(alignment: .trailing, spacing: 3) {
                     Text("Temp")
-                        .font(.caption)
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
                         .foregroundStyle(.secondary)
-                    HStack(spacing: 4) {
-                        Image(systemName: "thermometer.medium")
-                            .font(.caption)
-                            .foregroundStyle(DashboardFormatting.temperatureColor(cpuTemp))
+                        .textCase(theme == .metro ? .lowercase : nil)
+                    HStack(spacing: 5) {
+                        if theme == .terraria {
+                            PeakmonPixelSprite("tr_campfire", size: 15)
+                        } else if theme == .minecraft {
+                            PeakmonPixelSprite("mc_icon_blaze", size: 14)
+                        } else {
+                            Image(systemName: "thermometer.medium")
+                                .font(.caption)
+                                .foregroundStyle(DashboardFormatting.temperatureColor(cpuTemp))
+                        }
                         Text("\(Int(cpuTemp.rounded()))°C")
-                            .font(.callout.monospacedDigit().weight(.medium))
-                            .foregroundStyle(DashboardFormatting.temperatureColor(cpuTemp))
+                            .font(theme.isPixelArt
+                                  ? .peakmonPixel(size: 11.5)
+                                  : .callout.monospacedDigit().weight(theme == .metro ? .regular : .medium))
+                            .foregroundStyle(theme.isPixelArt ? Color.white : DashboardFormatting.temperatureColor(cpuTemp))
+                            .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
                     }
                 }
             }
         }
     }
-
 }
 
 private struct PerCoreSamplingPlaceholder: View {
+    @Environment(\.peakmonTheme) private var theme
     let tint: Color
 
     private let heights: [CGFloat] = [0.34, 0.48, 0.72, 0.42, 0.58, 0.82, 0.54, 0.68, 0.38, 0.62, 0.76, 0.46]
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 5) {
-            ForEach(Array(heights.enumerated()), id: \.offset) { _, fraction in
-                Capsule()
-                    .fill(tint.opacity(0.13))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: dashboardPerCoreChartHeight * fraction)
+        Group {
+            if theme == .minecraft {
+                HStack(alignment: .bottom, spacing: 5) {
+                    ForEach(0..<10, id: \.self) { idx in
+                        ZStack {
+                            Rectangle()
+                                .fill(Color(red: 0.14, green: 0.10, blue: 0.07))
+                            Rectangle()
+                                .strokeBorder(Color.black.opacity(0.85), lineWidth: 1.5)
+                            VStack(spacing: 0) {
+                                Spacer(minLength: 0)
+                                Rectangle().fill(Color.white.opacity(0.18)).frame(height: 1)
+                            }
+                            PeakmonPixelSprite(
+                                idx.isMultiple(of: 2) ? "mc_torch" : "mc_icon_redstone",
+                                size: 16,
+                            )
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 32)
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            } else if theme == .terraria {
+                HStack(alignment: .bottom, spacing: 5) {
+                    ForEach(Array(heights.enumerated()), id: \.offset) { _, fraction in
+                        TerrariaManaCoreColumn(fraction: Double(fraction))
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            } else {
+                HStack(alignment: .bottom, spacing: 5) {
+                    ForEach(Array(heights.enumerated()), id: \.offset) { _, fraction in
+                        Group {
+                            if theme == .liquidGlass {
+                                Capsule().fill(tint.opacity(0.13))
+                            } else {
+                                Rectangle().fill(tint.opacity(0.16))
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: dashboardPerCoreChartHeight * fraction)
+                    }
+                }
             }
         }
         .overlay(alignment: .topTrailing) {
             Text("Sampling cores…")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .font(theme.isPixelArt ? .peakmonPixel(size: 9) : .caption2)
+                .foregroundStyle(.secondary)
         }
         .accessibilityLabel("Sampling per-core utilisation")
     }
 }
 
-/// Drives the per-core reader at 0.25 Hz after a faster first refresh.
-/// A two-sample rolling window smooths short bursts across ~8 s, and
-/// the async task avoids `TimelineView` invalidating the CPU card on a
-/// rigid schedule when the values did not visibly change.
+/// Glowing 3x7 pixel mana-cell grid column matching the Terraria CPU target concept!
+private struct TerrariaManaCoreColumn: View {
+    let fraction: Double
+
+    var body: some View {
+        Canvas { context, size in
+            let cols = 3
+            let rows = 7
+            let gap: CGFloat = 1.5
+            let cellW = max(2, (size.width - gap * CGFloat(cols - 1)) / CGFloat(cols))
+            let cellH = max(2, (size.height - gap * CGFloat(rows - 1)) / CGFloat(rows))
+            let litRows = max(1, Int(round(min(max(fraction, 0), 1) * Double(rows))))
+
+            let dimCell = Color(red: 0.10, green: 0.22, blue: 0.40).opacity(0.45)
+            let brightCyan = Color(red: 0.28, green: 0.78, blue: 1.0)
+            let hotWhiteCyan = Color(red: 0.70, green: 0.94, blue: 1.0)
+
+            for r in 0..<rows {
+                let isLit = r < litRows
+                let y = size.height - CGFloat(r + 1) * (cellH + gap) + gap
+                let fill = !isLit ? dimCell : (r == litRows - 1 ? hotWhiteCyan : brightCyan)
+                for c in 0..<cols {
+                    let x = CGFloat(c) * (cellW + gap)
+                    context.fill(Path(CGRect(x: x, y: max(0, y), width: cellW, height: cellH)), with: .color(fill))
+                }
+            }
+        }
+    }
+}
+
 private struct PerCoreSamplerModifier: ViewModifier {
     let reader: PerCoreCPUReader
     @Binding var usage: [Double]
@@ -199,9 +284,6 @@ private struct PerCoreSamplerModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onAppear {
-                // Prime the baseline: first `sample()` returns []
-                // (no prior snapshot); the schedule below fills the
-                // window before the first UI tick.
                 reader.reset()
                 _ = reader.sample()
             }
@@ -230,10 +312,6 @@ private struct PerCoreSamplerModifier: ViewModifier {
             }
     }
 
-    /// Softens the otherwise abrupt 4 s per-core update without
-    /// enabling a display-link style implicit animation. Four small
-    /// binding writes cost far less than ~30 rendered animation frames
-    /// while still reading as an ease-out change.
     private func publish(_ next: [Double]) async {
         let current = await MainActor.run { usage }
         guard !Task.isCancelled, Self.shouldPublish(next, current: current) else { return }
@@ -278,113 +356,152 @@ private struct PerCoreSamplerModifier: ViewModifier {
     }
 }
 
-/// Vertical bar chart for per-core utilisation, split into an
-/// E-core band (left) and a P-core band (right) on Apple silicon.
-/// On Intel / machines without a perf-level breakdown,
-/// `firstPCoreIndex` is 0 and the chart collapses to a single
-/// P-band. Hand-drawn (GeometryReader + Rectangles) rather than
-/// SwiftCharts — the data is just N values in 0…1 and a full Chart
-/// is wasted axis overhead.
 private struct PerCoreBarChart: View {
+    @Environment(\.peakmonTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
+
     let values: [Double]
     let tint: Color
     let topology: PerCoreCPUReader.Topology
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 12) {
-                if topology.efficiencyCores > 0 {
-                    bandHeader("E", count: topology.efficiencyCores)
-                        .frame(width: bandWidth(for: topology.efficiencyCores), alignment: .leading)
+        GeometryReader { proxy in
+            let bandGap: CGFloat = topology.efficiencyCores > 0 ? 12 : 0
+            let usableWidth = max(0, proxy.size.width - bandGap)
+            let perCoreWidth = usableWidth / CGFloat(max(topology.totalCores, 1))
+            let eWidth = perCoreWidth * CGFloat(topology.efficiencyCores)
+            let pWidth = perCoreWidth * CGFloat(topology.performanceCores)
+            let headerH: CGFloat = 15
+            let barH = max(12, proxy.size.height - headerH - 4)
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: bandGap) {
+                    if topology.efficiencyCores > 0 {
+                        bandHeader("E", count: topology.efficiencyCores)
+                            .frame(width: eWidth, alignment: .leading)
+                    }
+                    bandHeader("P", count: topology.performanceCores)
+                        .frame(width: pWidth, alignment: .leading)
                 }
-                bandHeader("P", count: topology.performanceCores)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            GeometryReader { proxy in
-                // Reserve a fixed inter-band gap; the rest splits
-                // by core count so each bar in either band stays
-                // visually consistent.
-                let bandGap: CGFloat = topology.efficiencyCores > 0 ? 12 : 0
-                let usableWidth = proxy.size.width - bandGap
-                let perCoreWidth = usableWidth / CGFloat(max(topology.totalCores, 1))
+                .frame(height: headerH)
+
                 HStack(spacing: bandGap) {
                     if topology.efficiencyCores > 0 {
                         bars(
                             range: 0..<topology.efficiencyCores,
-                            width: perCoreWidth * CGFloat(topology.efficiencyCores),
+                            width: eWidth,
                             isPerformance: false,
-                            height: proxy.size.height,
+                            height: barH,
                         )
                     }
                     bars(
                         range: topology.firstPCoreIndex..<topology.totalCores,
-                        width: perCoreWidth * CGFloat(topology.performanceCores),
+                        width: pWidth,
                         isPerformance: true,
-                        height: proxy.size.height,
+                        height: barH,
                     )
                 }
             }
         }
     }
 
-    /// Header-strip width for a band. Decorative only — the chart
-    /// GeometryReader below is authoritative for bar positioning,
-    /// so a flat 12pt-per-core estimate is enough to sit the label
-    /// above its band.
-    private func bandWidth(for count: Int) -> CGFloat {
-        CGFloat(count) * 12
-    }
-
     @ViewBuilder
     private func bandHeader(_ label: String, count: Int) -> some View {
         HStack(spacing: 4) {
             Text(LocalizedStringKey(label))
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption2.weight(.semibold))
+                .foregroundStyle(theme.isPixelArt ? Color(red: 0.92, green: 0.84, blue: 0.66) : .secondary)
             Text("·")
                 .foregroundStyle(.tertiary)
             Text("\(count)")
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(.tertiary)
+                .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption2.monospacedDigit())
+                .foregroundStyle(theme.isPixelArt ? Color.white.opacity(0.75) : Color.secondary.opacity(0.7))
         }
     }
 
-    /// Renders one band's bars. `range` indexes into `values`;
-    /// `isPerformance` controls tint intensity so E-cores read as
-    /// quieter than P-cores even at the same utilisation.
     @ViewBuilder
     private func bars(range: Range<Int>, width: CGFloat, isPerformance: Bool, height: CGFloat) -> some View {
-        let spacing: CGFloat = 4
-        let count = range.count
-        let barWidth = max(2, (width - spacing * CGFloat(max(count - 1, 0))) / CGFloat(max(count, 1)))
-        HStack(alignment: .bottom, spacing: spacing) {
-            ForEach(Array(range), id: \.self) { index in
-                let value = clamped(index < values.count ? values[index] : 0)
-                let minimumScale = min(1, 2 / max(height, 1))
-                let fillScale = max(CGFloat(value), minimumScale)
-                ZStack(alignment: .bottom) {
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(.quaternary)
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(barTint(for: value, isPerformance: isPerformance).gradient)
-                        .frame(maxHeight: .infinity)
-                        .scaleEffect(x: 1, y: fillScale, anchor: .bottom)
+        let activeTheme = theme
+        let isDark = colorScheme == .dark
+
+        if activeTheme == .terraria {
+            HStack(alignment: .bottom, spacing: 4) {
+                ForEach(Array(range), id: \.self) { coreIdx in
+                    let val = max(0, min(1, coreIdx < values.count ? values[coreIdx] : 0))
+                    TerrariaManaCoreColumn(fraction: val)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .frame(width: barWidth, height: height)
             }
+            .frame(width: width, height: height)
+        } else {
+            Canvas { context, size in
+                let spacing: CGFloat = activeTheme == .metro ? 3 : 3.5
+                let count = range.count
+                guard count > 0, size.width > 0, size.height > 0 else { return }
+                let barWidth = max(2, (size.width - spacing * CGFloat(max(count - 1, 0))) / CGFloat(count))
+
+                for (offset, coreIdx) in range.enumerated() {
+                    let x = CGFloat(offset) * (barWidth + spacing)
+                    let val = max(0, min(1, coreIdx < values.count ? values[coreIdx] : 0))
+                    let color = barTint(for: val, isPerformance: isPerformance)
+                    let colRect = CGRect(x: x, y: 0, width: barWidth, height: size.height)
+
+                    switch activeTheme {
+                    case .liquidGlass:
+                        context.fill(Path(roundedRect: colRect, cornerRadius: 2), with: .color(Color.primary.opacity(0.08)))
+                        let fillH = max(2, size.height * CGFloat(val))
+                        let fillRect = CGRect(x: x, y: size.height - fillH, width: barWidth, height: fillH)
+                        context.fill(Path(roundedRect: fillRect, cornerRadius: 2), with: .color(color))
+
+                    case .minecraft:
+                        // Authentic 3D recessed Minecraft inventory slot + glowing Redstone/Emerald/Gold voxel blocks!
+                        let slotShadow = Color(red: 0.06, green: 0.04, blue: 0.03)
+                        let slotWell = Color(red: 0.16, green: 0.11, blue: 0.08)
+                        let slotRim = Color.white.opacity(0.22)
+                        context.fill(Path(colRect), with: .color(slotShadow))
+                        // Bottom & right bright inventory slot bevel
+                        context.fill(Path(CGRect(x: colRect.minX, y: colRect.maxY - 1.5, width: colRect.width, height: 1.5)), with: .color(slotRim))
+                        context.fill(Path(CGRect(x: colRect.maxX - 1.5, y: colRect.minY, width: 1.5, height: colRect.height)), with: .color(slotRim))
+
+                        let inner = colRect.insetBy(dx: 1.5, dy: 1.5)
+                        if inner.width > 1, inner.height > 1 {
+                            context.fill(Path(inner), with: .color(slotWell))
+                            let step: CGFloat = 4.5
+                            let blockH: CGFloat = 3.2
+                            let totalBlocks = max(1, Int(floor(inner.height / step)))
+                            let litBlocks = val <= 0.02 ? 1 : max(1, Int(ceil(Double(totalBlocks) * val)))
+                            let baseColor = val >= 0.78
+                                ? Color(red: 1.0, green: 0.26, blue: 0.16)
+                                : (isPerformance
+                                    ? Color(red: 0.94, green: 0.24, blue: 0.18) // Redstone Torch crimson
+                                    : Color(red: 0.36, green: 0.88, blue: 0.28)) // XP Emerald green for E-cores!
+                            let capColor = isPerformance
+                                ? Color(red: 1.0, green: 0.78, blue: 0.30) // Glowing torch flame tip!
+                                : Color(red: 0.72, green: 1.0, blue: 0.56)
+
+                            for b in 0..<litBlocks {
+                                let by = inner.maxY - CGFloat(b + 1) * step + (step - blockH)
+                                let bRect = CGRect(x: inner.minX + 0.5, y: max(inner.minY, by), width: max(1, inner.width - 1), height: blockH)
+                                context.fill(Path(bRect), with: .color(b == litBlocks - 1 ? capColor : baseColor))
+                            }
+                        }
+
+                    case .terraria:
+                        break
+
+                    case .metro:
+                        let track = isDark ? Color.white.opacity(0.10) : Color.black.opacity(0.08)
+                        context.fill(Path(colRect), with: .color(track))
+                        let fillH = max(2, size.height * CGFloat(val))
+                        let fillRect = CGRect(x: x, y: size.height - fillH, width: barWidth, height: fillH)
+                        context.fill(Path(fillRect), with: .color(color))
+                    }
+                }
+            }
+            .frame(width: width, height: height)
         }
-        .frame(width: width, alignment: .leading)
     }
 
-    private func clamped(_ value: Double) -> Double {
-        max(0, min(1, value))
-    }
-
-    /// Bar colour for a single core. P-cores get the card's full
-    /// tint plus the yellow/red warning thresholds; E-cores get a
-    /// muted variant so the eye registers "background, low-power"
-    /// even when the bar happens to be tall. The threshold colours
-    /// stay shared so a pegged E-core still alarms.
     private func barTint(for value: Double, isPerformance: Bool) -> Color {
         if value >= 0.9 { return .red }
         if value >= 0.7 { return .yellow }

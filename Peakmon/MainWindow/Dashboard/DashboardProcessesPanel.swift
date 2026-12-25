@@ -46,12 +46,9 @@ struct DashboardProcessesPanel: View {
 
     private var tint: Color { cardSettings.tint(.processes) }
 
+    @Environment(\.peakmonTheme) private var theme
+
     var body: some View {
-        // Group once per body pass and pass plain locals down. A
-        // prior computed-property design caused N² grouping per tick
-        // (once for the header, once per row via `maxCPU`); one pass
-        // is correct and the data can't be cached across ticks since
-        // `cpuPercent` changes every store tick.
         let groups = ProcessGrouping.group(processesStore.latestProcesses, sortedBy: sortKey, ascending: sortAscending)
         let maxCPU = max(groups.map(\.totalCPU).max() ?? 100, 1)
 
@@ -61,11 +58,8 @@ struct DashboardProcessesPanel: View {
         }
         .padding(20)
         .peakmonGlassSurface()
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.gray.opacity(0.18), lineWidth: 0.5),
-        )
-        .clipShape(.rect(cornerRadius: 14, style: .continuous))
+        .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 14, lineWidth: 0.5)
+        .peakmonSurfaceClip(cornerRadius: 14)
         .sheet(item: $inspecting) { g in
             ProcessDetailSheet(group: g) {
                 inspecting = nil
@@ -75,18 +69,19 @@ struct DashboardProcessesPanel: View {
 
     private func header(groupCount: Int, processCount: Int) -> some View {
         HStack(spacing: 9) {
-            Image(systemName: "list.bullet.rectangle")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 20, height: 20)
-                .background(tint.opacity(0.13), in: .rect(cornerRadius: 5))
+            PeakmonIconBadge(
+                systemImage: "list.bullet.rectangle",
+                tint: tint,
+                boxSize: 20,
+                glyphSize: 10,
+            )
             Text("Processes")
-                .font(.system(size: 10, weight: .bold))
-                .tracking(0.55)
-                .textCase(.uppercase)
+                .peakmonCardTitle()
             Spacer()
             Text("\(groupCount) apps · \(processCount) processes · sorted by \(sortKey == .cpu ? "CPU%" : "Memory")")
-                .font(.caption.monospacedDigit())
+                .font(theme.isPixelArt
+                      ? .system(size: 11, weight: .medium, design: .monospaced).monospacedDigit()
+                      : .caption.monospacedDigit())
                 .foregroundStyle(.secondary)
         }
     }
@@ -243,26 +238,21 @@ struct DashboardProcessesPanel: View {
         }
     }
 
-    /// CPU column = horizontal bar (share of the busiest group's
-    /// CPU%) + numeric value at the right edge.
     private func cpuCell(_ cpu: Double, maxCPU: Double) -> some View {
-        HStack(spacing: 8) {
-            GeometryReader { proxy in
-                let ratio = min(1, max(0, cpu / maxCPU))
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(.quaternary)
-                        .frame(height: 6)
-                    Capsule()
-                        .fill(DashboardFormatting.cpuTint(cpu).gradient)
-                        .frame(width: proxy.size.width * ratio, height: 6)
-                }
-                .frame(maxHeight: .infinity, alignment: .center)
-            }
+        let ratio = min(1, max(0, cpu / maxCPU))
+        return HStack(spacing: 8) {
+            ProportionalBarView(
+                fraction: ratio,
+                color: DashboardFormatting.cpuTint(cpu),
+                height: 6,
+            )
+            .frame(maxHeight: .infinity, alignment: .center)
             .frame(height: 14)
 
             Text(String(format: "%.1f%%", cpu))
-                .font(.callout.monospacedDigit())
+                .font(theme.isPixelArt
+                      ? .system(size: 12, weight: .bold, design: .monospaced).monospacedDigit()
+                      : .callout.monospacedDigit())
                 .foregroundStyle(DashboardFormatting.cpuTint(cpu))
                 .frame(width: 66, alignment: .trailing)
         }

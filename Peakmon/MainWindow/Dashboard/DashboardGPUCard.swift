@@ -2,19 +2,8 @@
 //  DashboardGPUCard.swift
 //  Peakmon
 //
-//  GPU panel for the unified dashboard.
-//
-//    Summary   — dominant utilisation + current utilisation bar.
-//    Detail    — Core / CS / SRAM power rails without a redundant
-//                section heading.
-//    Footer    — total GPU power + temperature without a separator.
-//
-//  No per-engine breakdown (3D / Media / Compute): macOS exposes
-//  it only via private IOReport channels needing Screen Recording
-//  entitlement or root + tcc bypass — both out of scope for an
-//  ad-hoc signed app. The card keeps the practical questions visible:
-//  busy in the headline, drawing watts in the footer, and hot in
-//  the bottom-right temperature accessory.
+//  GPU panel for the unified dashboard — upgraded with PeakmonPixel
+//  bitmap typography and collision-free Core / CS / SRAM power rails!
 //
 
 import PeakmonCore
@@ -24,6 +13,7 @@ import SwiftUI
 struct DashboardGPUCard: View {
     @Environment(MetricsStore.self) private var store
     @Environment(\.cardSettings) private var cardSettings
+    @Environment(\.peakmonTheme) private var theme
 
     private var tint: Color { cardSettings.tint(.gpu) }
 
@@ -51,6 +41,7 @@ struct DashboardGPUCard: View {
             tint: tint,
             showsFooterDivider: false,
             isEmphasized: true,
+            hudMeterFraction: max(0.2, util / 100.0),
             headline: { summary },
             detail: {
                 if hasGPUSubRails {
@@ -63,16 +54,19 @@ struct DashboardGPUCard: View {
         )
     }
 
-    // MARK: - Collapsed
+    // MARK: - Summary
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: dashboardSummarySpacing) {
             HStack(alignment: .firstTextBaseline, spacing: dashboardHeadlineUnitSpacing) {
                 Text(String(format: "%.1f", util))
-                    .font(.system(size: dashboardHeadlineNumberSize, weight: .bold, design: .rounded).monospacedDigit())
+                    .peakmonHeroNumber(size: dashboardHeadlineNumberSize)
                 Text("%")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .font(theme.isPixelArt
+                          ? .peakmonPixel(size: 14)
+                          : .subheadline.weight(theme == .metro ? .light : .semibold))
+                    .foregroundStyle(theme.isPixelArt ? Color.white.opacity(0.85) : .secondary)
+                    .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
             }
 
             ProportionalBarView(fraction: min(1, util / 100), color: tint)
@@ -86,51 +80,46 @@ struct DashboardGPUCard: View {
 
     // MARK: - Power rails
 
-    /// Keep the Core / command-streamer / SRAM data visible while
-    /// omitting the redundant "Power rails" heading. Valid zero-valued
-    /// channels remain visible; unavailable channels use a dash.
     private var hasGPUSubRails: Bool {
         gpuCorePower != nil || gpuCSPower != nil || gpuSRAMPower != nil
     }
 
     private var gpuSubRails: some View {
         let maxSub = max(0.01, [gpuCorePower, gpuCSPower, gpuSRAMPower].compactMap { $0 }.max() ?? 0.01)
-        return VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 5) {
             LabeledBarRow(
                 label: "Core",
                 value: gpuCorePower.map(DashboardFormatting.wattsRail) ?? "—",
                 fraction: (gpuCorePower ?? 0) / maxSub,
                 color: .yellow,
                 labelWidth: 50,
-                valueWidth: 60,
+                valueWidth: 64,
             )
             LabeledBarRow(
                 label: "CS",
                 value: gpuCSPower.map(DashboardFormatting.wattsRail) ?? "—",
                 fraction: (gpuCSPower ?? 0) / maxSub,
-                color: .yellow.opacity(0.7),
+                color: .yellow.opacity(0.75),
                 labelWidth: 50,
-                valueWidth: 60,
+                valueWidth: 64,
             )
             LabeledBarRow(
                 label: "SRAM",
                 value: gpuSRAMPower.map(DashboardFormatting.wattsRail) ?? "—",
                 fraction: (gpuSRAMPower ?? 0) / maxSub,
-                color: .yellow.opacity(0.5),
+                color: .yellow.opacity(0.55),
                 labelWidth: 50,
-                valueWidth: 60,
+                valueWidth: 64,
             )
         }
-        .padding(.top, dashboardDetailTopPadding)
+        .padding(.top, theme.isPixelArt ? 4 : dashboardDetailTopPadding)
     }
 
     // MARK: - Footer
 
-    /// SMC supply rails have a different scope from the IOReport
-    /// Core / CS / SRAM model. Keep their labels and history distinct.
     private var gpuSupplyRails: some View {
         let maximum = max(0.01, [gpuClustersPower, gpuSharedPower].compactMap { $0 }.max() ?? 0.01)
-        return VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 5) {
             DashboardSectionLabel(title: "Supply power")
             LabeledBarRow(
                 label: "Clusters",
@@ -138,43 +127,54 @@ struct DashboardGPUCard: View {
                 fraction: (gpuClustersPower ?? 0) / maximum,
                 color: .yellow,
                 labelWidth: 70,
-                valueWidth: 60,
+                valueWidth: 64,
             )
             LabeledBarRow(
                 label: "Shared",
                 value: gpuSharedPower.map(DashboardFormatting.wattsRail) ?? "—",
                 fraction: (gpuSharedPower ?? 0) / maximum,
-                color: .yellow.opacity(0.7),
+                color: .yellow.opacity(0.75),
                 labelWidth: 70,
-                valueWidth: 60,
+                valueWidth: 64,
             )
         }
-        .padding(.top, dashboardDetailTopPadding)
-        .help("GPU cluster and shared-logic supply power. These hardware readings have a different scope and sampling window from the GPU energy model below.")
+        .padding(.top, theme.isPixelArt ? 4 : dashboardDetailTopPadding)
     }
 
     private var tripletFooter: some View {
         HStack(alignment: .top, spacing: 24) {
-            FooterStatView(title: !hasGPUSubRails && hasSupplyRails ? "Model power" : "Power", value: gpuPower.map { String(format: "%.1f W", $0) } ?? "—", color: .yellow)
+            FooterStatView(
+                title: !hasGPUSubRails && hasSupplyRails ? "Model power" : "Power",
+                value: gpuPower.map { String(format: "%.1f W", $0) } ?? "—",
+                color: Color(red: 1.0, green: 0.84, blue: 0.24),
+            )
 
             Spacer()
 
             if let gpuTemp {
                 VStack(alignment: .trailing, spacing: 3) {
                     Text("Temp")
-                        .font(.caption)
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
                         .foregroundStyle(.secondary)
-                    HStack(spacing: 4) {
-                        Image(systemName: "thermometer.medium")
-                            .font(.caption)
-                            .foregroundStyle(DashboardFormatting.temperatureColor(gpuTemp))
+                    HStack(spacing: 5) {
+                        if theme == .terraria {
+                            PeakmonPixelSprite("tr_campfire", size: 15)
+                        } else if theme == .minecraft {
+                            PeakmonPixelSprite("mc_icon_blaze", size: 14)
+                        } else {
+                            Image(systemName: "thermometer.medium")
+                                .font(.caption)
+                                .foregroundStyle(DashboardFormatting.temperatureColor(gpuTemp))
+                        }
                         Text("\(Int(gpuTemp.rounded()))°C")
-                            .font(.callout.monospacedDigit().weight(.medium))
-                            .foregroundStyle(DashboardFormatting.temperatureColor(gpuTemp))
+                            .font(theme.isPixelArt
+                                  ? .peakmonPixel(size: 11.5)
+                                  : .callout.monospacedDigit().weight(.medium))
+                            .foregroundStyle(theme.isPixelArt ? Color.white : DashboardFormatting.temperatureColor(gpuTemp))
+                            .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
                     }
                 }
             }
         }
     }
-
 }

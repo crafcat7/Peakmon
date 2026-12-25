@@ -27,6 +27,7 @@ struct DashboardSystemBanner: View {
     let onShowHistory: (HistoryAnomalyEvent?) -> Void
 
     @Environment(HistoryIssuesStore.self) private var issuesStore
+    @Environment(\.peakmonTheme) private var theme
 
     /// Static identity. Reading on init is cheap (~1 ms) and
     /// removes any need for a store/observable.
@@ -52,12 +53,10 @@ struct DashboardSystemBanner: View {
             compactStatusRail
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .peakmonGlassSurface(cornerRadius: 12)
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.gray.opacity(0.18), lineWidth: 0.5),
-        )
+        .padding(.vertical, 9)
+        .peakmonGlassSurface(cornerRadius: 12, role: .banner)
+        .environment(\.peakmonCardRole, .banner)
+        .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 12, lineWidth: 0.5)
         .task {
             // Initial uptime + one-minute heartbeat via `Task.sleep`
             // (no Timer publisher overhead; auto-cancels on teardown).
@@ -153,7 +152,8 @@ struct DashboardSystemBanner: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(info.modelName)
-                    .font(.subheadline.weight(.semibold))
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 12) : .subheadline.weight(.semibold))
+                    .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1, y: 1)
                     .lineLimit(1)
 
                 Button {
@@ -165,7 +165,7 @@ struct DashboardSystemBanner: View {
                         Image(systemName: serialRevealed ? "eye" : "eye.slash")
                         Text(serialDisplay)
                     }
-                    .font(.caption2.monospacedDigit())
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .contentShape(.rect)
@@ -190,13 +190,14 @@ struct DashboardSystemBanner: View {
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(tint)
                 Text(LocalizedStringKey(label))
-                    .font(.system(size: 9, weight: .bold))
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 8.5) : .system(size: 9, weight: .bold))
                     .tracking(0.45)
                     .foregroundStyle(.secondary)
             }
 
             Text(value)
-                .font(.caption.monospacedDigit().weight(.semibold))
+                .font(theme.isPixelArt ? .peakmonPixel(size: 10.5) : .caption.monospacedDigit().weight(.semibold))
+                .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1, y: 1)
                 .lineLimit(wrapsValue ? nil : 1)
         }
         .fixedSize(horizontal: !wrapsValue, vertical: true)
@@ -211,13 +212,23 @@ struct DashboardSystemBanner: View {
 
     @ViewBuilder
     private var iconView: some View {
-        if let icon = deviceIcon {
+        if theme == .minecraft {
+            PeakmonPixelSprite("mc_icon_crafting", size: 32)
+        } else if theme == .terraria {
+            ZStack {
+                Rectangle()
+                    .fill(Color(red: 0.10, green: 0.14, blue: 0.34))
+                Rectangle()
+                    .strokeBorder(Color(red: 0.94, green: 0.75, blue: 0.30), lineWidth: 1.5)
+                PeakmonPixelSprite("tr_crystal", width: 18, height: 24)
+            }
+        } else if let icon = deviceIcon {
             Image(nsImage: icon)
                 .resizable()
                 .interpolation(.high)
         } else {
             ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: theme.resolvedCornerRadius(10), style: .continuous)
                     .fill(.tint.opacity(0.15))
                 Image(systemName: "desktopcomputer")
                     .font(.system(size: 22, weight: .medium))
@@ -273,12 +284,22 @@ struct DashboardSystemBanner: View {
             }
             .padding(.horizontal, 11)
             .padding(.vertical, 7)
-            .background(healthTint.opacity(0.09), in: .rect(cornerRadius: 9))
+            .background(
+                theme == .minecraft
+                    ? Color(red: 0.58, green: 0.38, blue: 0.14)
+                    : (theme == .terraria ? Color(red: 0.11, green: 0.15, blue: 0.34) : healthTint.opacity(0.09)),
+                in: .rect(cornerRadius: theme.resolvedCornerRadius(9)),
+            )
             .overlay {
-                RoundedRectangle(cornerRadius: 9)
-                    .stroke(healthTint.opacity(0.18), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: theme.resolvedCornerRadius(9))
+                    .stroke(
+                        theme == .minecraft
+                            ? Color(red: 0.96, green: 0.76, blue: 0.26)
+                            : (theme == .terraria ? Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.75) : healthTint.opacity(0.18)),
+                        lineWidth: theme.isPixelArt ? 1.5 : 0.5,
+                    )
             }
-            .contentShape(.rect(cornerRadius: 9))
+            .contentShape(.rect(cornerRadius: theme.resolvedCornerRadius(9)))
         }
         .buttonStyle(.plain)
         .help("View health history")

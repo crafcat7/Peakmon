@@ -119,10 +119,8 @@ struct FrameRateSurface: View {
         .controlSize(.small)
         .padding(16)
         .peakmonGlassSurface()
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
-        }
+        .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 14, lineWidth: 0.5)
+        .peakmonSurfaceClip(cornerRadius: 14)
     }
 
     private var scopePicker: some View {
@@ -393,10 +391,8 @@ struct FrameRateSurface: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .peakmonGlassSurface(tint: .indigo, tintOpacity: 0.06)
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
-        }
+        .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 14, lineWidth: 0.5)
+        .peakmonSurfaceClip(cornerRadius: 14)
     }
 
     private var statusIndicator: some View {

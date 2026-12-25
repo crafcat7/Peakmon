@@ -369,6 +369,8 @@ struct DisplayPage: View {
 
     var body: some View {
         SettingsPage {
+            ThemeGallerySection()
+
             // Menu Bar section absorbed from the former GeneralPage
             // as part of the v1.3 D1 v3 restructure. It lives on
             // the Display page because what it controls — the live

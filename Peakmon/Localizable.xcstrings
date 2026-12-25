@@ -4,6 +4,176 @@
     "" : {
 
     },
+    "3D stone-bevel blocks, recessed inventory slots, and segmented XP bars." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立体岩石像素斜角边框、凹陷物品栏槽位与分段式经验进度条。"
+          }
+        }
+      }
+    },
+    "Automatically apply each theme's curated metric colors across cards and menu bar charts." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在所有指标卡片与菜单栏图表中自动应用当前主题的经典配套色彩。"
+          }
+        }
+      }
+    },
+    "FANTASY PIXEL" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "奇幻像素"
+          }
+        }
+      }
+    },
+    "Hearts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "红心"
+          }
+        }
+      }
+    },
+    "Liquid Glass" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "液态玻璃"
+          }
+        }
+      }
+    },
+    "macOS translucent glass, continuous curves, and soft semantic tints." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 原生半透明毛玻璃、平滑连续圆角与柔和语义色彩。"
+          }
+        }
+      }
+    },
+    "Microsoft Metro" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "微软 Metro 磁贴"
+          }
+        }
+      }
+    },
+    "Minecraft" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minecraft 方块像素"
+          }
+        }
+      }
+    },
+    "MODERN UI" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现代磁贴"
+          }
+        }
+      }
+    },
+    "NATIVE" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原生玻璃"
+          }
+        }
+      }
+    },
+    "Royal sapphire panels, gilded corner gems, and glossy arcane gauges." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "皇家靛蓝面板、鎏金双像素边角宝石铆钉与高光魔力水晶槽。"
+          }
+        }
+      }
+    },
+    "Sharp 90° Live Tiles, light Swiss numerals, and clean pivot navigation." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "纯直角 90° 动态磁贴、大字号瑞士极细数字与经典枢轴导航。"
+          }
+        }
+      }
+    },
+    "Switch visual theme" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换视觉主题"
+          }
+        }
+      }
+    },
+    "Terraria" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "泰拉瑞亚奇幻像素"
+          }
+        }
+      }
+    },
+    "Use theme color palette" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用主题配套色板"
+          }
+        }
+      }
+    },
+    "Visual Theme" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视觉主题"
+          }
+        }
+      }
+    },
+    "VOXEL PIXEL" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方块像素"
+          }
+        }
+      }
+    },
     "—" : {
 
     },

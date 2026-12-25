@@ -2,9 +2,8 @@
 //  SettingsPageChrome.swift
 //  Peakmon
 //
-//  Reusable building blocks for the Settings detail views: a page
-//  scaffold with a tinted glyph header, a labelled section card, and
-//  the "Coming soon" pill used to mark deferred features.
+//  Reusable building blocks for the Settings detail views, styled
+//  dynamically via PeakmonTheme.
 //
 
 import PeakmonUI
@@ -34,9 +33,6 @@ struct SettingsPage<Content: View>: View {
     }
 }
 
-/// A single, regular overview row for the compact General settings.
-/// Keeping the three cards in one row avoids the staggered masonry gaps
-/// produced by two independent vertical columns.
 struct SettingsOverviewRow<Primary: View, Secondary: View, Tertiary: View>: View {
     let primary: Primary
     let secondary: Secondary
@@ -74,8 +70,6 @@ struct SettingsOverviewRow<Primary: View, Secondary: View, Tertiary: View>: View
 
 // MARK: - Responsive groups
 
-/// Lets Settings use two columns at the normal main-window width and
-/// naturally fall back to one column when the window is narrowed.
 struct SettingsAdaptiveGrid<Content: View>: View {
     let minimumColumnWidth: CGFloat
     let content: Content
@@ -99,10 +93,9 @@ struct SettingsAdaptiveGrid<Content: View>: View {
     }
 }
 
-/// Compact per-card inspector used by Display settings. Visibility is
-/// promoted to the tile header so the body can focus on appearance and
-/// series configuration without repeating "Show in dashboard" eight times.
 struct SettingsCardTile<Content: View>: View {
+    @Environment(\.peakmonTheme) private var theme
+
     let title: String
     let systemImage: String
     let tint: Color
@@ -126,14 +119,17 @@ struct SettingsCardTile<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 9) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(tint)
-                    .frame(width: 24, height: 24)
-                    .background(tint.opacity(0.13), in: .rect(cornerRadius: 6))
+                PeakmonIconBadge(
+                    systemImage: systemImage,
+                    tint: tint,
+                    boxSize: 22,
+                    glyphSize: 11,
+                )
 
                 Text(LocalizedStringKey(title))
-                    .font(.subheadline.weight(.semibold))
+                    .font(theme.isPixelArt
+                          ? .system(size: 12.5, weight: .bold, design: .monospaced)
+                          : .subheadline.weight(.semibold))
 
                 Spacer()
 
@@ -154,10 +150,12 @@ struct SettingsCardTile<Content: View>: View {
             cornerRadius: 10,
             tintOpacity: isOn ? 0.09 : 0.04,
         )
-        .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(isOn ? tint.opacity(0.18) : Color.gray.opacity(0.14), lineWidth: 0.5)
-        }
+        .peakmonSurfaceStroke(
+            isOn ? tint.opacity(0.18) : Color.gray.opacity(0.14),
+            cornerRadius: 10,
+            lineWidth: 0.5,
+        )
+        .peakmonSurfaceClip(cornerRadius: 10)
         .opacity(isOn ? 1 : 0.72)
         .animation(.easeOut(duration: 0.18), value: isOn)
     }
@@ -166,6 +164,8 @@ struct SettingsCardTile<Content: View>: View {
 // MARK: - Section
 
 struct SettingsSection<Content: View>: View {
+    @Environment(\.peakmonTheme) private var theme
+
     let title: String
     let footer: String?
     let systemImage: String?
@@ -188,19 +188,20 @@ struct SettingsSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 if let systemImage {
-                    Image(systemName: systemImage)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(iconTint ?? .secondary)
-                        .frame(width: 22, height: 22)
-                        .background(
-                            (iconTint ?? .secondary).opacity(0.11),
-                            in: .rect(cornerRadius: 6),
-                        )
+                    PeakmonIconBadge(
+                        systemImage: systemImage,
+                        tint: iconTint ?? .secondary,
+                        boxSize: 20,
+                        glyphSize: 11,
+                    )
                 }
                 Text(LocalizedStringKey(title))
-                    .font(.caption.weight(.semibold))
+                    .font(theme.isPixelArt
+                          ? .system(size: 11.5, weight: .bold, design: .monospaced)
+                          : .caption.weight(.semibold))
+                    .textCase(theme == .metro ? .lowercase : nil)
 
                 Spacer()
             }
@@ -227,22 +228,29 @@ struct SettingsSection<Content: View>: View {
             cornerRadius: 11,
             tintOpacity: 0.08,
         )
-        .overlay {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .stroke((iconTint ?? .gray).opacity(0.16), lineWidth: 0.5)
-        }
+        .peakmonSurfaceStroke(
+            (iconTint ?? .gray).opacity(0.16),
+            cornerRadius: 11,
+            lineWidth: 0.5,
+        )
+        .peakmonSurfaceClip(cornerRadius: 11)
     }
 }
 
 // MARK: - Coming soon badge
 
 struct ComingSoonBadge: View {
+    @Environment(\.peakmonTheme) private var theme
+
     var body: some View {
         Text("Coming soon")
             .font(.caption2.weight(.medium))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .background(Color.gray.opacity(0.18), in: .capsule)
+            .background(
+                Color.gray.opacity(0.18),
+                in: .rect(cornerRadius: theme.resolvedCornerRadius(99)),
+            )
     }
 }

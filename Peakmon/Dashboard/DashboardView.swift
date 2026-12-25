@@ -126,10 +126,10 @@ struct DashboardView: View {
         popoverDemandArmed = false
     }
 
-    /// Real popover content. Lives in its own computed property so the
-    /// outer `body` does not even touch `store.*` while the popover is
-    /// hidden — the SwiftUI dependency tracker then has nothing to
-    /// invalidate on each `MetricsStore.ingest` tick.
+    @Environment(\.peakmonTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(PeakmonTheme.storageKey) private var themeRawValue = PeakmonTheme.default.rawValue
+
     private var visibleContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
@@ -160,6 +160,11 @@ struct DashboardView: View {
             height: Self.popoverHeight,
             alignment: .topLeading,
         )
+        .background {
+            if theme != .liquidGlass {
+                PeakmonThemeBackdropView()
+            }
+        }
         .transaction { transaction in
             transaction.animation = nil
             transaction.disablesAnimations = true
@@ -322,12 +327,6 @@ struct DashboardView: View {
     private var footer: some View {
         HStack(spacing: 8) {
             Button {
-                // v1.3 folded Settings into the unified main
-                // window scene. Opening it here lands on
-                // whatever `mainSelection` currently holds, which
-                // defaults to `.dashboard` per the design — so
-                // the popover's "open the full app" entry takes
-                // the user to the dashboard surface on first use.
                 openWindow(id: "main")
                 ActivationPolicyController.shared.activateRegular()
             } label: {
@@ -335,6 +334,26 @@ struct DashboardView: View {
             }
             .accessibilityLabel("Open Peakmon")
             .help("Open Peakmon Window")
+
+            Menu {
+                Picker("Visual Theme", selection: $themeRawValue) {
+                    ForEach(PeakmonTheme.allCases) { candidate in
+                        Label(LocalizedStringKey(candidate.titleKey), systemImage: candidate.systemImage)
+                            .tag(candidate.rawValue)
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                Image(systemName: theme.systemImage)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(theme == .liquidGlass ? Color.secondary : theme.primaryAccent(for: colorScheme))
+                    .frame(width: 28, height: 26)
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("Switch visual theme")
+            .accessibilityLabel("Switch visual theme")
 
             Spacer(minLength: 12)
 

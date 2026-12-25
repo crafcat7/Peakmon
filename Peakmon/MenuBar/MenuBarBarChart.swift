@@ -3,9 +3,7 @@
 //  Peakmon
 //
 //  A compact bar chart suitable for rendering inside the system menu
-//  bar. When used standalone it can rasterise itself with a caller tint;
-//  when embedded in `MenuBarLabel`, the outer label is rasterised as an
-//  original image so the bars keep their metric colour.
+//  bar, adapting column geometry to PeakmonTheme.
 //
 
 import PeakmonCore
@@ -13,29 +11,26 @@ import PeakmonUI
 import SwiftUI
 
 struct MenuBarBarChart: View {
+    @Environment(\.peakmonTheme) private var theme
+
     let samples: [MetricSample]
     let tint: Color
     var barCount: Int = SegmentMetrics.miniChartBarCount
-    /// Upper bound for normalisation. Pass `nil` to autoscale to the
-    /// largest value in the visible window (with a small headroom).
     var maxValue: Double? = 100
     var size: CGSize = .init(width: 40, height: 16)
-    /// When this chart is embedded in `MenuBarLabel`, the whole label
-    /// is already rasterised by an outer `ImageRenderer`. Rendering
-    /// the chart to its own image first doubles the SwiftUI render
-    /// work, so callers can opt into native bars and let the outer
-    /// renderer flatten everything once.
     var rasterize: Bool = true
 
     var body: some View {
+        let sharpBars = theme != .liquidGlass
         Group {
             if !rasterize {
                 BarsView(
                     bars: normalisedBars(),
                     tint: tint,
                     size: size,
+                    sharpBars: sharpBars,
                 )
-            } else if let image = renderImage() {
+            } else if let image = renderImage(sharpBars: sharpBars) {
                 Image(nsImage: image)
                     .renderingMode(.original)
                     .interpolation(.high)
@@ -46,7 +41,7 @@ struct MenuBarBarChart: View {
     }
 
     @MainActor
-    private func renderImage() -> NSImage? {
+    private func renderImage(sharpBars: Bool) -> NSImage? {
         let bars = normalisedBars()
         let scale = NSScreen.main?.backingScaleFactor ?? 2
         let key = MenuBarBarChartCacheKey(
@@ -57,12 +52,14 @@ struct MenuBarBarChart: View {
             height: size.height,
             barCount: bars.count,
             scale: scale,
+            sharpBars: sharpBars,
         )
         return MenuBarBarChartCache.shared.image(for: key) {
             let chart = BarsView(
                 bars: bars,
                 tint: tint,
                 size: size,
+                sharpBars: sharpBars,
             )
             let renderer = ImageRenderer(content: chart)
             renderer.scale = scale
@@ -75,8 +72,6 @@ struct MenuBarBarChart: View {
         let ceiling: Double = if let fixed = maxValue {
             max(fixed, .leastNonzeroMagnitude)
         } else {
-            // Autoscale with 15% headroom; never below 1 so an
-            // all-zero history still produces a stable axis.
             max((recent.max() ?? 0) * 1.15, 1)
         }
         var values = recent.map { min(max($0 / ceiling, 0), 1) }
@@ -95,6 +90,7 @@ private struct MenuBarBarChartCacheKey: Hashable {
     let height: CGFloat
     let barCount: Int
     let scale: CGFloat
+    let sharpBars: Bool
 }
 
 @MainActor
@@ -131,6 +127,7 @@ private struct BarsView: View {
     let bars: [Double]
     let tint: Color
     let size: CGSize
+    let sharpBars: Bool
 
     var body: some View {
         GeometryReader { proxy in
@@ -141,12 +138,15 @@ private struct BarsView: View {
 
             HStack(alignment: .bottom, spacing: spacing) {
                 ForEach(Array(bars.enumerated()), id: \.offset) { _, normalised in
-                    RoundedRectangle(cornerRadius: barWidth / 2, style: .continuous)
-                        .fill(tint)
-                        .frame(
-                            width: barWidth,
-                            height: max(proxy.size.height * normalised, 1.5),
-                        )
+                    RoundedRectangle(
+                        cornerRadius: sharpBars ? 0 : barWidth / 2,
+                        style: .continuous,
+                    )
+                    .fill(tint)
+                    .frame(
+                        width: barWidth,
+                        height: max(proxy.size.height * normalised, 1.5),
+                    )
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottomLeading)

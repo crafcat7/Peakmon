@@ -182,8 +182,9 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
         let items = menuBarSegments()
         runtime.updateMenuBarSegments(items)
 
-        let tints = menuBarTints()
         let palette = StatusBarForeground.shared.palette(statusButton: statusItem.button)
+        let theme = currentTheme()
+        let tints = menuBarTints(theme: theme, usesLightText: palette.usesLightText)
         let signature = MenuBarLabelSignature.make(
             store: store,
             items: items,
@@ -191,6 +192,7 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
             historyIssuesStore: historyIssuesStore,
             usesLightText: palette.usesLightText,
             appearanceGeneration: palette.generation,
+            themeRawValue: theme.rawValue,
         )
 
         let image = cache.image(for: signature, force: force) {
@@ -200,6 +202,7 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
                 tints: tints,
                 historyIssuesStore: historyIssuesStore,
                 palette: palette,
+                theme: theme,
             )
         }
 
@@ -215,11 +218,19 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
         button.title = ""
         button.image = image
         button.imagePosition = .imageOnly
-        // Let AppKit apply the status-bar spacing for the running macOS
-        // release. A fixed image-width adjustment bypasses the system
-        // content insets and makes the item sit too close to its
-        // neighbours on macOS 26 and later.
         statusItem.length = NSStatusItem.variableLength
+    }
+
+    private func currentTheme() -> PeakmonTheme {
+        let raw = UserDefaults.standard.string(forKey: PeakmonTheme.storageKey) ?? PeakmonTheme.default.rawValue
+        return PeakmonTheme(rawValue: raw) ?? .default
+    }
+
+    private func useThemePaletteEnabled() -> Bool {
+        if UserDefaults.standard.object(forKey: PeakmonTheme.useThemePaletteKey) == nil {
+            return true
+        }
+        return UserDefaults.standard.bool(forKey: PeakmonTheme.useThemePaletteKey)
     }
 
     private func menuBarSegments() -> [MenuBarSegment] {
@@ -228,15 +239,17 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
         return MenuBarComposition.decode(raw)
     }
 
-    private func menuBarTints() -> [CardTintSlot: Color] {
-        [
-            .cpu: tint(for: .cpu),
-            .memory: tint(for: .memory),
-            .disk: tint(for: .disk),
-            .network: tint(for: .network),
-            .gpu: tint(for: .gpu),
-            .power: tint(for: .power),
-        ]
+    private func menuBarTints(theme: PeakmonTheme, usesLightText: Bool) -> [CardTintSlot: Color] {
+        let scheme: ColorScheme = usesLightText ? .dark : .light
+        let applyPalette = useThemePaletteEnabled() && theme != .liquidGlass
+        let slots: [CardTintSlot] = [.cpu, .memory, .disk, .network, .gpu, .power]
+        return Dictionary(uniqueKeysWithValues: slots.map { slot in
+            let fallback = tint(for: slot)
+            let resolved = applyPalette
+                ? theme.slotColor(for: slot.rawValue, fallback: fallback, colorScheme: scheme)
+                : fallback
+            return (slot, resolved)
+        })
     }
 
     private func tint(for slot: CardTintSlot) -> Color {
@@ -250,6 +263,7 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
         tints: [CardTintSlot: Color],
         historyIssuesStore: HistoryIssuesStore,
         palette: StatusBarPalette,
+        theme: PeakmonTheme,
     ) -> NSImage? {
         guard !items.isEmpty else { return nil }
 
@@ -258,7 +272,7 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
                 if index > 0 {
                     Rectangle()
                         .fill(palette.divider)
-                        .frame(width: 0.5, height: 16)
+                        .frame(width: theme.isPixelArt ? 1.0 : 0.5, height: 16)
                 }
                 MenuBarSegmentBlock(
                     segment: segment,
@@ -268,10 +282,13 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
                 )
             }
         }
-        .font(.system(size: 11, weight: .medium).monospacedDigit())
+        .font(theme.isPixelArt
+              ? .system(size: 11, weight: .bold, design: .monospaced).monospacedDigit()
+              : .system(size: 11, weight: .medium).monospacedDigit())
         .foregroundStyle(palette.foreground)
         .frame(height: 22)
         .fixedSize()
+        .environment(\.peakmonTheme, theme)
         .environment(\.locale, AppLanguage.current.locale)
 
         let renderer = ImageRenderer(content: composed)

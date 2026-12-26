@@ -28,72 +28,64 @@ import SwiftUI
 @Observable
 final class MainWindowVisibility {
     static let shared = MainWindowVisibility()
+    static let windowID = "main"
 
-    /// True when at least one titled, on-screen, non-minimised app
-    /// window is key or visible. Defaults to `true` so the dashboard
-    /// renders on first launch before any notification fires.
-    private(set) var isMainWindowActive: Bool = true
+    /// Start drawing when a window is requested, before AppKit orders it on screen.
+    private(set) var isMainWindowActive = false
 
     private var observers: [NSObjectProtocol] = []
+    @ObservationIgnored private var presentationCheck: Task<Void, Never>?
 
     private init() {}
 
-    /// Begin observing AppKit notifications. Idempotent.
-    func install() {
+    func install(openingMainWindow: Bool) {
         guard observers.isEmpty else { return }
+        isMainWindowActive = openingMainWindow
         let center = NotificationCenter.default
-        let queue = OperationQueue.main
 
-        // No window-object filter: there's only one titled window,
-        // and the status/popover hosts are filtered in `recompute()`.
+        // Becoming key can precede the first visible frame. Only the window's
+        // own visibility events should replace the initial launch decision.
         let names: [Notification.Name] = [
-            NSWindow.didBecomeKeyNotification,
-            NSWindow.didResignKeyNotification,
+            NSWindow.didChangeOcclusionStateNotification,
             NSWindow.didMiniaturizeNotification,
             NSWindow.didDeminiaturizeNotification,
             NSWindow.willCloseNotification,
-            NSApplication.didHideNotification,
-            NSApplication.didUnhideNotification,
-            NSApplication.didChangeOcclusionStateNotification,
         ]
         for name in names {
             observers.append(center.addObserver(
                 forName: name,
                 object: nil,
-                queue: queue,
-            ) { _ in
+                queue: .main
+            ) { notification in
+                guard let window = notification.object as? NSWindow else { return }
                 Task { @MainActor in
-                    // Small delay so `NSApp.windows` reflects the
-                    // post-notification state (e.g. after `willClose`).
-                    try? await Task.sleep(for: .milliseconds(30))
-                    Self.shared.recompute()
+                    guard window.identifier?.rawValue == Self.windowID else { return }
+                    Self.shared.update(name == NSWindow.willCloseNotification ? nil : window)
                 }
             })
         }
-        recompute()
     }
 
-    /// Inspect `NSApp.windows` and decide whether the main
-    /// window is currently worth painting.
-    func recompute() {
-        let active = NSApp.windows.contains { window in
-            guard window.isVisible else { return false }
-            if window.isMiniaturized { return false }
-            // Filter out menu-bar / status / popover windows so
-            // we only count the real titled `Window("main")`.
-            let className = String(describing: type(of: window))
-            if className.contains("MenuBarExtra") { return false }
-            if className.contains("StatusBar") { return false }
-            if className.contains("NSStatusBarWindow") { return false }
-            if className.contains("Popover") { return false }
-            guard window.styleMask.contains(.titled) else { return false }
-            // `occlusionState` is empty when fully covered by
-            // other apps; treat that as inactive too.
-            if !window.occlusionState.contains(.visible) { return false }
-            return true
+    func show(using openWindow: OpenWindowAction) {
+        isMainWindowActive = true
+        openWindow(id: Self.windowID)
+        ActivationPolicyController.shared.activateRegular()
+
+        // A locked session can suppress presentation without sending any
+        // occlusion event. Bound the optimistic foreground period in that case.
+        presentationCheck?.cancel()
+        presentationCheck = Task {
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            update(NSApp.windows.first { $0.identifier?.rawValue == Self.windowID })
         }
-        if active != isMainWindowActive {
-            isMainWindowActive = active
-        }
+    }
+
+    private func update(_ window: NSWindow?) {
+        presentationCheck?.cancel()
+        presentationCheck = nil
+        isMainWindowActive = window.map {
+            $0.isVisible && !$0.isMiniaturized && $0.occlusionState.contains(.visible)
+        } ?? false
     }
 }

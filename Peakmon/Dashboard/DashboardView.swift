@@ -327,8 +327,7 @@ struct DashboardView: View {
     private var footer: some View {
         HStack(spacing: 8) {
             Button {
-                openWindow(id: "main")
-                ActivationPolicyController.shared.activateRegular()
+                MainWindowVisibility.shared.show(using: openWindow)
             } label: {
                 Image(systemName: "macwindow")
             }

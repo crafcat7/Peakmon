@@ -1,4 +1,5 @@
 @testable import PeakmonUI
+import PeakmonCore
 import SwiftUI
 import Testing
 
@@ -102,5 +103,58 @@ struct PeakmonUITests {
         #expect(PeakmonCardRole.infer(systemImage: "battery.100percent") == .battery)
         #expect(PeakmonCardRole.cpu.minecraftHeaderTile == "mc_tile_grass")
         #expect(PeakmonCardRole.memory.minecraftHeaderTile == "mc_tile_deepslate")
+    }
+
+    @Test func metroLiveTileColorsDistinguishMetricTilesFromContainerSurfaces() {
+        for metricRole in [PeakmonCardRole.cpu, .memory, .gpu, .power, .battery, .network, .disk] {
+            #expect(metricRole.metroLiveTileColor != nil)
+        }
+        for containerRole in [PeakmonCardRole.processes, .banner, .generic] {
+            #expect(containerRole.metroLiveTileColor == nil)
+        }
+    }
+
+    @Test func pixelMeterIconsQuantizeFractionsForEquatableCaching() {
+        let m1 = PeakmonPixelMeterIcons(fullSprite: "a", emptySprite: "b", count: 5, fraction: 0.38)
+        let m2 = PeakmonPixelMeterIcons(fullSprite: "a", emptySprite: "b", count: 5, fraction: 0.44)
+        let m3 = PeakmonPixelMeterIcons(fullSprite: "a", emptySprite: "b", count: 5, fraction: 0.62)
+        #expect(m1 == m2)
+        #expect(m1 != m3)
+    }
+
+    @Test func sparklineSeriesEquatableTracksSamplePayloads() {
+        let t0 = Date(timeIntervalSince1970: 1_700_000_000)
+        let s1 = SparklineSeries(
+            id: "cpu",
+            samples: [MetricSample(kind: .cpuTotal, unit: .percent, value: 42.0, timestamp: t0)],
+            color: .blue,
+        )
+        let s2 = SparklineSeries(
+            id: "cpu",
+            samples: [MetricSample(kind: .cpuTotal, unit: .percent, value: 42.0, timestamp: t0)],
+            color: .blue,
+        )
+        let s3 = SparklineSeries(
+            id: "cpu",
+            samples: [MetricSample(kind: .cpuTotal, unit: .percent, value: 43.0, timestamp: t0)],
+            color: .blue,
+        )
+        #expect(s1 == s2)
+        #expect(s1 != s3)
+    }
+
+    @Test func sculptedPanelShapesProduceBoundedPathsAcrossSizes() {
+        let standardRect = CGRect(x: 0, y: 0, width: 320, height: 240)
+        let tinyRect = CGRect(x: 0, y: 0, width: 12, height: 12)
+
+        let chipped = IsaacChippedSlabShape(seed: 101).path(in: standardRect)
+        let chippedTiny = IsaacChippedSlabShape(seed: 101).path(in: tinyRect)
+        let voxel = VoxelNotchedRectShape(notch: 6).path(in: standardRect)
+
+        #expect(!chipped.isEmpty)
+        #expect(!chippedTiny.isEmpty)
+        #expect(!voxel.isEmpty)
+        #expect(chipped.boundingRect.width <= standardRect.width + 4)
+        #expect(chipped.boundingRect.height <= standardRect.height + 4)
     }
 }

@@ -109,6 +109,7 @@
       }
     },
     "3D stone-bevel blocks, recessed inventory slots, and segmented XP bars." : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -419,6 +420,7 @@
       }
     },
     "BASEMENT PIXEL" : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -461,6 +463,7 @@
       }
     },
     "Binding of Isaac" : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1265,6 +1268,7 @@
       }
     },
     "FANTASY PIXEL" : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1518,6 +1522,7 @@
       }
     },
     "Hand-inked cellar slates, torn parchment tags, and D6 or Brimstone HUD." : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1813,6 +1818,7 @@
       }
     },
     "Liquid Glass" : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1865,6 +1871,7 @@
       }
     },
     "MODERN UI" : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2027,6 +2034,7 @@
       }
     },
     "Microsoft Metro" : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2037,6 +2045,7 @@
       }
     },
     "Minecraft" : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2068,6 +2077,7 @@
       }
     },
     "NATIVE" : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3102,6 +3112,7 @@
       }
     },
     "Royal sapphire panels, gilded corner gems, and glossy arcane gauges." : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3266,6 +3277,7 @@
       }
     },
     "Sharp 90° Live Tiles, light Swiss numerals, and clean pivot navigation." : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3567,6 +3579,7 @@
       }
     },
     "Terraria" : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3833,6 +3846,7 @@
       }
     },
     "VOXEL PIXEL" : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3895,6 +3909,7 @@
       }
     },
     "Visual Theme" : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4083,6 +4098,7 @@
       }
     },
     "macOS translucent glass, continuous curves, and soft semantic tints." : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

@@ -626,12 +626,19 @@ public struct PeakmonTiledPixelStrip: View, Equatable {
 
     public var body: some View {
         let cgImg = PeakmonThemeAssets.cgImage(tileName)
-        let tw = max(4, tileWidth)
-        let th = max(4, tileHeight)
+        let tw = tileWidth.isFinite ? max(4, tileWidth) : 36
+        let th = tileHeight.isFinite ? max(4, tileHeight) : 36
         let flipped = flipY
 
         Canvas(rendersAsynchronously: false) { context, size in
-            guard let cgImg, size.width > 0, size.height > 0 else { return }
+            guard let cgImg,
+                  size.width.isFinite,
+                  size.height.isFinite,
+                  size.width > 0,
+                  size.height > 0,
+                  size.width <= 16_384,
+                  size.height <= 16_384
+            else { return }
             context.withCGContext { cg in
                 cg.interpolationQuality = .none
                 cg.clip(to: CGRect(origin: .zero, size: size))
@@ -660,12 +667,19 @@ struct PeakmonTiledVerticalRail: View, Equatable {
 
     var body: some View {
         let cgImg = PeakmonThemeAssets.cgImage(tileName)
-        let tw = max(4, tileWidth)
-        let th = max(4, tileHeight)
+        let tw = tileWidth.isFinite ? max(4, tileWidth) : 9
+        let th = tileHeight.isFinite ? max(4, tileHeight) : 54
         let flipped = flipX
 
         Canvas(rendersAsynchronously: false) { context, size in
-            guard let cgImg, size.width > 0, size.height > 0 else { return }
+            guard let cgImg,
+                  size.width.isFinite,
+                  size.height.isFinite,
+                  size.width > 0,
+                  size.height > 0,
+                  size.width <= 16_384,
+                  size.height <= 16_384
+            else { return }
             context.withCGContext { cg in
                 cg.interpolationQuality = .none
                 cg.clip(to: CGRect(origin: .zero, size: size))
@@ -724,7 +738,7 @@ public struct PeakmonTiledPixelCanvas: View, Equatable {
 
     public var body: some View {
         let cgImg = PeakmonThemeAssets.cgImage(tileName)
-        let ts = max(8, tileSize)
+        let ts = tileSize.isFinite ? max(8, tileSize) : 128
         let phase = phaseOffset
         let smooth = smoothInterpolation
         let flips = stochasticFlips
@@ -732,9 +746,18 @@ public struct PeakmonTiledPixelCanvas: View, Equatable {
         let s = seed
 
         Canvas(rendersAsynchronously: false) { context, size in
-            guard let cgImg, size.width > 0, size.height > 0 else { return }
-            let ox = phase.width.truncatingRemainder(dividingBy: ts)
-            let oy = phase.height.truncatingRemainder(dividingBy: ts)
+            guard let cgImg,
+                  size.width.isFinite,
+                  size.height.isFinite,
+                  size.width > 0,
+                  size.height > 0,
+                  size.width <= 16_384,
+                  size.height <= 16_384
+            else { return }
+            let pw = phase.width.isFinite ? phase.width : 0
+            let ph = phase.height.isFinite ? phase.height : 0
+            let ox = pw.truncatingRemainder(dividingBy: ts)
+            let oy = ph.truncatingRemainder(dividingBy: ts)
             let startX = ox > 0 ? ox - ts : ox
             let startY = oy > 0 ? oy - ts : oy
             let cols = max(1, Int(ceil((size.width - startX) / ts)) + 2)
@@ -1430,12 +1453,11 @@ private struct PeakmonThemeBackdropStaticCanvas: View, Equatable {
                     .ignoresSafeArea()
             }
         }
-        .drawingGroup()
         .ignoresSafeArea()
     }
 }
 
-// MARK: - Sculpted Non-Rectangular Stylized Panel Chrome Renderers (Equatable + Metal Cached!)
+// MARK: - Sculpted Non-Rectangular Stylized Panel Chrome Renderers (Equatable + Single-Layer Canvas Tilers!)
 
 struct MinecraftPanelChrome: View, Equatable {
     let role: PeakmonCardRole
@@ -1547,9 +1569,6 @@ struct MinecraftPanelChrome: View, Equatable {
             }
         }
         .shadow(color: .black.opacity(0.48), radius: 0, x: 0, y: 3)
-        .padding(6)
-        .drawingGroup()
-        .padding(-6)
         .allowsHitTesting(false)
     }
 }
@@ -1700,9 +1719,6 @@ struct TerrariaPanelChrome: View, Equatable {
             }
         }
         .shadow(color: Color(red: 0.02, green: 0.02, blue: 0.08).opacity(0.55), radius: 0, x: 0, y: 3)
-        .padding(6)
-        .drawingGroup()
-        .padding(-6)
         .allowsHitTesting(false)
     }
 }
@@ -1721,8 +1737,8 @@ struct IsaacPanelChrome: View, Equatable {
         let chalkRim = Color(red: 0.90, green: 0.82, blue: 0.72)
 
         GeometryReader { proxy in
-            let w = proxy.size.width
-            let h = proxy.size.height
+            let w = proxy.size.width.isFinite ? min(max(proxy.size.width, 0), 16_384) : 0
+            let h = proxy.size.height.isFinite ? min(max(proxy.size.height, 0), 16_384) : 0
             let isCompact = min(w, h) < 100
             let slabSeed = role.roleSeed &+ Int(w.rounded()) &* 7 &+ Int(h.rounded()) &* 13
             let slabShape = IsaacChippedSlabShape(seed: slabSeed)
@@ -1895,9 +1911,6 @@ struct IsaacPanelChrome: View, Equatable {
                 isaacShadowedPin(size: pinSize).padding(pinPad)
             }
         }
-        .padding(6)
-        .drawingGroup()
-        .padding(-6)
         .allowsHitTesting(false)
     }
 

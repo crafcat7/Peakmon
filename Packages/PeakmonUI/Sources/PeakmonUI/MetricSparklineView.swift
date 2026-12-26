@@ -123,14 +123,20 @@ public struct MetricSparklineView: View {
         let wellSeed = cardRole.roleSeed &+ 37
 
         ZStack {
-            // Cached Metal GPU vellum backdrop for Isaac stained graph-ledger paper (zero per-tick redraw)!
+            // Equatable single-Canvas vellum backdrop for Isaac stained graph-ledger paper (zero per-tick redraw)!
             if activeTheme == .isaac {
                 IsaacChartVellumBackdrop(seed: wellSeed, phaseOffset: cardRole.texturePhaseOffset)
                     .equatable()
             }
 
             Canvas(rendersAsynchronously: false) { context, size in
-                guard size.width > 4, size.height > 4 else { return }
+                guard size.width.isFinite,
+                      size.height.isFinite,
+                      size.width > 4,
+                      size.height > 4,
+                      size.width <= 16_384,
+                      size.height <= 16_384
+                else { return }
                 guard yDomain.upperBound > yDomain.lowerBound else { return }
 
                 let wellInset: CGFloat = activeTheme.isPixelArt ? 3.0 : (activeTheme == .metro ? 1.0 : 0.0)
@@ -749,9 +755,6 @@ public struct IsaacChartVellumBackdrop: View, Equatable {
             }
             .clipShape(wobbly)
         }
-        .padding(4)
-        .drawingGroup()
-        .padding(-4)
         .allowsHitTesting(false)
     }
 }

@@ -127,8 +127,6 @@ struct DashboardView: View {
     }
 
     @Environment(\.peakmonTheme) private var theme
-    @Environment(\.colorScheme) private var colorScheme
-    @AppStorage(PeakmonTheme.storageKey) private var themeRawValue = PeakmonTheme.default.rawValue
 
     private var visibleContent: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -333,26 +331,6 @@ struct DashboardView: View {
             }
             .accessibilityLabel("Open Peakmon")
             .help("Open Peakmon Window")
-
-            Menu {
-                Picker("Visual Theme", selection: $themeRawValue) {
-                    ForEach(PeakmonTheme.allCases) { candidate in
-                        Label(LocalizedStringKey(candidate.titleKey), systemImage: candidate.systemImage)
-                            .tag(candidate.rawValue)
-                    }
-                }
-                .pickerStyle(.inline)
-            } label: {
-                Image(systemName: theme.systemImage)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(theme == .liquidGlass ? Color.secondary : theme.primaryAccent(for: colorScheme))
-                    .frame(width: 28, height: 26)
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .help("Switch visual theme")
-            .accessibilityLabel("Switch visual theme")
 
             Spacer(minLength: 12)
 

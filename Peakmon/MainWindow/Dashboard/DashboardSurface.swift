@@ -165,7 +165,9 @@ struct DashboardSurface: View {
                         .onGeometryChange(for: CGFloat.self) { proxy in
                             proxy.size.height
                         } action: { height in
-                            measuredSystemBannerHeight = height
+                            if height.isFinite, height > 0, abs(height - measuredSystemBannerHeight) > 0.5 {
+                                measuredSystemBannerHeight = height
+                            }
                         }
                     dashboardGrid(
                         contentWidth: contentWidth,

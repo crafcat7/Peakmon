@@ -17,9 +17,20 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
     private let historyIssuesStore: HistoryIssuesStore
     private let runtime: MetricsRuntime
     private let onShowDashboard: () -> Void
+    private struct WatchedDefaultsSnapshot: Equatable {
+        let menuBarEnabled: Bool
+        let popoverEnabled: Bool
+        let languageRawValue: String
+        let themeRawValue: String
+        let useThemePalette: Bool
+        let segmentsRawValue: String
+        let slotHexes: [String]
+    }
+
     private var cache = MenuBarLabelCache()
     private var menuBarEnabled = true
     private var popoverEnabled = true
+    private var lastDefaultsSnapshot: WatchedDefaultsSnapshot?
     nonisolated(unsafe) private var updateTimer: Timer?
     nonisolated(unsafe) private var defaultsObserver: NSObjectProtocol?
     private var foregroundCancellable: AnyCancellable?
@@ -77,6 +88,7 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
     }
 
     func start() {
+        lastDefaultsSnapshot = currentDefaultsSnapshot()
         refreshSurfacePreferences()
 
         let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
@@ -93,8 +105,7 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
             queue: .main,
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.refreshSurfacePreferences()
-                self?.renderStatusItem(force: true)
+                self?.handleUserDefaultsDidChange()
             }
         }
 
@@ -151,6 +162,28 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
     func popoverDidClose(_ notification: Notification) {
         runtime.popoverVisible = false
         runtime.popoverNeedsProcesses = false
+    }
+
+    private func handleUserDefaultsDidChange() {
+        let snapshot = currentDefaultsSnapshot()
+        guard snapshot != lastDefaultsSnapshot else { return }
+        lastDefaultsSnapshot = snapshot
+        refreshSurfacePreferences()
+        renderStatusItem(force: true)
+    }
+
+    private func currentDefaultsSnapshot() -> WatchedDefaultsSnapshot {
+        let defaults = UserDefaults.standard
+        let slots: [CardTintSlot] = [.cpu, .memory, .disk, .network, .gpu, .power]
+        return WatchedDefaultsSnapshot(
+            menuBarEnabled: AppSurfacePreferences.menuBarEnabled,
+            popoverEnabled: AppSurfacePreferences.popoverEnabled,
+            languageRawValue: AppLanguage.current.rawValue,
+            themeRawValue: defaults.string(forKey: PeakmonTheme.storageKey) ?? PeakmonTheme.default.rawValue,
+            useThemePalette: useThemePaletteEnabled(),
+            segmentsRawValue: defaults.string(forKey: MenuBarComposition.storageKey) ?? "",
+            slotHexes: slots.map { defaults.string(forKey: $0.storageKey) ?? $0.defaultHex },
+        )
     }
 
     private func refreshSurfacePreferences() {

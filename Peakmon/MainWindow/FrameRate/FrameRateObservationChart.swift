@@ -46,7 +46,7 @@ struct FrameRateObservationChart: View {
             let plot = plotRect(for: proxy.size)
 
             ZStack(alignment: .topLeading) {
-                // Cached Metal GPU vellum backdrop behind Isaac's FPS chart!
+                // Equatable single-Canvas vellum backdrop behind Isaac's FPS chart!
                 if activeTheme == .isaac {
                     IsaacChartVellumBackdrop(
                         seed: 313,
@@ -59,6 +59,13 @@ struct FrameRateObservationChart: View {
                 }
 
                 Canvas(rendersAsynchronously: false) { context, size in
+                    guard size.width.isFinite,
+                          size.height.isFinite,
+                          size.width > 0,
+                          size.height > 0,
+                          size.width <= 16_384,
+                          size.height <= 16_384
+                    else { return }
                     let plot = plotRect(for: size)
                     drawWellBackground(in: &context, plot: plot, yMaximum: yMaximum, theme: activeTheme, isDark: isDark)
 

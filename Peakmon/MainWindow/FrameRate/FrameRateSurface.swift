@@ -56,7 +56,11 @@ struct FrameRateSurface: View {
 
             VStack(spacing: 12) {
                 controlBar
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlBarHeight = $0 }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        if height.isFinite, height > 0, abs(height - controlBarHeight) > 0.5 {
+                            controlBarHeight = height
+                        }
+                    }
                 ScrollView {
                     resultPanel(chartHeight: chartHeight)
                         .padding(.bottom, 24)

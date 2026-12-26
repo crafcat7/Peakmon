@@ -148,9 +148,7 @@ private struct MainWindowMaterialBackground: ViewModifier {
             if #available(macOS 15.0, *) {
                 content
                     .background { PeakmonThemeBackdropView().allowsHitTesting(false) }
-                    .containerBackground(for: .window) {
-                        PeakmonThemeBackdropView().allowsHitTesting(false)
-                    }
+                    .containerBackground(Color(red: 0.07, green: 0.07, blue: 0.08), for: .window)
             } else {
                 content
                     .background { PeakmonThemeBackdropView().allowsHitTesting(false) }

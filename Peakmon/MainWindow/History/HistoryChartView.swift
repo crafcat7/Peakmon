@@ -214,7 +214,7 @@ struct HistoryTimeSparklineView: View {
         let isDark = colorScheme == .dark
 
         ZStack {
-            // Cached Metal GPU vellum backdrop behind Isaac's History Timeline!
+            // Equatable single-Canvas vellum backdrop behind Isaac's History Timeline!
             if activeTheme == .isaac {
                 GeometryReader { proxy in
                     let plot = plotRect(for: proxy.size)
@@ -231,7 +231,13 @@ struct HistoryTimeSparklineView: View {
             }
 
             Canvas(rendersAsynchronously: false) { context, size in
-                guard size.width > 0, size.height > 0 else { return }
+                guard size.width.isFinite,
+                      size.height.isFinite,
+                      size.width > 0,
+                      size.height > 0,
+                      size.width <= 16_384,
+                      size.height <= 16_384
+                else { return }
                 guard yDomain.upperBound > yDomain.lowerBound else { return }
 
                 let plotRect = plotRect(for: size)

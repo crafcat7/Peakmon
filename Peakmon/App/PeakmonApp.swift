@@ -204,6 +204,7 @@ struct PeakmonApp: App {
 
     private func startRuntime() {
         let historySampleSink = resolvedHistorySampleSink()
+        runtime.mainDashboardVisible = MainWindowVisibility.shared.isMainWindowActive
         runtime.start(
             store: store,
             historySampleSink: historySampleSink,

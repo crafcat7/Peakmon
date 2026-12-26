@@ -40,7 +40,7 @@ final class MetricsRuntime {
     private var popoverConfiguredSlots: [CardTintSlot] = []
     private var activeCollectorDemand: Set<CollectorDemand> = []
     private var collectorDemandGeneration: UInt64 = 0
-    private let collectorDemandGate = CollectorDemandGate()
+    private var collectorDemandGate: CollectorDemandGate?
     private static let foregroundHistoryCollectorDemands: Set<CollectorDemand> = [
         .cpu,
         .memory,
@@ -148,6 +148,17 @@ final class MetricsRuntime {
         metricsStore = store
         self.processesStore = processesStore
         requestedSamplingIntervalSeconds = interval
+        startSchedulers(store: store, historySampleSink: historySampleSink)
+        spawnProcessLoop(processesStore: processesStore)
+        spawnPowerPolicyLoop()
+    }
+
+    private func startSchedulers(store: MetricsStore, historySampleSink: HistorySampleSink) {
+        // The first tick needs the same enabled collectors and cadence as the
+        // opening surface, before any of the polling tasks can run.
+        activeCollectorDemand = effectiveCollectorDemand()
+        let collectorDemandGate = CollectorDemandGate(active: activeCollectorDemand)
+        self.collectorDemandGate = collectorDemandGate
         let cadence = effectiveCadence()
         let historySink: @Sendable ([MetricSample]) async -> Void = { samples in
             await historySampleSink.enqueue(samples)
@@ -186,12 +197,12 @@ final class MetricsRuntime {
         self.mediumScheduler = mediumScheduler
         self.slowScheduler = slowScheduler
         appliedCadence = cadence
-        Task { await fastScheduler.start() }
-        Task { await mediumScheduler.start() }
-        Task { await slowScheduler.start() }
-        updateCollectorDemand()
-        spawnProcessLoop(processesStore: processesStore)
-        spawnPowerPolicyLoop()
+        // Begin the first sampling windows alongside SwiftUI's initial layout.
+        Task.detached(priority: .utility) {
+            await fastScheduler.start()
+            await mediumScheduler.start()
+            await slowScheduler.start()
+        }
     }
 
     /// Pushes a new sampling cadence into the running scheduler.
@@ -203,6 +214,7 @@ final class MetricsRuntime {
     }
 
     private func updateCollectorDemand() {
+        guard let gate = collectorDemandGate else { return }
         let demands = effectiveCollectorDemand()
         let demandChanged = demands != activeCollectorDemand
         if demandChanged {
@@ -212,7 +224,6 @@ final class MetricsRuntime {
         let cadence = effectiveCadence()
         let cadenceChanged = cadence != appliedCadence
         guard demandChanged || cadenceChanged else { return }
-        let gate = collectorDemandGate
         collectorDemandGeneration &+= 1
         let generation = collectorDemandGeneration
         appliedCadence = cadence

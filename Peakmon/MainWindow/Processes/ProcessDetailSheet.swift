@@ -2,39 +2,24 @@
 //  ProcessDetailSheet.swift
 //  Peakmon
 //
-//  Modal sheet opened from a row in the dashboard's Processes
-//  panel. The panel groups by `.app` bundle, so this sheet operates
-//  on a `ProcessGroup`, not a single snapshot.
-//
-//    • Hero header — bundle icon, name, aggregate chips.
-//    • Child-process table — every PID in the group, CPU-ranked;
-//      clicking a row focuses it (heaviest is focused on open).
-//    • Detail strip — path / args / Mach threads of the focused
-//      PID, reloaded asynchronously when focus changes.
-//
-//  `ProcessDetailReader.read(pid:)` runs in a detached `Task` on
-//  focus change. The reader is `nonisolated` so it never bounces
-//  the main actor; cross-user PIDs return empty path/args, which
-//  render as explicit "unavailable" placeholders.
+//  Modal sheet opened from a row in the dashboard's Processes panel,
+//  fully styled to match the active PeakmonTheme!
 //
 
 import AppKit
 import PeakmonCore
+import PeakmonUI
 import SwiftUI
 
 struct ProcessDetailSheet: View {
     let group: ProcessGroup
     let onDismiss: () -> Void
 
-    /// Which child the lower strip describes. Starts at the
-    /// heaviest (index 0 from `ProcessGrouping` sorting); changing
-    /// it triggers a fresh `ProcessDetailReader.read(pid:)`.
+    @Environment(\.peakmonTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
+
     @State private var focusedPID: Int32
-
-    /// Detail blob for `focusedPID`, nil while a load is in flight.
     @State private var detail: ProcessDetail?
-
-    /// Bundle icon, resolved once on appear.
     @State private var appIcon: NSImage?
 
     init(group: ProcessGroup, onDismiss: @escaping () -> Void) {
@@ -43,8 +28,6 @@ struct ProcessDetailSheet: View {
         _focusedPID = State(initialValue: group.children[0].pid)
     }
 
-    /// The focused child, recomputed each render so a future "live"
-    /// mode (refreshing the group while open) drops straight in.
     private var focusedChild: ProcessSnapshot {
         group.children.first(where: { $0.pid == focusedPID }) ?? group.children[0]
     }
@@ -53,31 +36,32 @@ struct ProcessDetailSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             heroHeader
             Divider().opacity(0.5)
-            // Child list on top, focused-PID detail strip below;
-            // one scrollview so the sheet keeps its fixed height.
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 18) {
                     childrenSection
                     pathSection
                     argsSection
                     threadsSection
                 }
                 .padding(.horizontal, 24)
-                .padding(.vertical, 22)
+                .padding(.vertical, 20)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .frame(width: 820, height: 680)
-        .background(.background)
+        .background {
+            if theme == .liquidGlass {
+                Rectangle().fill(.background)
+            } else {
+                PeakmonThemeBackdropView()
+            }
+        }
         .task(id: focusedPID) {
-            // Reload detail on focus change at background priority;
-            // wipe old detail to avoid flashing the previous PID's.
             detail = nil
             let pid = focusedPID
             let built = await Task.detached(priority: .userInitiated) {
                 ProcessDetailReader.read(pid: pid)
             }.value
-            // Discard if focus changed again while loading.
             if pid == focusedPID {
                 detail = built
             }
@@ -94,18 +78,20 @@ struct ProcessDetailSheet: View {
     // MARK: - Hero header
 
     private var heroHeader: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 16) {
                 iconView
-                    .frame(width: 56, height: 56)
+                    .frame(width: 52, height: 52)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(group.displayName)
-                        .font(.title2.weight(.semibold))
+                        .font(theme.isPixelArt
+                              ? .system(size: 18, weight: .bold, design: .monospaced)
+                              : .title2.weight(.semibold))
                         .lineLimit(1)
                         .truncationMode(.tail)
                     headerSubtitleView
-                        .font(.callout)
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 10.5) : .callout)
                         .foregroundStyle(.secondary)
                 }
 
@@ -117,8 +103,16 @@ struct ProcessDetailSheet: View {
                     Image(systemName: "xmark")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.secondary)
-                        .frame(width: 22, height: 22)
-                        .background(.secondary.opacity(0.15), in: .circle)
+                        .frame(width: 24, height: 24)
+                        .background(
+                            .secondary.opacity(0.18),
+                            in: .rect(cornerRadius: theme.resolvedCornerRadius(99)),
+                        )
+                        .overlay {
+                            if theme.usesSharpGeometry {
+                                Rectangle().strokeBorder(Color.primary.opacity(0.22), lineWidth: 1)
+                            }
+                        }
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.cancelAction)
@@ -128,9 +122,9 @@ struct ProcessDetailSheet: View {
             chipsRow
         }
         .padding(.horizontal, 24)
-        .padding(.top, 22)
-        .padding(.bottom, 18)
-        .background(.background.secondary)
+        .padding(.top, 20)
+        .padding(.bottom, 16)
+        .peakmonGlassSurface(role: .banner)
     }
 
     @ViewBuilder
@@ -150,10 +144,10 @@ struct ProcessDetailSheet: View {
                 .interpolation(.high)
         } else {
             ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: theme.resolvedCornerRadius(12), style: .continuous)
                     .fill(.tint.opacity(0.15))
                 Image(systemName: "gearshape.2.fill")
-                    .font(.system(size: 26, weight: .medium))
+                    .font(.system(size: 24, weight: .medium))
                     .foregroundStyle(.tint)
             }
         }
@@ -186,50 +180,57 @@ struct ProcessDetailSheet: View {
     }
 
     private func metricChip(icon: String, label: String, value: String, tint: Color) -> some View {
-        HStack(spacing: 6) {
+        let radius = theme.resolvedCornerRadius(99)
+        return HStack(spacing: 6) {
             Image(systemName: icon)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(tint)
             Text(LocalizedStringKey(label))
-                .font(.caption2.weight(.semibold))
+                .font(theme.isPixelArt ? .peakmonPixel(size: 9) : .caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .textCase(.uppercase)
             Text(value)
-                .font(.caption.monospacedDigit().weight(.medium))
+                .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .caption.monospacedDigit().weight(.medium))
                 .foregroundStyle(.primary)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(tint.opacity(0.10), in: .capsule)
-        .overlay(
-            Capsule().strokeBorder(tint.opacity(0.15), lineWidth: 0.5),
+        .background(
+            theme.isPixelArt ? Color.black.opacity(0.36) : tint.opacity(0.10),
+            in: .rect(cornerRadius: radius),
         )
+        .overlay {
+            RoundedRectangle(cornerRadius: radius)
+                .strokeBorder(
+                    theme.isPixelArt ? tint.opacity(0.55) : tint.opacity(0.18),
+                    lineWidth: theme.isPixelArt ? 1.5 : 0.5,
+                )
+        }
     }
 
     // MARK: - Section header
 
+    @ViewBuilder
     private func sectionHeader(_ title: String, systemImage: String, tint: Color) -> some View {
-        HStack(spacing: 7) {
-            Image(systemName: systemImage)
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(tint)
-            Text(LocalizedStringKey(title))
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .textCase(.uppercase)
-                .tracking(0.5)
+        if theme == .isaac {
+            IsaacParchmentTag(title: title, systemImage: systemImage, tint: tint)
+        } else {
+            HStack(spacing: 7) {
+                PeakmonIconBadge(systemImage: systemImage, tint: tint, boxSize: 18, glyphSize: 9)
+                Text(LocalizedStringKey(title))
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 10.5) : .caption.weight(.semibold))
+                    .foregroundStyle(theme.isPixelArt ? Color.white.opacity(0.9) : .secondary)
+                    .textCase(theme == .metro ? .lowercase : .uppercase)
+                    .tracking(0.5)
+            }
         }
     }
 
     // MARK: - Children table
 
-    /// Every PID in the group; clicking a row focuses it for the
-    /// path/args/threads strip below, with a tinted focused row.
     private var childrenSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                sectionHeader("Processes in this app", systemImage: "square.stack.3d.up", tint: .purple)
-            }
+            sectionHeader("Processes in this app", systemImage: "square.stack.3d.up", tint: .purple)
 
             VStack(spacing: 0) {
                 childrenHeaderRow
@@ -238,8 +239,10 @@ struct ProcessDetailSheet: View {
                     childRow(child, zebra: !idx.isMultiple(of: 2))
                 }
             }
-            .background(.background.tertiary, in: .rect(cornerRadius: 10))
-            .clipShape(.rect(cornerRadius: 10))
+            .padding(4)
+            .peakmonGlassSurface(cornerRadius: 10)
+            .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 10, lineWidth: 0.5)
+            .peakmonSurfaceClip(cornerRadius: 10)
         }
     }
 
@@ -256,7 +259,7 @@ struct ProcessDetailSheet: View {
             Text("MEM")
                 .frame(width: 90, alignment: .trailing)
         }
-        .font(.caption2.weight(.semibold))
+        .font(theme.isPixelArt ? .peakmonPixel(size: 9) : .caption2.weight(.semibold))
         .foregroundStyle(.secondary)
         .padding(.vertical, 9)
         .padding(.horizontal, 14)
@@ -264,42 +267,39 @@ struct ProcessDetailSheet: View {
 
     private func childRow(_ child: ProcessSnapshot, zebra: Bool) -> some View {
         let isFocused = child.pid == focusedPID
-        // Button (not onTapGesture) so the tap never competes with the
-        // enclosing ScrollView's drag — see DashboardProcessesPanel.
         return Button {
             focusedPID = child.pid
         } label: {
             HStack(spacing: 10) {
                 Text(String(child.pid))
-                    .font(.callout.monospacedDigit())
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .callout.monospacedDigit())
                     .foregroundStyle(isFocused ? .primary : .secondary)
                     .frame(width: 70, alignment: .leading)
                 Text(child.ppid > 0 ? String(child.ppid) : "—")
-                    .font(.callout.monospacedDigit())
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .callout.monospacedDigit())
                     .foregroundStyle(.tertiary)
                     .frame(width: 70, alignment: .leading)
                 Text(child.name)
+                    .font(theme.isPixelArt ? .system(size: 12, weight: .medium, design: .monospaced) : .callout)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .foregroundStyle(isFocused ? Color.primary : Color.primary.opacity(0.8))
+                    .foregroundStyle(isFocused ? Color.primary : Color.primary.opacity(0.85))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(String(format: "%.1f%%", child.cpuPercent))
-                    .font(.callout.monospacedDigit())
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .callout.monospacedDigit())
                     .foregroundStyle(DashboardFormatting.cpuTint(child.cpuPercent))
                     .frame(width: 80, alignment: .trailing)
                 Text(DashboardFormatting.bytesShort(Double(child.memoryBytes)))
-                    .font(.callout.monospacedDigit())
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .callout.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .frame(width: 90, alignment: .trailing)
             }
             .padding(.vertical, 6)
             .padding(.horizontal, 14)
             .background(
-                // Tinted underlay marks the row the detail strip is
-                // describing.
                 isFocused
-                    ? AnyShapeStyle(Color.accentColor.opacity(0.18))
-                    : AnyShapeStyle(zebra ? Color.primary.opacity(0.025) : Color.clear),
+                    ? AnyShapeStyle(theme.primaryAccent(for: colorScheme).opacity(0.22))
+                    : AnyShapeStyle(zebra ? Color.primary.opacity(0.035) : Color.clear),
             )
             .contentShape(.rect)
         }
@@ -337,8 +337,9 @@ struct ProcessDetailSheet: View {
                     .buttonStyle(.borderless)
                     .help("Copy path")
                 }
-                .padding(12)
-                .background(.background.tertiary, in: .rect(cornerRadius: 10))
+                .padding(14)
+                .peakmonGlassSurface(cornerRadius: 10)
+                .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 10, lineWidth: 0.5)
             } else {
                 placeholder(detail == nil ? "Loading…" : "Path unavailable (cross-user or kernel process)")
             }
@@ -366,8 +367,9 @@ struct ProcessDetailSheet: View {
                         .padding(.vertical, 2)
                     }
                 }
-                .padding(12)
-                .background(.background.tertiary, in: .rect(cornerRadius: 10))
+                .padding(14)
+                .peakmonGlassSurface(cornerRadius: 10)
+                .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 10, lineWidth: 0.5)
             } else {
                 placeholder(detail == nil ? "Loading…" : "Arguments unavailable (cross-user process)")
             }
@@ -382,11 +384,14 @@ struct ProcessDetailSheet: View {
                 sectionHeader("Mach Threads", systemImage: "rectangle.stack.fill", tint: .indigo)
                 if let t = detail?.threads, !t.isEmpty {
                     Text("\(t.count)")
-                        .font(.caption2.monospacedDigit().weight(.semibold))
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption2.monospacedDigit().weight(.semibold))
                         .foregroundStyle(.indigo)
                         .padding(.horizontal, 6)
-                        .padding(.vertical, 1)
-                        .background(.indigo.opacity(0.12), in: .capsule)
+                        .padding(.vertical, 2)
+                        .background(
+                            .indigo.opacity(0.16),
+                            in: .rect(cornerRadius: theme.resolvedCornerRadius(99)),
+                        )
                 }
             }
 
@@ -396,11 +401,13 @@ struct ProcessDetailSheet: View {
                     Divider().opacity(0.4)
                     ForEach(Array(threads.enumerated()), id: \.element.id) { idx, t in
                         threadRow(t)
-                            .background(idx.isMultiple(of: 2) ? Color.clear : Color.primary.opacity(0.025))
+                            .background(idx.isMultiple(of: 2) ? Color.clear : Color.primary.opacity(0.03))
                     }
                 }
-                .background(.background.tertiary, in: .rect(cornerRadius: 10))
-                .clipShape(.rect(cornerRadius: 10))
+                .padding(4)
+                .peakmonGlassSurface(cornerRadius: 10)
+                .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 10, lineWidth: 0.5)
+                .peakmonSurfaceClip(cornerRadius: 10)
             } else {
                 placeholder(detail == nil ? "Loading…" : "No thread info")
             }
@@ -422,7 +429,7 @@ struct ProcessDetailSheet: View {
             Text("PRI")
                 .frame(width: 40, alignment: .trailing)
         }
-        .font(.caption2.weight(.semibold))
+        .font(theme.isPixelArt ? .peakmonPixel(size: 9) : .caption2.weight(.semibold))
         .foregroundStyle(.secondary)
         .padding(.vertical, 9)
         .padding(.horizontal, 14)
@@ -440,9 +447,13 @@ struct ProcessDetailSheet: View {
                 .foregroundStyle(t.name.isEmpty ? .tertiary : .primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 6) {
-                Circle()
-                    .fill(runStateColor(t.runState))
-                    .frame(width: 6, height: 6)
+                Group {
+                    if theme.usesSharpGeometry {
+                        Rectangle().fill(runStateColor(t.runState)).frame(width: 6, height: 6)
+                    } else {
+                        Circle().fill(runStateColor(t.runState)).frame(width: 6, height: 6)
+                    }
+                }
                 Text(LocalizedStringKey(t.runStateLabel))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.primary)
@@ -473,12 +484,12 @@ struct ProcessDetailSheet: View {
             Image(systemName: "info.circle")
                 .foregroundStyle(.tertiary)
             Text(LocalizedStringKey(text))
-                .font(.callout)
+                .font(theme.isPixelArt ? .peakmonPixel(size: 10.5) : .callout)
                 .foregroundStyle(.secondary)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background.tertiary, in: .rect(cornerRadius: 10))
+        .peakmonGlassSurface(cornerRadius: 10)
     }
 
     private func runStateColor(_ state: Int32) -> Color {

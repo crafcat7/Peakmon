@@ -2,7 +2,8 @@
 //  HistoryEventPanel.swift
 //  Peakmon
 //
-//  Shared anomaly presentation for History and Dashboard.
+//  Shared anomaly presentation for History and Dashboard,
+//  upgraded for Liquid Glass, Minecraft, Terraria, Binding of Isaac, and Metro!
 //
 
 import PeakmonCore
@@ -10,6 +11,8 @@ import PeakmonUI
 import SwiftUI
 
 struct HistoryEventPanel: View {
+    @Environment(\.peakmonTheme) private var theme
+
     let events: [HistoryAnomalyEvent]
     let supportsAnomalies: Bool
     let focusedEventID: UUID?
@@ -32,11 +35,29 @@ struct HistoryEventPanel: View {
         }
     }
 
+    @ViewBuilder
+    private var panelTitle: some View {
+        if theme == .isaac {
+            HStack(spacing: 8) {
+                IsaacParchmentTag(
+                    title: "Anomalies",
+                    systemImage: "exclamationmark.triangle.fill",
+                    tint: .red,
+                )
+                PeakmonPixelSprite("isaac_skull_red", size: 17)
+            }
+        } else {
+            Text("Anomalies")
+                .font(theme.isPixelArt ? .peakmonPixel(size: 12) : .headline)
+                .textCase(theme == .metro ? .lowercase : nil)
+                .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
+                .lineLimit(1)
+        }
+    }
+
     private var compactEmptyPanel: some View {
         HStack(spacing: 10) {
-            Text("Anomalies")
-                .font(.headline)
-                .lineLimit(1)
+            panelTitle
 
             if supportsAnomalies {
                 countBadge
@@ -45,7 +66,7 @@ struct HistoryEventPanel: View {
             Spacer(minLength: 12)
 
             Text(LocalizedStringKey(supportsAnomalies ? "No anomalies in this range" : "Not monitored for anomalies"))
-                .font(.callout)
+                .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .callout)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.82)
@@ -53,18 +74,15 @@ struct HistoryEventPanel: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 13)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .peakmonGlassSurface()
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
-        }
+        .peakmonGlassSurface(role: .banner)
+        .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 14, lineWidth: 0.5)
+        .peakmonSurfaceClip(cornerRadius: 14)
     }
 
     private var expandedPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Anomalies")
-                    .font(.headline)
+                panelTitle
                 Spacer()
                 countBadge
             }
@@ -84,58 +102,77 @@ struct HistoryEventPanel: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .peakmonGlassSurface()
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
-        }
+        .peakmonGlassSurface(role: .processes)
+        .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 14, lineWidth: 0.5)
+        .peakmonSurfaceClip(cornerRadius: 14)
     }
 
     private var countBadge: some View {
-        Text("\(events.count)")
-            .font(.caption.monospacedDigit().weight(.semibold))
-            .foregroundStyle(.secondary)
+        let radius = theme.resolvedCornerRadius(99)
+        return Text("\(events.count)")
+            .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .caption.monospacedDigit().weight(.semibold))
+            .foregroundStyle(theme.isPixelArt ? Color.white.opacity(0.9) : .secondary)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(.quaternary, in: .capsule)
+            .background(
+                theme.isPixelArt ? Color.black.opacity(0.42) : Color.secondary.opacity(0.15),
+                in: .rect(cornerRadius: radius),
+            )
+            .overlay {
+                if theme.usesSharpGeometry {
+                    Rectangle().strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                }
+            }
     }
 }
 
 private struct HistoryEventRow: View {
+    @Environment(\.peakmonTheme) private var theme
     let event: HistoryAnomalyEvent
     let isFocused: Bool
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: event.kind.systemImage)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(event.severity.tint)
-                .padding(7)
-                .background(event.severity.tint.opacity(0.14), in: .rect(cornerRadius: 7))
+        let badgeRadius = theme.resolvedCornerRadius(99)
+        let cardRadius = theme.resolvedCornerRadius(9)
+
+        return HStack(alignment: .top, spacing: 12) {
+            PeakmonIconBadge(
+                systemImage: event.kind.systemImage,
+                tint: event.severity.tint,
+                boxSize: 24,
+                glyphSize: 12,
+            )
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 12) {
                     HStack(spacing: 8) {
                         Text(LocalizedStringKey(event.kind.title))
-                            .font(.subheadline.weight(.semibold))
+                            .font(theme.isPixelArt ? .peakmonPixel(size: 11) : .subheadline.weight(.semibold))
+                            .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                             .lineLimit(1)
                             .truncationMode(.tail)
                         Text(LocalizedStringKey(event.severity.title))
-                            .font(.caption2.weight(.semibold))
+                            .font(theme.isPixelArt ? .peakmonPixel(size: 9) : .caption2.weight(.semibold))
                             .foregroundStyle(event.severity.tint)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(event.severity.tint.opacity(0.12), in: .capsule)
+                            .background(event.severity.tint.opacity(0.16), in: .rect(cornerRadius: badgeRadius))
+                            .overlay {
+                                if theme.usesSharpGeometry {
+                                    Rectangle().strokeBorder(event.severity.tint.opacity(0.55), lineWidth: 1)
+                                }
+                            }
                     }
 
                     Spacer(minLength: 16)
 
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(LocalizedStringKey(peakValueText))
-                            .font(.callout.monospacedDigit().weight(.medium))
+                            .font(theme.isPixelArt ? .peakmonPixel(size: 11) : .callout.monospacedDigit().weight(.medium))
+                            .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                             .lineLimit(1)
                         Text(timeRange)
-                            .font(.caption2.monospacedDigit())
+                            .font(theme.isPixelArt ? .peakmonPixel(size: 9) : .caption2.monospacedDigit())
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -154,13 +191,13 @@ private struct HistoryEventRow: View {
         .padding(.horizontal, 9)
         .padding(.vertical, 11)
         .background(
-            isFocused ? Color.primary.opacity(0.025) : Color.clear,
-            in: .rect(cornerRadius: 9),
+            isFocused ? Color.primary.opacity(0.05) : Color.clear,
+            in: .rect(cornerRadius: cardRadius),
         )
         .overlay(alignment: .leading) {
             if isFocused {
-                Capsule()
-                    .fill(event.severity.tint.opacity(0.72))
+                RoundedRectangle(cornerRadius: badgeRadius)
+                    .fill(event.severity.tint.opacity(0.82))
                     .frame(width: 3)
                     .padding(.vertical, 10)
             }
@@ -174,7 +211,8 @@ private struct HistoryEventRow: View {
     }
 
     private var processAttribution: some View {
-        ViewThatFits(in: .horizontal) {
+        let radius = theme.resolvedCornerRadius(8)
+        return ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
                 processAttributionLabel
 
@@ -197,33 +235,45 @@ private struct HistoryEventRow: View {
         .padding(.horizontal, 9)
         .padding(.vertical, 7)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.primary.opacity(0.045), in: .rect(cornerRadius: 8))
+        .background(
+            theme.isPixelArt ? Color.black.opacity(0.28) : Color.primary.opacity(0.045),
+            in: .rect(cornerRadius: radius),
+        )
+        .overlay {
+            if theme.usesSharpGeometry {
+                Rectangle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+            }
+        }
     }
 
     private var processAttributionLabel: some View {
         Label("Possible causes", systemImage: "person.2.fill")
-            .font(.caption2.weight(.semibold))
+            .font(theme.isPixelArt ? .peakmonPixel(size: 9) : .caption2.weight(.semibold))
             .foregroundStyle(.secondary)
             .fixedSize()
     }
 
     private func processChip(_ process: HistoryAnomalyProcessSnapshot) -> some View {
-        HStack(spacing: 5) {
+        let radius = theme.resolvedCornerRadius(99)
+        return HStack(spacing: 5) {
             Text(process.name)
                 .font(.caption2.weight(.medium))
                 .lineLimit(1)
                 .truncationMode(.middle)
             Text(processMetric(process))
-                .font(.caption2.monospacedDigit().weight(.medium))
+                .font(theme.isPixelArt ? .peakmonPixel(size: 8.5) : .caption2.monospacedDigit().weight(.medium))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(.background.opacity(0.72), in: .capsule)
+        .background(
+            theme.isPixelArt ? Color.black.opacity(0.45) : Color.primary.opacity(0.06),
+            in: .rect(cornerRadius: radius),
+        )
         .overlay {
-            Capsule()
-                .stroke(Color.primary.opacity(0.07), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: radius)
+                .stroke(Color.primary.opacity(0.14), lineWidth: theme.isPixelArt ? 1.0 : 0.5)
         }
     }
 

@@ -3,35 +3,25 @@
 //  Peakmon
 //
 //  Settings-page widgets that visualise the user's `MenuBarSegment`
-//  selection: a live pill that mimics the system status bar, plus a
-//  checkbox row used inside the segment list.
+//  selection, adapting container geometry and controls to PeakmonTheme.
 //
 
 import PeakmonCore
+import PeakmonUI
 import SwiftUI
 
-/// Renders the live menu bar label inside a dark pill so the user
-/// sees exactly what their selection looks like in the system bar.
 struct MenuBarLivePreview: View {
     let segments: [MenuBarSegment]
     let store: MetricsStore
 
     @Environment(\.cardSettings) private var cardSettings
+    @Environment(\.peakmonTheme) private var theme
     @Environment(HistoryIssuesStore.self) private var historyIssuesStore
 
     var body: some View {
-        // Wrap the pill in a horizontal ScrollView so the preview's
-        // intrinsic width never feeds back into NavigationSplitView's
-        // column-sizing pass. Without this, adding every segment grows
-        // the pill past the window's ideal width and SwiftUI compensates
-        // by shrinking the sidebar column to near-zero.
-        //
-        // GeometryReader supplies the viewport width as a `minWidth`
-        // on the inner HStack so:
-        //  - short selections: HStack stretches to viewport width,
-        //    the two Spacers centre the pill;
-        //  - long selections: HStack falls back to the pill's own
-        //    intrinsic width, Spacers collapse, and ScrollView pans.
+        let boxRadius = theme.resolvedCornerRadius(8)
+        let pillRadius = theme.resolvedCornerRadius(99)
+
         GeometryReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 0) {
@@ -45,10 +35,16 @@ struct MenuBarLivePreview: View {
                                 startPoint: .top,
                                 endPoint: .bottom,
                             ),
-                            in: .capsule,
+                            in: .rect(cornerRadius: pillRadius),
                         )
                         .overlay {
-                            Capsule().stroke(Color.white.opacity(0.08), lineWidth: 0.5)
+                            RoundedRectangle(cornerRadius: pillRadius)
+                                .stroke(
+                                    theme == .terraria
+                                        ? Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.55)
+                                        : Color.white.opacity(0.18),
+                                    lineWidth: theme.isPixelArt ? 1.3 : 0.8,
+                                )
                         }
                     Spacer(minLength: 0)
                 }
@@ -58,10 +54,30 @@ struct MenuBarLivePreview: View {
         }
         .frame(height: 42)
         .frame(maxWidth: .infinity)
-        .background(
-            Color.gray.opacity(0.08),
-            in: .rect(cornerRadius: 8),
-        )
+        .background {
+            switch theme {
+            case .liquidGlass:
+                RoundedRectangle(cornerRadius: boxRadius)
+                    .fill(Color.gray.opacity(0.08))
+            case .isaac:
+                let shape = IsaacWobblyRectShape(seed: 61, amplitude: 1.0)
+                ZStack {
+                    shape.fill(Color.black.opacity(0.32))
+                    shape.stroke(Color(red: 0.05, green: 0.03, blue: 0.03), lineWidth: 2.0)
+                }
+            case .minecraft, .terraria:
+                let shape = VoxelNotchedRectShape(notch: 2.5)
+                ZStack {
+                    shape.fill(Color.black.opacity(0.32))
+                    shape.stroke(theme == .terraria ? Color(red: 0.96, green: 0.78, blue: 0.30).opacity(0.45) : Color.black.opacity(0.8), lineWidth: 1.5)
+                }
+            case .metro:
+                ZStack {
+                    Rectangle().fill(Color.black.opacity(0.28))
+                    Rectangle().strokeBorder(Color.white.opacity(0.20), lineWidth: 1.0)
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -69,7 +85,7 @@ struct MenuBarLivePreview: View {
         if segments.isEmpty {
             Text("Peakmon")
                 .foregroundStyle(.white.opacity(0.85))
-                .font(.system(size: 12, weight: .medium))
+                .font(theme.isPixelArt ? .peakmonPixel(size: 11) : .system(size: 12, weight: .medium))
         } else {
             HStack(spacing: 6) {
                 ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
@@ -99,10 +115,8 @@ struct MenuBarLivePreview: View {
     }
 }
 
-/// A checkbox row representing a single segment option. Displays an
-/// optional drag handle (`line.3.horizontal`) when the row lives in a
-/// reorderable list.
 struct MenuBarSegmentRow: View {
+    @Environment(\.peakmonTheme) private var theme
     let segment: MenuBarSegment
     let isSelected: Bool
     var showsDragHandle: Bool = false
@@ -115,9 +129,7 @@ struct MenuBarSegmentRow: View {
         HStack(spacing: 12) {
             Button(action: onToggle) {
                 HStack(spacing: 12) {
-                    Image(systemName: isSelected ? "minus.circle.fill" : "plus.circle.fill")
-                        .font(.system(size: 17, weight: .regular))
-                        .foregroundStyle(isSelected ? Color.red.opacity(0.85) : Color.accentColor)
+                    actionBadge
                         .frame(width: 22)
 
                     Image(systemName: segment.systemImage)
@@ -126,7 +138,7 @@ struct MenuBarSegmentRow: View {
                         .frame(width: 20)
 
                     Text(LocalizedStringKey(segment.title))
-                        .font(.system(size: 13))
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 10.5) : .system(size: 13))
                         .foregroundStyle(.primary)
 
                     Spacer()
@@ -151,17 +163,29 @@ struct MenuBarSegmentRow: View {
         .onHover { isHovering = $0 }
         .animation(.easeInOut(duration: 0.12), value: isHovering)
     }
+
+    @ViewBuilder
+    private var actionBadge: some View {
+        if theme == .liquidGlass {
+            Image(systemName: isSelected ? "minus.circle.fill" : "plus.circle.fill")
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(isSelected ? Color.red.opacity(0.85) : Color.accentColor)
+        } else {
+            let fill = isSelected ? Color(red: 0.72, green: 0.16, blue: 0.18) : (theme == .metro ? (Color(hex: "#0078D7") ?? .blue) : Color(red: 0.22, green: 0.56, blue: 0.26))
+            ZStack {
+                Rectangle().fill(fill)
+                Rectangle().strokeBorder(theme == .metro ? Color.white.opacity(0.75) : Color.black.opacity(0.85), lineWidth: 1.4)
+                Image(systemName: isSelected ? "minus" : "plus")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundStyle(.white)
+            }
+            .frame(width: 17, height: 17)
+        }
+    }
 }
 
-/// A titled, bordered container that hosts segment rows. Layout is a
-/// plain `VStack + ForEach` (no `List`) so there is no extra padding
-/// or inner scroll view — the container hugs its content tightly.
-///
-/// When `reorderable` is true the rows expose SwiftUI 14 drag-and-
-/// drop affordances (`.draggable` + `.dropDestination`) that call
-/// `onMove(source, target)` to insert `source` immediately before
-/// `target`.
 struct MenuBarSegmentList: View {
+    @Environment(\.peakmonTheme) private var theme
     let title: String
     let items: [MenuBarSegment]
     let emptyHint: String?
@@ -174,9 +198,9 @@ struct MenuBarSegmentList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(LocalizedStringKey(title))
-                .font(.caption.weight(.semibold))
+                .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-                .textCase(.uppercase)
+                .textCase(theme == .metro ? .lowercase : .uppercase)
                 .padding(.leading, 4)
 
             container
@@ -184,7 +208,8 @@ struct MenuBarSegmentList: View {
     }
 
     private var container: some View {
-        Group {
+        let radius = theme.resolvedCornerRadius(10)
+        return Group {
             if items.isEmpty, let hint = emptyHint {
                 Text(LocalizedStringKey(hint))
                     .font(.system(size: 12))
@@ -196,10 +221,33 @@ struct MenuBarSegmentList: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background(Color.gray.opacity(0.06), in: .rect(cornerRadius: 10))
-        .overlay {
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
+        .background {
+            switch theme {
+            case .liquidGlass:
+                RoundedRectangle(cornerRadius: radius)
+                    .fill(Color.gray.opacity(0.06))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: radius)
+                            .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
+                    }
+            case .isaac:
+                let shape = IsaacWobblyRectShape(seed: 77, amplitude: 1.0)
+                ZStack {
+                    shape.fill(Color.black.opacity(0.28))
+                    shape.stroke(Color(red: 0.05, green: 0.03, blue: 0.03), lineWidth: 2.0)
+                }
+            case .minecraft, .terraria:
+                let shape = VoxelNotchedRectShape(notch: 2.5)
+                ZStack {
+                    shape.fill(Color.black.opacity(0.28))
+                    shape.stroke(theme == .terraria ? Color(red: 0.96, green: 0.78, blue: 0.30).opacity(0.45) : Color.black.opacity(0.75), lineWidth: 1.5)
+                }
+            case .metro:
+                ZStack {
+                    Rectangle().fill(Color.black.opacity(0.22))
+                    Rectangle().strokeBorder(Color.white.opacity(0.18), lineWidth: 1.0)
+                }
+            }
         }
     }
 
@@ -208,7 +256,7 @@ struct MenuBarSegmentList: View {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, segment in
                 row(for: segment)
                 if index < items.count - 1 {
-                    Divider().padding(.leading, 50)
+                    PeakmonDivider().padding(.leading, 50)
                 }
             }
         }

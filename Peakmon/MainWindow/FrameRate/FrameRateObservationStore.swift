@@ -26,6 +26,18 @@ final class FrameRateObservationStore {
     private(set) var message: String?
     private(set) var elapsed: TimeInterval = 0
 
+    init(
+        previewSession: FrameRateObservationSession? = nil,
+        elapsed: TimeInterval = 0,
+        statusTitle: String = "Not started",
+    ) {
+        if let previewSession {
+            self.session = previewSession
+            self.elapsed = elapsed
+            self.statusTitle = statusTitle
+        }
+    }
+
     private enum Phase { case idle, preparing, observing, stopping }
     private var phase: Phase = .idle
     @ObservationIgnored private var task: Task<Void, Never>?

@@ -44,7 +44,7 @@ struct DashboardDiskCard: View {
     private var summary: some View {
         VStack(alignment: .leading, spacing: dashboardSummarySpacing) {
             Text(DashboardFormatting.rateHeadline(throughputTotal))
-                .font(.system(size: dashboardRateHeadlineNumberSize, weight: .bold, design: .rounded).monospacedDigit())
+                .peakmonHeroNumber(size: dashboardRateHeadlineNumberSize)
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
 

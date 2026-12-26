@@ -25,6 +25,10 @@ private struct MenuBarLabel: View {
 
     @AppStorage(MenuBarComposition.storageKey)
     private var segmentsRaw = MenuBarComposition.encode(MenuBarComposition.defaultSegments)
+    @AppStorage(PeakmonTheme.storageKey)
+    private var themeRawValue = PeakmonTheme.default.rawValue
+    @AppStorage(PeakmonTheme.useThemePaletteKey)
+    private var useThemePalette = true
     @CardTintStorage(.cpu) private var cpuTint
     @CardTintStorage(.memory) private var memoryTint
     @CardTintStorage(.disk) private var diskTint
@@ -32,20 +36,22 @@ private struct MenuBarLabel: View {
     @CardTintStorage(.gpu) private var gpuTint
     @CardTintStorage(.power) private var powerTint
 
-    /// Snapshot of the 6 tints that menu-bar graph segments may
-    /// reference. Materialised lazily so the property wrappers above
-    /// stay the single source of truth.
-    private var tints: [CardTintSlot: Color] {
-        [
+    private var activeTheme: PeakmonTheme {
+        PeakmonTheme(rawValue: themeRawValue) ?? .default
+    }
+
+    private func tints(usesLightText: Bool) -> [CardTintSlot: Color] {
+        let scheme: ColorScheme = usesLightText ? .dark : .light
+        let base: [CardTintSlot: Color] = [
             .cpu: cpuTint, .memory: memoryTint, .disk: diskTint,
             .network: networkTint, .gpu: gpuTint, .power: powerTint,
         ]
+        guard useThemePalette, activeTheme != .liquidGlass else { return base }
+        return Dictionary(uniqueKeysWithValues: base.map { slot, fallback in
+            (slot, activeTheme.slotColor(for: slot.rawValue, fallback: fallback, colorScheme: scheme))
+        })
     }
 
-    /// Cached rasterised label. Recomputed only when the source data
-    /// actually changes, so the menu-bar refresh loop costs ~0 % CPU
-    /// when metrics are stable. Boxed in a reference type so the body
-    /// getter can mutate it without violating SwiftUI's pure-body rule.
     @State private var cache = MenuBarLabelCache()
     @ObservedObject private var foreground = StatusBarForeground.shared
 
@@ -55,17 +61,19 @@ private struct MenuBarLabel: View {
 
     var body: some View {
         let items = segments
-        let tints = self.tints
         let palette = foreground.palette()
+        let tints = tints(usesLightText: palette.usesLightText)
+        let theme = activeTheme
         let signature = MenuBarLabelSignature.make(
             store: store,
             items: items,
             tints: tints,
             usesLightText: palette.usesLightText,
             appearanceGeneration: palette.generation,
+            themeRawValue: theme.rawValue,
         )
         let image = cache.image(for: signature) {
-            render(items: items, tints: tints, palette: palette)
+            render(items: items, tints: tints, palette: palette, theme: theme)
         }
 
         return Group {
@@ -87,6 +95,7 @@ private struct MenuBarLabel: View {
         items: [MenuBarSegment],
         tints: [CardTintSlot: Color],
         palette: StatusBarPalette,
+        theme: PeakmonTheme,
     ) -> NSImage? {
         guard !items.isEmpty else { return nil }
 
@@ -95,7 +104,7 @@ private struct MenuBarLabel: View {
                 if index > 0 {
                     Rectangle()
                         .fill(palette.divider)
-                        .frame(width: 0.5, height: 16)
+                        .frame(width: theme.isPixelArt ? 1.0 : 0.5, height: 16)
                 }
                 MenuBarSegmentBlock(
                     segment: segment,
@@ -104,10 +113,13 @@ private struct MenuBarLabel: View {
                 )
             }
         }
-        .font(.system(size: 11, weight: .medium).monospacedDigit())
+        .font(theme.isPixelArt
+              ? .system(size: 11, weight: .bold, design: .monospaced).monospacedDigit()
+              : .system(size: 11, weight: .medium).monospacedDigit())
         .foregroundStyle(palette.foreground)
         .frame(height: 22)
         .fixedSize()
+        .environment(\.peakmonTheme, theme)
         .environment(\.locale, AppLanguage.current.locale)
 
         let renderer = ImageRenderer(content: composed)
@@ -155,14 +167,11 @@ final class MenuBarLabelCache {
     }
 }
 
-/// Compact, value-equatable fingerprint of every input that affects the
-/// rasterised menu-bar label. When two signatures match, the previously
-/// cached `NSImage` can be reused without re-running the SwiftUI
-/// renderer.
 struct MenuBarLabelSignature: Equatable {
     let segments: [MenuBarSegment]
     let usesLightText: Bool
     let appearanceGeneration: Int
+    let themeRawValue: String
     let tints: [String]      // [cpu, memory, disk, network, gpu, power] hex
     let latestValues: [Double]
     let historyHashes: [Int]
@@ -171,6 +180,7 @@ struct MenuBarLabelSignature: Equatable {
         segments == other.segments
             && usesLightText == other.usesLightText
             && appearanceGeneration == other.appearanceGeneration
+            && themeRawValue == other.themeRawValue
             && tints == other.tints
     }
 
@@ -182,6 +192,7 @@ struct MenuBarLabelSignature: Equatable {
         historyIssuesStore: HistoryIssuesStore? = nil,
         usesLightText: Bool,
         appearanceGeneration: Int,
+        themeRawValue: String = PeakmonTheme.default.rawValue,
     ) -> Self {
         var latests: [Double] = []
         var historyHashes: [Int] = []
@@ -226,17 +237,13 @@ struct MenuBarLabelSignature: Equatable {
             }
         }
 
-        // Stable ordering by `CardTintSlot.allCases` so signature
-        // equality compares apples to apples across calls. The 2
-        // dashboard-only slots (battery/processes) are absent from
-        // `tints` and serialise as empty strings, which is fine: their
-        // absence is itself constant for menu-bar rendering.
         let tintHexes = CardTintSlot.allCases.map { tints[$0]?.hexString ?? "" }
 
         return MenuBarLabelSignature(
             segments: items,
             usesLightText: usesLightText,
             appearanceGeneration: appearanceGeneration,
+            themeRawValue: themeRawValue,
             tints: tintHexes,
             latestValues: latests,
             historyHashes: historyHashes,

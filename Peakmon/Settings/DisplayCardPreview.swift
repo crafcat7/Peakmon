@@ -2,14 +2,15 @@
 //  DisplayCardPreview.swift
 //  Peakmon
 //
-//  Lightweight Popover layout preview and drag target. It deliberately
-//  avoids live metric views so dragging does not invalidate collectors,
-//  charts, or AppStorage-heavy configuration sections on every frame.
+//  Lightweight Popover layout preview and drag target, styled
+//  dynamically via PeakmonTheme.
 //
 
+import PeakmonUI
 import SwiftUI
 
 struct DisplayCardPreview: View {
+    @Environment(\.peakmonTheme) private var theme
     @Binding var order: [CardTintSlot]
     let visibility: [CardTintSlot: Bool]
     let tints: [CardTintSlot: Color]
@@ -17,6 +18,7 @@ struct DisplayCardPreview: View {
     @State private var dropTarget: CardTintSlot?
 
     var body: some View {
+        let outerRadius = theme.resolvedCornerRadius(12)
         VStack(alignment: .leading, spacing: 10) {
             VStack(spacing: 10) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
@@ -24,10 +26,18 @@ struct DisplayCardPreview: View {
                 }
             }
             .padding(12)
-            .background(previewBackground, in: .rect(cornerRadius: 12))
+            .background(
+                theme.isPixelArt
+                    ? AnyShapeStyle(Color.black.opacity(0.30))
+                    : AnyShapeStyle(previewBackground),
+                in: .rect(cornerRadius: outerRadius),
+            )
             .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: outerRadius)
+                    .stroke(
+                        theme.isPixelArt ? Color.black.opacity(0.65) : Color.gray.opacity(0.18),
+                        lineWidth: theme.isPixelArt ? 1.5 : 0.5,
+                    )
             }
 
             Text("Drag to reorder. Metric cards stay paired; Battery and Processes remain full width.")
@@ -107,8 +117,6 @@ struct DisplayCardPreview: View {
         }
     }
 
-    /// Insert after the target when dragging forward and before it
-    /// when dragging backward, making horizontal pair swaps symmetric.
     private func move(source: CardTintSlot, near target: CardTintSlot) {
         guard let fromIndex = order.firstIndex(of: source),
               let toIndex = order.firstIndex(of: target),
@@ -124,29 +132,34 @@ struct DisplayCardPreview: View {
 }
 
 private struct DisplayCardThumbnail: View {
+    @Environment(\.peakmonTheme) private var theme
     let slot: CardTintSlot
     let tint: Color
     let isVisible: Bool
     let isDropTarget: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(tint.opacity(isVisible ? 0.18 : 0.08))
-                    .frame(width: 30, height: 30)
-                Image(systemName: slot.systemImage)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(isVisible ? tint : Color.secondary)
-            }
+        let radius = theme.resolvedCornerRadius(8)
+        let role = PeakmonCardRole.infer(systemImage: slot.systemImage, title: slot.title)
+
+        return HStack(spacing: 10) {
+            PeakmonIconBadge(
+                systemImage: slot.systemImage,
+                tint: isVisible ? tint : .gray,
+                boxSize: 26,
+                glyphSize: 13,
+                role: role,
+            )
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(LocalizedStringKey(slot.title))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(theme.isPixelArt
+                          ? .peakmonPixel(size: 10.5)
+                          : .system(size: 13, weight: .semibold))
                     .lineLimit(1)
                 if !isVisible {
                     Text("Hidden")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 8.5) : .system(size: 10, weight: .medium))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -161,14 +174,15 @@ private struct DisplayCardThumbnail: View {
         .padding(.vertical, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            Color(nsColor: .controlBackgroundColor).opacity(isVisible ? 1 : 0.55),
-            in: .rect(cornerRadius: 8),
+            (theme.isPixelArt ? Color.black.opacity(0.42) : Color(nsColor: .controlBackgroundColor))
+                .opacity(isVisible ? 1 : 0.55),
+            in: .rect(cornerRadius: radius),
         )
         .overlay {
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: radius)
                 .stroke(
-                    isDropTarget ? Color.accentColor : Color.gray.opacity(0.16),
-                    lineWidth: isDropTarget ? 1.5 : 0.5,
+                    isDropTarget ? tint : Color.gray.opacity(theme.isPixelArt ? 0.32 : 0.16),
+                    lineWidth: isDropTarget ? 1.8 : (theme.isPixelArt ? 1.2 : 0.5),
                 )
         }
         .opacity(isVisible ? 1 : 0.85)

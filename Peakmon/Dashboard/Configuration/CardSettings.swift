@@ -3,27 +3,10 @@
 //  Peakmon
 //
 //  Centralised access to every card's persisted preferences
-//  (visibility, tint, and order) so call sites no longer hand-roll one
-//  `@CardVisibilityStorage` / `@CardTintStorage`
-//  per slot per view.
-//
-//  Why a struct of closures instead of `@Observable`?
-//  --------------------------------------------------
-//  The underlying storage is `@AppStorage`, which is a SwiftUI
-//  property wrapper that observes `UserDefaults` only inside a `View`.
-//  Wrapping it inside an `@Observable` class would require manual
-//  KVO/Notification plumbing and reintroduces drift risk. Instead we
-//  keep the property wrappers in a single container view —
-//  `CardSettingsScope` — which exposes them as closures through the
-//  environment. SwiftUI invalidates that view and its children when
-//  any `@AppStorage`-backed key changes, so dependents re-evaluate
-//  automatically without any observation glue.
-//
-//  Read access goes through `settings.visibility(slot) / tint(slot)`;
-//  write access through the corresponding bindings so SwiftUI controls
-//  (`Toggle`, `ColorPicker`) keep working.
+//  (visibility, tint, order) plus active PeakmonTheme propagation.
 //
 
+import PeakmonUI
 import SwiftUI
 
 @MainActor
@@ -58,10 +41,6 @@ extension EnvironmentValues {
 }
 
 extension CardSettings {
-    /// Inert fallback used when no `CardSettingsScope` is in the
-    /// ancestor chain — returns factory defaults and discards writes.
-    /// Should never be hit in production; exists only to satisfy the
-    /// `EnvironmentKey.defaultValue` requirement.
     @MainActor
     static let placeholder = CardSettings(
         visibility: { $0.visibilityDefault },
@@ -76,15 +55,11 @@ extension CardSettings {
 
 // MARK: - Scope container
 
-/// Holds the per-slot `@CardXxxStorage` wrappers in a single view and
-/// injects a `CardSettings` into its subtree via the environment.
-///
-/// Place this once near the app root, wrapping every consumer
-/// (`DashboardView`, `SettingsView`, `MenuBarLabel`). When any
-/// underlying `@AppStorage` key changes, SwiftUI re-evaluates this
-/// view, rebuilds the closure tuple, and propagates the new values to
-/// every descendant that reads `\.cardSettings`.
 struct CardSettingsScope<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(PeakmonTheme.storageKey) private var themeRawValue = PeakmonTheme.default.rawValue
+    @AppStorage(PeakmonTheme.useThemePaletteKey) private var useThemePalette = true
+
     @CardVisibilityStorage(.cpu) private var showCPU
     @CardVisibilityStorage(.memory) private var showMemory
     @CardVisibilityStorage(.battery) private var showBattery
@@ -113,12 +88,36 @@ struct CardSettingsScope<Content: View>: View {
         self.content = content
     }
 
-    var body: some View {
-        content().environment(\.cardSettings, makeSettings())
+    private var activeTheme: PeakmonTheme {
+        PeakmonTheme(rawValue: themeRawValue) ?? .default
     }
 
-    private func makeSettings() -> CardSettings {
-        CardSettings(
+    var body: some View {
+        let effectiveScheme: ColorScheme = activeTheme.usesDarkWorldCanvas ? .dark : colorScheme
+        content()
+            .environment(\.peakmonTheme, activeTheme)
+            .environment(\.colorScheme, effectiveScheme)
+            .preferredColorScheme(activeTheme.usesDarkWorldCanvas ? .dark : nil)
+            .environment(\.cardSettings, makeSettings(theme: activeTheme, effectiveScheme: effectiveScheme))
+    }
+
+    private func storedTint(for slot: CardTintSlot) -> Color {
+        switch slot {
+        case .cpu: cpuTint
+        case .memory: memoryTint
+        case .battery: batteryTint
+        case .disk: diskTint
+        case .network: networkTint
+        case .processes: processesTint
+        case .gpu: gpuTint
+        case .power: powerTint
+        }
+    }
+
+    private func makeSettings(theme: PeakmonTheme, effectiveScheme: ColorScheme) -> CardSettings {
+        let scheme = effectiveScheme
+        let applyPalette = useThemePalette && theme != .liquidGlass
+        return CardSettings(
             visibility: { slot in
                 return switch slot {
                 case .cpu: showCPU
@@ -132,16 +131,9 @@ struct CardSettingsScope<Content: View>: View {
                 }
             },
             tint: { slot in
-                switch slot {
-                case .cpu: cpuTint
-                case .memory: memoryTint
-                case .battery: batteryTint
-                case .disk: diskTint
-                case .network: networkTint
-                case .processes: processesTint
-                case .gpu: gpuTint
-                case .power: powerTint
-                }
+                let fallback = storedTint(for: slot)
+                guard applyPalette else { return fallback }
+                return theme.slotColor(for: slot.rawValue, fallback: fallback, colorScheme: scheme)
             },
             visibilityBinding: { slot in
                 return switch slot {

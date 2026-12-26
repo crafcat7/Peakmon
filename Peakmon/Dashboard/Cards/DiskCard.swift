@@ -34,10 +34,7 @@ struct DiskCard: View {
             ],
             accessory: {
                 Text(DashboardFormatting.rateHeadline(totalRate))
-                    .font(.title3.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .contentTransition(.numericText(value: totalRate))
-                    .animation(.smooth, value: totalRate)
+                    .peakmonHeroNumber(size: 17)
             },
             chart: {
                 MetricSparklineView(

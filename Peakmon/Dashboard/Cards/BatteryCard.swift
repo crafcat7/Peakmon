@@ -22,6 +22,7 @@ struct BatteryCard: View {
 
     @Environment(MetricsStore.self) private var store
     @Environment(\.cardSettings) private var cardSettings
+    @Environment(\.peakmonTheme) private var theme
 
     private var tint: Color { cardSettings.tint(.battery) }
     private var sample: MetricSample? { store.latest(for: .batteryLevel) }
@@ -169,14 +170,16 @@ struct BatteryCard: View {
         tint: Color,
         minimumWidth: CGFloat = 96,
     ) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        let onLiveTile = (theme == .metro)
+        return VStack(alignment: .leading, spacing: 2) {
             Text(LocalizedStringKey(label))
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(.secondary)
-                .textCase(.uppercase)
+                .font(theme.isPixelArt ? .peakmonPixel(size: 8.5) : .caption2.weight(.medium))
+                .foregroundStyle(onLiveTile ? Color.white.opacity(0.76) : .secondary)
+                .textCase(theme == .metro ? .lowercase : .uppercase)
             Text(value)
-                .font(.callout.monospacedDigit().weight(.medium))
-                .foregroundStyle(tint)
+                .font(theme.isPixelArt ? .peakmonPixel(size: 11) : .callout.monospacedDigit().weight(onLiveTile ? .light : .medium))
+                .foregroundStyle(onLiveTile ? .white : tint)
+                .shadow(color: theme.isPixelArt ? .black.opacity(0.88) : .clear, radius: 0, x: 1, y: 1)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }

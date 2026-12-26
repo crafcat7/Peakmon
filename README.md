@@ -45,7 +45,7 @@ brew install crafcat7/cellar/peakmon
 
 **Frame Rate** — a dedicated page after History for a 60-second desktop or application observation. Start and stop collection, mark moments of interest, and review the recorded trend. Collection continues when you switch pages or hide the window; finished results remain until you change the target or start again.
 
-**Customization** — enable or disable the menu bar and popover, toggle and reorder dashboard cards, pick per-card accent colors, and choose which metrics appear in the menu bar.
+**Customization** — enable or disable the menu bar and popover, toggle and reorder dashboard cards, pick per-card accent colors, choose which metrics appear in the menu bar, and switch between five visual themes (**Liquid Glass**, **Minecraft**, **Terraria**, **Binding of Isaac**, and **Microsoft Metro** Live Tiles) engineered for low-overhead always-on foreground display.
 
 ## Data sources
 

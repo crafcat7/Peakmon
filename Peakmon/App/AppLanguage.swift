@@ -23,13 +23,17 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
         Locale(identifier: rawValue)
     }
 
-    var displayName: LocalizedStringKey {
+    var displayNameKey: String {
         switch self {
         case .english:
             "English"
         case .simplifiedChinese:
             "Simplified Chinese"
         }
+    }
+
+    var displayName: LocalizedStringKey {
+        LocalizedStringKey(displayNameKey)
     }
 
     static var current: Self {

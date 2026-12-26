@@ -3,8 +3,7 @@
 //  Peakmon
 //
 //  Popover memory status card: current utilisation, used capacity,
-//  and the kernel pressure band. Memory changes slowly enough that a
-//  tiny sparkline adds less value than an explicit pressure state.
+//  and the kernel pressure band.
 //
 
 import PeakmonCore
@@ -14,23 +13,25 @@ import SwiftUI
 struct MemoryCard: View {
     @Environment(MetricsStore.self) private var store
     @Environment(\.cardSettings) private var cardSettings
+    @Environment(\.peakmonTheme) private var theme
 
     private var tint: Color { cardSettings.tint(.memory) }
     private var used: Double { store.value(for: .memoryUsed) }
     private var usedPercent: Double { store.value(for: .memoryUsedPercent) }
 
-    /// Discrete kernel VM-pressure level (1 normal / 2 warning /
-    /// 4 urgent / 8 critical). Nil while the collector has not yet
-    /// shipped a sample (only on the very first tick after launch).
     private var pressureLevel: Int? {
         store.latest(for: .memoryPressureLevel).map { Int($0.value) }
     }
 
-    /// Kernel pressure colour used by the status dot and label. The
-    /// percentage remains primary text while normal and only
-    /// adopts the warning colour once pressure escalates.
     private var pressureStateTint: Color {
-        switch pressureLevel {
+        if theme == .metro {
+            return switch pressureLevel {
+            case 2: .yellow
+            case 4, 8: .orange
+            default: .white
+            }
+        }
+        return switch pressureLevel {
         case 2: .yellow
         case 4, 8: .red
         default: .green
@@ -38,7 +39,8 @@ struct MemoryCard: View {
     }
 
     private var usedValueTint: Color {
-        pressureLevel == nil || pressureLevel == 1 ? .primary : pressureStateTint
+        if theme == .metro { return .white }
+        return pressureLevel == nil || pressureLevel == 1 ? .primary : pressureStateTint
     }
 
     private var pressureLabel: String {
@@ -57,10 +59,7 @@ struct MemoryCard: View {
             tint: tint,
             accessory: {
                 Text("\(usedPercent, specifier: "%.0f")%")
-                    .font(.title3.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(usedValueTint)
-                    .contentTransition(.numericText(value: usedPercent))
-                    .animation(.smooth, value: usedPercent)
+                    .peakmonHeroNumber(size: 18)
             },
             body: {
                 memoryStatus
@@ -70,26 +69,34 @@ struct MemoryCard: View {
     }
 
     private var memoryStatus: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let onMetro = theme == .metro
+        return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text(DashboardFormatting.bytes(used))
-                    .font(.title3.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(tint)
+                    .font(theme.isPixelArt
+                          ? .peakmonPixel(size: 13.5)
+                          : (onMetro ? .system(size: 21, weight: .light).monospacedDigit() : .title3.monospacedDigit().weight(.semibold)))
+                    .foregroundStyle(onMetro ? Color.white : tint)
+                    .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                 Text("used")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
+                    .foregroundStyle(onMetro ? Color.white.opacity(0.78) : .secondary)
             }
 
             HStack(spacing: 7) {
                 Text("Pressure")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
+                    .foregroundStyle(onMetro ? Color.white.opacity(0.78) : .secondary)
                 Spacer(minLength: 8)
-                Circle()
-                    .fill(pressureStateTint)
-                    .frame(width: 8, height: 8)
+                Group {
+                    if theme.usesSharpGeometry {
+                        Rectangle().fill(pressureStateTint).frame(width: 8, height: 8)
+                    } else {
+                        Circle().fill(pressureStateTint).frame(width: 8, height: 8)
+                    }
+                }
                 Text(LocalizedStringKey(pressureLabel))
-                    .font(.callout.weight(.semibold))
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 11) : .callout.weight(.semibold))
                     .foregroundStyle(usedValueTint)
             }
         }

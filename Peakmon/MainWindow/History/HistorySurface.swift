@@ -2,7 +2,8 @@
 //  HistorySurface.swift
 //  Peakmon
 //
-//  Local diagnostics timeline for recent system history.
+//  Local diagnostics timeline for recent system history, fully themed
+//  across Liquid Glass, Minecraft, Terraria, Binding of Isaac, and Metro!
 //
 
 import PeakmonCore
@@ -26,14 +27,32 @@ struct HistorySurface: View {
 
     @Binding var range: HistoryRange
     @Binding var selectedDefinition: HistoryMetricDefinition
-    @State private var snapshot = HistorySnapshot.empty
+    private let visibilityOverride: Bool?
+
+    @State private var snapshot: HistorySnapshot
     @State private var isRefreshing = false
     @State private var visibility = MainWindowVisibility.shared
     @State private var lastScrolledNavigationRevision = -1
 
+    init(
+        range: Binding<HistoryRange>,
+        selectedDefinition: Binding<HistoryMetricDefinition>,
+        initialSnapshot: HistorySnapshot = .empty,
+        visibilityOverride: Bool? = nil,
+    ) {
+        _range = range
+        _selectedDefinition = selectedDefinition
+        _snapshot = State(initialValue: initialSnapshot)
+        self.visibilityOverride = visibilityOverride
+    }
+
+    private var isSurfaceActive: Bool {
+        visibilityOverride ?? visibility.isMainWindowActive
+    }
+
     var body: some View {
         Group {
-            if visibility.isMainWindowActive {
+            if isSurfaceActive {
                 activeContent
             } else {
                 Color.clear
@@ -42,7 +61,7 @@ struct HistorySurface: View {
         .onDisappear {
             runtime.historyVisible = false
         }
-        .onChange(of: visibility.isMainWindowActive, initial: true) { _, value in
+        .onChange(of: isSurfaceActive, initial: true) { _, value in
             runtime.historyVisible = value
         }
         .onChange(of: issuesStore.navigationRevision, initial: true) { _, _ in
@@ -50,7 +69,7 @@ struct HistorySurface: View {
             selectedDefinition = focusedMetric
         }
         .task(id: refreshKey) {
-            guard visibility.isMainWindowActive else { return }
+            guard visibilityOverride == nil, visibility.isMainWindowActive else { return }
             await refreshLoop(for: range)
         }
     }
@@ -97,7 +116,7 @@ struct HistorySurface: View {
     }
 
     private var refreshKey: String {
-        "\(range.rawValue)-\(selectedDefinition.rawValue)-\(visibility.isMainWindowActive)"
+        "\(range.rawValue)-\(selectedDefinition.rawValue)-\(isSurfaceActive)"
     }
 
     private var focusScrollKey: String {
@@ -159,15 +178,34 @@ struct HistorySurface: View {
     }
 }
 
+private extension HistoryMetricDefinition {
+    var cardRole: PeakmonCardRole {
+        switch self {
+        case .cpu: .cpu
+        case .memory: .memory
+        case .power: .power
+        case .gpu: .gpu
+        case .disk: .disk
+        case .network: .network
+        case .temperature: .power
+        case .fan: .generic
+        }
+    }
+}
+
 private extension HistoryMetricSnapshot {
-    var sparklineSeries: [HistoryTimeSparklineSeries] {
-        visibleSeries.map {
-            HistoryTimeSparklineSeries(
-                id: $0.definition.kind.rawValue,
-                label: $0.definition.label,
-                buckets: $0.buckets,
-                color: $0.definition.tint.color,
-                fillOpacity: visibleSeries.count > 1 ? 0.08 : 0.14,
+    func sparklineSeries(for theme: PeakmonTheme, onLiveTile: Bool = false) -> [HistoryTimeSparklineSeries] {
+        let metroPalette: [Color] = [.white, Color.white.opacity(0.70), Color(hex: "#FFE082") ?? .yellow]
+        return visibleSeries.enumerated().map { idx, item in
+            let color: Color = (theme == .metro && onLiveTile)
+                ? metroPalette[min(idx, metroPalette.count - 1)]
+                : item.definition.tint.themedColor(for: theme)
+            return HistoryTimeSparklineSeries(
+                id: item.definition.kind.rawValue,
+                label: item.definition.label,
+                buckets: item.buckets,
+                color: color,
+                fillOpacity: visibleSeries.count > 1 ? 0.12 : 0.18,
             )
         }
     }
@@ -186,6 +224,46 @@ extension HistoryMetricTint {
         case .cyan: .cyan
         case .pink: .pink
         case .purple: .purple
+        }
+    }
+
+    func themedColor(for theme: PeakmonTheme) -> Color {
+        switch theme {
+        case .liquidGlass:
+            return color
+        case .minecraft:
+            return switch self {
+            case .blue, .cyan, .teal: Color(hex: "#4CC8FF") ?? .cyan
+            case .green, .mint: Color(hex: "#58EC4C") ?? .green
+            case .orange: Color(hex: "#FFAA26") ?? .orange
+            case .red, .pink: Color(hex: "#F24040") ?? .red
+            case .indigo, .purple: Color(hex: "#B06CFF") ?? .purple
+            }
+        case .terraria:
+            return switch self {
+            case .blue, .cyan, .teal: Color(hex: "#4CC3FF") ?? .cyan
+            case .green, .mint: Color(hex: "#52E888") ?? .green
+            case .orange: Color(hex: "#FFC43D") ?? .yellow
+            case .red, .pink: Color(hex: "#FF5C8D") ?? .pink
+            case .indigo, .purple: Color(hex: "#B578FF") ?? .purple
+            }
+        case .isaac:
+            return switch self {
+            case .blue, .cyan, .teal: Color(hex: "#5CB8F8") ?? .cyan
+            case .green, .mint: Color(hex: "#58D454") ?? .green
+            case .orange: Color(hex: "#E8A838") ?? .orange
+            case .red, .pink: Color(hex: "#E03238") ?? .red
+            case .indigo, .purple: Color(hex: "#9E7CE8") ?? .purple
+            }
+        case .metro:
+            return switch self {
+            case .blue, .indigo: Color(hex: "#0078D7") ?? .blue
+            case .cyan, .teal, .mint: Color(hex: "#00ABA9") ?? .teal
+            case .green: Color(hex: "#16B85E") ?? .green
+            case .orange: Color(hex: "#DA532C") ?? .orange
+            case .red, .pink: Color(hex: "#E81123") ?? .red
+            case .purple: Color(hex: "#8E6CEF") ?? .purple
+            }
         }
     }
 }
@@ -219,6 +297,9 @@ extension HistoryRange {
 }
 
 private struct HistoryMetricPicker: View {
+    @Environment(\.peakmonTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
+
     let metrics: [HistoryMetricSummary]
     @Binding var selection: HistoryMetricDefinition
     @Binding var range: HistoryRange
@@ -229,33 +310,35 @@ private struct HistoryMetricPicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                Label("System timeline", systemImage: "chart.xyaxis.line")
-                    .font(.headline)
+                headerTitle
 
                 Spacer(minLength: 12)
 
-                Picker("Range", selection: $range) {
-                    ForEach(HistoryRange.allCases, id: \.self) { item in
-                        Text(LocalizedStringKey(item.displayName)).tag(item)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 160)
+                rangeSwitcher
 
                 Button(action: onRefresh) {
                     Image(systemName: "arrow.clockwise")
-                        .frame(width: 24, height: 24)
+                        .font(.system(size: 12, weight: .semibold))
+                        .frame(width: 26, height: 26)
+                        .background(
+                            theme.isPixelArt ? Color.black.opacity(0.38) : Color.clear,
+                            in: .rect(cornerRadius: theme.resolvedCornerRadius(7)),
+                        )
+                        .overlay {
+                            if theme.isPixelArt {
+                                Rectangle().strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                            }
+                        }
                         .rotationEffect(isRefreshing ? .degrees(360) : .zero)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
                 .disabled(isRefreshing)
                 .help("Refresh")
             }
 
             ViewThatFits(in: .horizontal) {
                 metricRow(Array(HistoryMetricDefinition.allCases))
-                    .frame(minWidth: 1_120)
+                    .frame(minWidth: 1_260)
 
                 VStack(spacing: 8) {
                     metricRow(Array(HistoryMetricDefinition.allCases.prefix(4)))
@@ -264,10 +347,88 @@ private struct HistoryMetricPicker: View {
             }
         }
         .padding(16)
-        .peakmonGlassSurface()
+        .peakmonGlassSurface(role: .banner)
+        .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 14, lineWidth: 0.5)
+        .peakmonSurfaceClip(cornerRadius: 14)
+    }
+
+    @ViewBuilder
+    private var headerTitle: some View {
+        if theme == .isaac {
+            HStack(spacing: 8) {
+                IsaacParchmentTag(
+                    title: "System timeline",
+                    systemImage: "chart.xyaxis.line",
+                    tint: theme.primaryAccent(for: colorScheme),
+                )
+                PeakmonPixelSprite("isaac_chest", size: 21)
+            }
+        } else {
+            HStack(spacing: 8) {
+                PeakmonIconBadge(
+                    systemImage: "chart.xyaxis.line",
+                    tint: theme.primaryAccent(for: colorScheme),
+                    boxSize: 22,
+                    glyphSize: 11,
+                    role: .disk,
+                )
+                Text("System timeline")
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 12.5) : .headline)
+                    .textCase(theme == .metro ? .lowercase : nil)
+                    .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
+            }
+        }
+    }
+
+    private var rangeSwitcher: some View {
+        let radius = theme.resolvedCornerRadius(99)
+        let accent = theme.primaryAccent(for: colorScheme)
+
+        return HStack(spacing: 3) {
+            ForEach(HistoryRange.allCases, id: \.self) { item in
+                let isSelected = range == item
+                Button {
+                    range = item
+                } label: {
+                    Text(LocalizedStringKey(item.displayName))
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .system(size: 12, weight: isSelected ? .semibold : .medium))
+                        .foregroundStyle(isSelected
+                            ? (theme == .minecraft ? Color(red: 1.0, green: 0.88, blue: 0.36) : Color.primary)
+                            : Color.secondary)
+                        .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 5)
+                        .background {
+                            if isSelected {
+                                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                                    .fill(theme == .minecraft ? Color(red: 0.30, green: 0.21, blue: 0.13) : accent.opacity(0.20))
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: radius, style: .continuous)
+                                            .strokeBorder(accent.opacity(theme == .liquidGlass ? 0.25 : 0.85), lineWidth: theme == .liquidGlass ? 0.6 : 1.5)
+                                    }
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .background(
+            theme.isPixelArt ? Color.black.opacity(0.42) : Color.secondary.opacity(0.10),
+            in: .rect(cornerRadius: radius),
+        )
         .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
+            if theme.usesSharpGeometry {
+                Rectangle()
+                    .strokeBorder(
+                        theme == .terraria
+                            ? Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.55)
+                            : Color.black.opacity(0.65),
+                        lineWidth: 1.5,
+                    )
+                    .allowsHitTesting(false)
+            }
         }
     }
 
@@ -284,7 +445,7 @@ private struct HistoryMetricPicker: View {
                     metricCard(for: definition)
                 }
                 .buttonStyle(HistoryMetricPickerButtonStyle(
-                    tint: definition.tint.color,
+                    tint: definition.tint.themedColor(for: theme),
                     isSelected: selection == definition,
                 ))
                 .frame(maxWidth: .infinity)
@@ -296,26 +457,32 @@ private struct HistoryMetricPicker: View {
         let metric = metrics.first { $0.definition == definition }
         let isSelected = selection == definition
         let hasData = metric != nil
+        let tint = definition.tint.themedColor(for: theme)
 
         return HStack(spacing: 9) {
-            Image(systemName: definition.systemImage)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(hasData ? definition.tint.color : .secondary)
-                .frame(width: 26, height: 26)
-                .background(
-                    (hasData ? definition.tint.color : Color.gray).opacity(isSelected ? 0.18 : 0.10),
-                    in: .rect(cornerRadius: 7),
-                )
+            PeakmonIconBadge(
+                systemImage: definition.systemImage,
+                tint: hasData ? tint : .gray,
+                boxSize: 22,
+                glyphSize: 11,
+                role: definition.cardRole,
+            )
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(LocalizedStringKey(definition.title))
-                    .font(.caption.weight(isSelected ? .semibold : .medium))
+                    .font(theme.isPixelArt
+                          ? .peakmonPixel(size: 9.5)
+                          : .caption.weight(isSelected ? .semibold : .medium))
                     .foregroundStyle(hasData ? .secondary : .tertiary)
+                    .textCase(theme == .metro ? .lowercase : nil)
                     .lineLimit(1)
 
                 Text(metricHeadline(for: metric, definition: definition))
-                    .font(.callout.monospacedDigit().weight(.semibold))
+                    .font(theme.isPixelArt
+                          ? .peakmonPixel(size: 11.5)
+                          : .callout.monospacedDigit().weight(.semibold))
                     .foregroundStyle(hasData ? .primary : .secondary)
+                    .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
             }
@@ -323,7 +490,7 @@ private struct HistoryMetricPicker: View {
             Spacer(minLength: 0)
         }
         .contentShape(Rectangle())
-        .padding(.horizontal, 9)
+        .padding(.horizontal, 10)
         .padding(.vertical, 9)
     }
 
@@ -337,98 +504,243 @@ private struct HistoryMetricPicker: View {
 }
 
 private struct HistoryMetricPickerButtonStyle: ButtonStyle {
+    @Environment(\.peakmonTheme) private var theme
     let tint: Color
     let isSelected: Bool
 
     func makeBody(configuration: Configuration) -> some View {
+        let radius = theme.resolvedCornerRadius(10)
         configuration.label
-            .background(backgroundColor(isPressed: configuration.isPressed), in: .rect(cornerRadius: 10))
-            .overlay {
-                if isSelected || configuration.isPressed {
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(tint.opacity(configuration.isPressed ? 0.45 : 0.30), lineWidth: 0.7)
+            .background(
+                backgroundColor(isPressed: configuration.isPressed),
+                in: .rect(cornerRadius: radius),
+            )
+            .overlay(alignment: .leading) {
+                if theme == .metro, isSelected {
+                    Rectangle().fill(tint).frame(width: 3)
                 }
             }
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
+            .overlay {
+                borderOverlay(radius: radius, isPressed: configuration.isPressed)
+            }
+            .scaleEffect(configuration.isPressed && !theme.isPixelArt ? 0.985 : 1)
+    }
+
+    @ViewBuilder
+    private func borderOverlay(radius: CGFloat, isPressed: Bool) -> some View {
+        switch theme {
+        case .liquidGlass:
+            if isSelected || isPressed {
+                RoundedRectangle(cornerRadius: radius)
+                    .stroke(tint.opacity(isPressed ? 0.45 : 0.30), lineWidth: 0.7)
+            }
+        case .minecraft:
+            ZStack {
+                Rectangle()
+                    .strokeBorder(
+                        isSelected ? Color(red: 0.38, green: 0.88, blue: 0.24) : Color.black.opacity(0.72),
+                        lineWidth: isSelected ? 2.0 : 1.5,
+                    )
+                if isSelected {
+                    Rectangle()
+                        .inset(by: 2)
+                        .strokeBorder(Color(red: 1.0, green: 0.88, blue: 0.36).opacity(0.75), lineWidth: 1)
+                }
+            }
+        case .terraria:
+            Rectangle()
+                .strokeBorder(
+                    isSelected
+                        ? Color(red: 0.96, green: 0.78, blue: 0.30)
+                        : Color(red: 0.50, green: 0.58, blue: 0.82).opacity(0.28),
+                    lineWidth: isSelected ? 1.8 : 1.0,
+                )
+        case .isaac:
+            Rectangle()
+                .strokeBorder(
+                    isSelected
+                        ? Color(red: 0.88, green: 0.78, blue: 0.62)
+                        : Color(red: 0.06, green: 0.04, blue: 0.04),
+                    lineWidth: isSelected ? 2.0 : 1.5,
+                )
+        case .metro:
+            Rectangle()
+                .strokeBorder(
+                    isSelected ? tint.opacity(0.65) : Color.primary.opacity(0.10),
+                    lineWidth: isSelected ? 1.5 : 1.0,
+                )
+        }
     }
 
     private func backgroundColor(isPressed: Bool) -> Color {
-        if isPressed {
-            return tint.opacity(isSelected ? 0.20 : 0.12)
+        switch theme {
+        case .minecraft:
+            return isSelected ? Color(red: 0.28, green: 0.20, blue: 0.13) : Color.black.opacity(0.34)
+        case .terraria:
+            return isSelected ? tint.opacity(0.22) : Color(red: 0.06, green: 0.08, blue: 0.20).opacity(0.45)
+        case .isaac:
+            return isSelected ? Color(red: 0.18, green: 0.13, blue: 0.12) : Color.black.opacity(0.24)
+        case .liquidGlass, .metro:
+            if isPressed {
+                return tint.opacity(isSelected ? 0.20 : 0.12)
+            }
+            return isSelected ? tint.opacity(0.13) : Color.clear
         }
-        return isSelected ? tint.opacity(0.13) : Color.clear
     }
 }
 
 private struct HistoryMetricDetailPanel: View {
+    @Environment(\.peakmonTheme) private var theme
+
     let metric: HistoryMetricSnapshot?
     let definition: HistoryMetricDefinition
     let range: HistoryRange
     let capturedAt: Date
 
-    private var visibleSeries: [HistoryMetricSeriesSnapshot] {
-        metric?.visibleSeries ?? []
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 12) {
-                Image(systemName: definition.systemImage)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(definition.tint.color)
-                    .frame(width: 34, height: 34)
-                    .background(definition.tint.color.opacity(0.15), in: .rect(cornerRadius: 8))
+        let role = definition.cardRole
+        let themedTint = definition.tint.themedColor(for: theme)
 
-                Text(LocalizedStringKey(definition.title))
-                    .font(.title3.weight(.semibold))
-                    .lineLimit(1)
-
-                Spacer()
-            }
+        return VStack(alignment: .leading, spacing: theme == .minecraft ? 16 : 14) {
+            detailHeader(role: role, tint: themedTint)
 
             if let metric {
                 HistoryMetricHero(metric: metric, definition: definition)
 
                 HistoryTimeSparklineView(
-                    series: metric.sparklineSeries,
+                    series: metric.sparklineSeries(for: theme, onLiveTile: role.metroLiveTileColor != nil),
                     range: range,
                     capturedAt: capturedAt,
                     mode: definition.chartMode,
                     unit: definition.unit,
-                    lineWidth: 2,
+                    lineWidth: 2.2,
                     yMin: 0,
                     yMax: definition.yMax,
                     thresholdBands: definition.thresholdBands,
                 )
-                .frame(minHeight: 270)
+                .frame(height: 284)
 
-                Divider().opacity(0.45)
+                panelDivider
 
                 HistorySamplingDiagnosticsStrip(
                     diagnostics: metric.diagnostics(in: range, at: capturedAt),
                 )
             } else {
                 VStack(spacing: 10) {
-                    Image(systemName: "chart.xyaxis.line")
-                        .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                    PeakmonIconBadge(
+                        systemImage: "chart.xyaxis.line",
+                        tint: themedTint,
+                        boxSize: 32,
+                        glyphSize: 16,
+                        role: role,
+                    )
                     Text("No data in this range")
-                        .font(.callout.weight(.medium))
+                        .font(theme.isPixelArt ? .peakmonPixel(size: 11.5) : .callout.weight(.medium))
                         .foregroundStyle(.secondary)
                 }
-                .frame(maxWidth: .infinity, minHeight: 342, alignment: .center)
+                .frame(maxWidth: .infinity, minHeight: 332, alignment: .center)
             }
         }
-        .padding(20)
+        .padding(.top, theme == .minecraft ? 9.5 : (theme.isPixelArt ? 12 : 20))
+        .padding(.horizontal, 20)
+        .padding(.bottom, 18)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .peakmonGlassSurface(
-            tint: definition.tint.color,
+            tint: themedTint,
             tintOpacity: 0.08,
+            showsMaterialHeader: true,
+            role: role,
         )
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.gray.opacity(0.18), lineWidth: 0.5)
+        .environment(\.peakmonCardRole, role)
+        .peakmonSurfaceStroke(Color.gray.opacity(0.18), cornerRadius: 14, lineWidth: 0.5)
+        .peakmonSurfaceClip(cornerRadius: 14)
+    }
+
+    @ViewBuilder
+    private func detailHeader(role: PeakmonCardRole, tint: Color) -> some View {
+        switch theme {
+        case .minecraft:
+            HStack(spacing: 0) {
+                HStack(spacing: 7) {
+                    PeakmonIconBadge(
+                        systemImage: definition.systemImage,
+                        tint: tint,
+                        boxSize: 17,
+                        glyphSize: 10,
+                        role: role,
+                    )
+                    Text(LocalizedStringKey(definition.title))
+                        .peakmonCardTitle()
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(role.minecraftBodyColor(isDark: true))
+                .overlay {
+                    ZStack {
+                        Rectangle().strokeBorder(Color.black.opacity(0.92), lineWidth: 2)
+                        Rectangle().inset(by: 2).strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
+                    }
+                }
+                Spacer()
+            }
+            .frame(height: 29)
+
+        case .isaac:
+            HStack(spacing: 10) {
+                IsaacParchmentTag(
+                    title: definition.title,
+                    systemImage: definition.systemImage,
+                    tint: tint,
+                )
+                PeakmonPixelSprite(role.isaacPrimarySpriteName, size: 24)
+                Spacer()
+            }
+            .frame(height: 30)
+
+        case .terraria:
+            HStack(spacing: 9) {
+                PeakmonIconBadge(
+                    systemImage: definition.systemImage,
+                    tint: tint,
+                    boxSize: 20,
+                    glyphSize: 11,
+                    role: role,
+                )
+                Text(LocalizedStringKey(definition.title))
+                    .peakmonCardTitle()
+                PeakmonPixelSprite("tr_star_full", size: 13)
+                PeakmonPixelSprite("tr_potion_mana", size: 14)
+                Spacer()
+            }
+
+        case .liquidGlass, .metro:
+            HStack(alignment: .center, spacing: 11) {
+                PeakmonIconBadge(
+                    systemImage: definition.systemImage,
+                    tint: tint,
+                    boxSize: 30,
+                    glyphSize: 14,
+                    role: role,
+                )
+                Text(LocalizedStringKey(definition.title))
+                    .font(theme == .metro ? .title3.weight(.light) : .title3.weight(.semibold))
+                    .textCase(theme == .metro ? .lowercase : nil)
+                    .lineLimit(1)
+                Spacer()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var panelDivider: some View {
+        if theme == .terraria {
+            Rectangle().fill(Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.32)).frame(height: 1)
+        } else if theme == .isaac {
+            Rectangle().fill(Color.black.opacity(0.50)).frame(height: 1.5)
+        } else if theme == .minecraft {
+            Rectangle().fill(Color.white.opacity(0.14)).frame(height: 1)
+        } else {
+            Divider().opacity(0.45)
         }
     }
 }
@@ -446,40 +758,49 @@ private extension HistoryMetricSnapshot {
 }
 
 private struct HistoryMetricHero: View {
+    @Environment(\.peakmonTheme) private var theme
     let metric: HistoryMetricSnapshot
     let definition: HistoryMetricDefinition
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 26) {
+        HStack(alignment: .firstTextBaseline, spacing: 28) {
             if showsTotalHeadline {
                 stat(
                     label: "Latest total",
                     value: metric.historyHeadline,
-                    size: 38,
-                    weight: .bold,
+                    size: 36,
+                    isPrimaryHero: true,
                     color: .primary,
                 )
             }
 
+            let onMetroLiveTile = (theme == .metro && definition.cardRole.metroLiveTileColor != nil)
             if metric.visibleSeries.count > 1 {
                 ForEach(metric.visibleSeries) { item in
                     stat(
                         label: item.definition.label,
                         value: item.latest,
                         size: showsTotalHeadline ? 20 : 30,
-                        color: item.definition.tint.color,
+                        isPrimaryHero: !showsTotalHeadline,
+                        color: onMetroLiveTile ? .white : item.definition.tint.themedColor(for: theme),
                     )
                 }
             } else {
                 stat(
                     label: "Latest",
                     value: metric.latest,
-                    size: 38,
-                    weight: .bold,
+                    size: 36,
+                    isPrimaryHero: true,
                     color: .primary,
                 )
-                stat(label: "Average", value: metric.average)
-                stat(label: "Peak", value: metric.peak, color: definition.tint.color)
+                stat(label: "Average", value: metric.average, size: 20, isPrimaryHero: false)
+                stat(
+                    label: "Peak",
+                    value: metric.peak,
+                    size: 20,
+                    isPrimaryHero: false,
+                    color: onMetroLiveTile ? .white : definition.tint.themedColor(for: theme),
+                )
             }
 
             Spacer(minLength: 0)
@@ -497,27 +818,40 @@ private struct HistoryMetricHero: View {
         label: String,
         value: Double?,
         size: CGFloat = 20,
-        weight: Font.Weight = .semibold,
+        isPrimaryHero: Bool = false,
         color: Color = .primary,
     ) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(LocalizedStringKey(label))
-                .font(.caption)
+                .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
                 .foregroundStyle(.secondary)
-            Text(formatMetricValue(value, unit: definition.unit))
-                .font(.system(size: size, weight: weight, design: .rounded).monospacedDigit())
-                .foregroundStyle(color)
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
+                .textCase(theme == .metro ? .lowercase : nil)
+
+            if isPrimaryHero {
+                Text(formatMetricValue(value, unit: definition.unit))
+                    .peakmonHeroNumber(size: size)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+            } else {
+                Text(formatMetricValue(value, unit: definition.unit))
+                    .font(theme.isPixelArt
+                          ? .peakmonPixel(size: size * 0.72)
+                          : .system(size: size, weight: theme == .metro ? .light : .semibold, design: theme == .metro ? .default : .rounded).monospacedDigit())
+                    .foregroundStyle(color)
+                    .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+            }
         }
     }
 }
 
 private struct HistorySamplingDiagnosticsStrip: View {
+    @Environment(\.peakmonTheme) private var theme
     let diagnostics: HistoryMetricDiagnostics
 
     var body: some View {
-        HStack(spacing: 18) {
+        HStack(spacing: 20) {
             item(label: "Coverage", value: coverageText)
             item(label: "Samples", value: "\(diagnostics.sampleCount)")
             item(label: "Max gap", value: durationText(diagnostics.longestGap))
@@ -545,8 +879,9 @@ private struct HistorySamplingDiagnosticsStrip: View {
             Text(value)
                 .foregroundStyle(.primary)
                 .monospacedDigit()
+                .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
         }
-        .font(.caption.weight(.medium))
+        .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption.weight(.medium))
         .lineLimit(1)
         .minimumScaleFactor(0.82)
     }

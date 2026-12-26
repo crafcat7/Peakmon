@@ -3,66 +3,31 @@
 //  Peakmon
 //
 //  Shared 3-slot chrome for every dashboard metric card: header,
-//  headline, detail (flexes), footer. The rigid layout makes each
-//  card in the grid look like a sibling, gives identical chrome
-//  (padding / hairline / corner radius), and reduces a new card to
-//  filling three closures.
-//
-//  Height alignment: each card uses a fixed target height
-//  (`min/ideal/maxHeight`) so `HStack` rows stay aligned without
-//  asking for unbounded vertical flex. Footer content is anchored in
-//  a reserved bottom slot so row dividers stay on the same baseline.
+//  headline, detail (flexes), footer — supporting Liquid Glass,
+//  Minecraft block plaques, Terraria ruby-filigree RPG bars,
+//  Binding of Isaac torn fibrous parchment scraps + item pedestal sprites,
+//  and authentic full-bleed Windows 8 / Windows Phone Metro Live Tiles!
 //
 
 import PeakmonUI
 import SwiftUI
 
-/// Disk and network rates are bursty, so the dashboard keeps a
-/// shorter visual window for those high-churn charts. The popover
-/// and detailed mini charts can still ask for the full history.
 let dashboardRateSparklineSampleLimit = 60
-
-/// Shared safe height for the four information-dense dashboard
-/// cards. The content needs this much room to keep footer/detail
-/// rows off the rounded bottom edge; the surrounding dashboard
-/// chrome is compacted separately so Disk / Network still move up.
 let dashboardCardMinHeight: CGFloat = 300
-
 let dashboardPerCoreChartHeight: CGFloat = 46
-
-/// Disk and network cards carry fewer independent facts than CPU,
-/// memory, GPU, and power. A compact height keeps the rate row from
-/// looking unfinished after duplicate throughput stats are removed.
 let dashboardRateCardMinHeight: CGFloat = 220
 
-/// Shared type and spacing rhythm for every dashboard summary.
-/// Keeping these values together prevents six cards from drifting
-/// into subtly different baselines and vertical density.
-let dashboardSummarySpacing: CGFloat = 7
+let dashboardSummarySpacing: CGFloat = 6
 let dashboardHeadlineUnitSpacing: CGFloat = 5
 let dashboardHeadlineNumberSize: CGFloat = 42
 let dashboardRateHeadlineNumberSize: CGFloat = 38
 let dashboardMetricBarTopPadding: CGFloat = 2
-
-/// A shared pause between the primary summary and the one supporting
-/// visual below it. Keeping this vertical rhythm identical prevents
-/// the eye from zig-zagging between unrelated left/right regions.
-let dashboardDetailTopPadding: CGFloat = 12
-
-/// Bottom inset for the reserved footer slot. The footer should read
-/// as anchored to the card bottom, not floating above it.
+let dashboardDetailTopPadding: CGFloat = 9
 let dashboardCardBottomPadding: CGFloat = 20
-
-/// All large cards reserve the same footer slot so the divider above
-/// CPU / Memory / GPU footers lands on the same baseline in a row.
 let dashboardCardFooterContentHeight: CGFloat = 34
+let dashboardCardFooterSpacing: CGFloat = 8
+let dashboardCardFooterBlockHeight: CGFloat = 43
 
-let dashboardCardFooterSpacing: CGFloat = 9
-
-let dashboardCardFooterBlockHeight: CGFloat = 44
-
-/// Visual role assigned by the Bento grid. The role controls card
-/// chrome without coupling individual metric views to window width.
 enum DashboardCardSizeClass: Sendable {
     case hero
     case regular
@@ -89,18 +54,34 @@ extension EnvironmentValues {
     }
 }
 
-/// Compact section caption shared by the denser dashboard details.
-/// Uppercase + tracking creates the reference panel hierarchy while
-/// leaving metric values and the existing tint palette untouched.
 struct DashboardSectionLabel: View {
+    @Environment(\.peakmonTheme) private var theme
     let title: String
 
     var body: some View {
         Text(LocalizedStringKey(title))
-            .font(.system(size: 10, weight: .bold))
-            .tracking(0.5)
-            .foregroundStyle(.secondary)
-            .textCase(.uppercase)
+            .font(theme.isPixelArt
+                  ? .peakmonPixel(size: 9.5)
+                  : .system(size: 10.5, weight: theme == .metro ? .semibold : .bold))
+            .tracking(theme == .metro ? 0.2 : 0.5)
+            .foregroundStyle(sectionColor)
+            .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
+            .textCase(theme == .metro ? .lowercase : .uppercase)
+    }
+
+    private var sectionColor: Color {
+        switch theme {
+        case .terraria:
+            Color(red: 0.96, green: 0.80, blue: 0.42)
+        case .minecraft:
+            Color(red: 0.88, green: 0.85, blue: 0.80)
+        case .isaac:
+            Color(red: 0.88, green: 0.80, blue: 0.67)
+        case .metro:
+            Color.white.opacity(0.82)
+        case .liquidGlass:
+            Color.secondary
+        }
     }
 }
 
@@ -112,9 +93,11 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
     let showsFooter: Bool
     let showsFooterDivider: Bool
     let isEmphasized: Bool
+    let hudMeterFraction: Double?
 
     @Environment(\.dashboardCardTargetHeight) private var targetHeight
     @Environment(\.dashboardCardSizeClass) private var sizeClass
+    @Environment(\.peakmonTheme) private var theme
 
     @ViewBuilder var headline: () -> Headline
     @ViewBuilder var detail: () -> Detail
@@ -128,6 +111,7 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
         showsFooter: Bool? = nil,
         showsFooterDivider: Bool = true,
         isEmphasized: Bool = false,
+        hudMeterFraction: Double? = nil,
         @ViewBuilder headline: @escaping () -> Headline,
         @ViewBuilder detail: @escaping () -> Detail = { EmptyView() },
         @ViewBuilder footer: @escaping () -> Footer = { EmptyView() },
@@ -139,15 +123,21 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
         self.showsFooter = showsFooter ?? (Footer.self != EmptyView.self)
         self.showsFooterDivider = showsFooterDivider
         self.isEmphasized = isEmphasized
+        self.hudMeterFraction = hudMeterFraction
         self.headline = headline
         self.detail = detail
         self.footer = footer
     }
 
+    private var inferredRole: PeakmonCardRole {
+        PeakmonCardRole.infer(systemImage: systemImage, title: title)
+    }
+
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            VStack(alignment: .leading, spacing: 8) {
-                header
+        let role = inferredRole
+        return ZStack(alignment: .topLeading) {
+            VStack(alignment: .leading, spacing: headerBodySpacing) {
+                header(role: role)
 
                 headline()
 
@@ -155,26 +145,49 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
 
                 Spacer(minLength: 0)
             }
-            .padding(.top, contentPadding)
-            .padding(.horizontal, contentPadding)
+            .padding(.top, effectiveTopPadding)
+            .padding(.horizontal, effectiveHorizontalPadding)
             .padding(.bottom, contentBottomPadding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
             footerBlock
-                .padding(.horizontal, contentPadding)
+                .padding(.horizontal, effectiveHorizontalPadding)
                 .offset(y: footerTopOffset)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: resolvedHeight, alignment: .top)
-        .peakmonGlassSurface(tint: isEmphasized ? tint : nil)
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(
-                    isEmphasized ? tint.opacity(0.24) : Color.gray.opacity(0.18),
-                    lineWidth: 0.5,
-                )
+        .peakmonGlassSurface(
+            tint: isEmphasized ? tint : nil,
+            showsMaterialHeader: true,
+            role: role,
+        )
+        .environment(\.peakmonCardRole, role)
+        .peakmonSurfaceStroke(
+            isEmphasized ? tint.opacity(0.24) : Color.gray.opacity(0.18),
+            cornerRadius: 14,
+            lineWidth: 0.5,
+        )
+        .peakmonSurfaceClip(cornerRadius: 14)
+    }
+
+    private var headerBodySpacing: CGFloat {
+        switch theme {
+        case .minecraft: 15
+        case .isaac: 12
+        case .terraria: 11
+        case .metro: 6
+        case .liquidGlass: 8
         }
-        .clipShape(.rect(cornerRadius: 14, style: .continuous))
+    }
+
+    private var effectiveTopPadding: CGFloat {
+        switch theme {
+        case .minecraft: 9.5
+        case .isaac: 10
+        case .terraria: 11
+        case .metro: 14
+        case .liquidGlass: contentPadding
+        }
     }
 
     private var hasFooter: Bool {
@@ -185,14 +198,22 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
         targetHeight ?? minHeight
     }
 
+    private var effectiveHorizontalPadding: CGFloat {
+        theme.isPixelArt ? contentPadding + 3 : (theme == .metro ? 16 : contentPadding)
+    }
+
+    private var effectiveBottomInset: CGFloat {
+        theme.isPixelArt ? 16 : contentPadding
+    }
+
     private var contentBottomPadding: CGFloat {
         hasFooter
-            ? contentPadding + dashboardCardFooterBlockHeight
-            : contentPadding
+            ? effectiveBottomInset + dashboardCardFooterBlockHeight
+            : effectiveBottomInset
     }
 
     private var footerTopOffset: CGFloat {
-        resolvedHeight - contentPadding - dashboardCardFooterBlockHeight
+        resolvedHeight - effectiveBottomInset - dashboardCardFooterBlockHeight
     }
 
     private var contentPadding: CGFloat {
@@ -203,39 +224,199 @@ struct DashboardMetricCard<Headline: View, Detail: View, Footer: View>: View {
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 7) {
-            Image(systemName: systemImage)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 20, height: 20)
-                .background(tint.opacity(0.13), in: .rect(cornerRadius: 5))
+    @ViewBuilder
+    private func header(role: PeakmonCardRole) -> some View {
+        switch theme {
+        case .minecraft:
+            HStack(spacing: 0) {
+                HStack(spacing: 7) {
+                    PeakmonIconBadge(
+                        systemImage: systemImage,
+                        tint: tint,
+                        boxSize: 17,
+                        glyphSize: 10,
+                        role: role,
+                    )
+                    Text(LocalizedStringKey(title))
+                        .peakmonCardTitle()
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(role.minecraftBodyColor(isDark: true))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 5)
-                        .stroke(tint.opacity(0.20), lineWidth: 0.5)
+                    ZStack {
+                        Rectangle().strokeBorder(Color.black.opacity(0.92), lineWidth: 2)
+                        Rectangle().inset(by: 2).strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
+                    }
+                }
+                Spacer()
+            }
+            .frame(height: 29, alignment: .leading)
+
+        case .terraria:
+            let frac = min(max(hudMeterFraction ?? 0.65, 0.15), 1.0)
+            HStack(spacing: 7) {
+                PeakmonIconBadge(
+                    systemImage: systemImage,
+                    tint: tint,
+                    boxSize: 18,
+                    glyphSize: 10,
+                    role: role,
+                )
+
+                Text(LocalizedStringKey(title))
+                    .peakmonCardTitle()
+                    .lineLimit(1)
+
+                if role == .memory || role == .power {
+                    HStack(spacing: 3) {
+                        if role == .power {
+                            PeakmonPixelSprite("tr_star_full", size: 13)
+                        }
+                        PeakmonPixelSprite("tr_crystal", size: 14)
+                        if role == .memory {
+                            PeakmonPixelSprite("tr_crystal", size: 14)
+                        }
+                    }
+                } else {
+                    PeakmonPixelMeterIcons(
+                        fullSprite: "tr_heart_full",
+                        emptySprite: "tr_heart_empty",
+                        count: sizeClass == .compact ? 4 : 5,
+                        fraction: frac,
+                        iconWidth: 12,
+                        iconHeight: 11,
+                        spacing: 2,
+                    )
+                    .equatable()
                 }
 
-            Text(LocalizedStringKey(title))
-                .font(.system(size: 10, weight: .bold))
-                .tracking(0.55)
-                .textCase(.uppercase)
+                Spacer(minLength: 4)
 
-            Spacer()
+                HStack(spacing: 4) {
+                    if role == .memory || role == .power {
+                        PeakmonPixelMeterIcons(
+                            fullSprite: "tr_heart_full",
+                            emptySprite: "tr_heart_empty",
+                            count: 5,
+                            fraction: frac,
+                            iconWidth: 12,
+                            iconHeight: 11,
+                            spacing: 2,
+                        )
+                        .equatable()
+                        PeakmonPixelSprite("tr_potion_mana", size: 14)
+                    } else {
+                        PeakmonPixelMeterIcons(
+                            fullSprite: "tr_star_full",
+                            emptySprite: "tr_star_empty",
+                            count: sizeClass == .compact ? 4 : 5,
+                            fraction: min(1.0, frac + 0.2),
+                            iconWidth: 12,
+                            iconHeight: 12,
+                            spacing: 2,
+                        )
+                        .equatable()
+                        PeakmonPixelSprite("tr_potion_red", size: 14)
+                    }
+                }
+            }
+
+        case .isaac:
+            HStack(spacing: 10) {
+                IsaacParchmentTag(title: title, systemImage: systemImage, tint: tint)
+                isaacHeaderPedestalSprites(for: role)
+                Spacer(minLength: 4)
+            }
+            .frame(height: 30, alignment: .leading)
+
+        case .metro:
+            // Authentic Windows 8 Live Tile header: lowercase white title on left, monochrome white glyph on right!
+            HStack(spacing: 8) {
+                Text(LocalizedStringKey(title))
+                    .peakmonCardTitle()
+                Spacer()
+                Image(systemName: systemImage)
+                    .font(.system(size: 14, weight: .light))
+                    .foregroundStyle(Color.white.opacity(0.88))
+            }
+
+        case .liquidGlass:
+            HStack(spacing: 7) {
+                PeakmonIconBadge(
+                    systemImage: systemImage,
+                    tint: tint,
+                    boxSize: 20,
+                    glyphSize: 10,
+                    role: role,
+                )
+
+                Text(LocalizedStringKey(title))
+                    .peakmonCardTitle()
+
+                Spacer()
+            }
         }
     }
 
-    /// Renders a divider + footer only when the footer slot has
-    /// content; an `EmptyView` collapses the strip so footerless
-    /// cards don't carry a dangling hairline.
+    @ViewBuilder
+    private func isaacHeaderPedestalSprites(for role: PeakmonCardRole) -> some View {
+        switch role {
+        case .cpu:
+            PeakmonPixelSprite("isaac_d6", size: 25)
+        case .memory:
+            HStack(spacing: 3) {
+                PeakmonPixelSprite("isaac_heart_red", size: 18)
+                PeakmonPixelSprite("isaac_heart_red", size: 18)
+                PeakmonPixelSprite("isaac_heart_soul", size: 18)
+            }
+        case .gpu:
+            PeakmonPixelSprite("isaac_brimstone", size: 25)
+        case .power, .battery:
+            HStack(spacing: 6) {
+                PeakmonPixelSprite("isaac_coin", size: 19)
+                PeakmonPixelSprite("isaac_battery", size: 26)
+            }
+        case .network:
+            HStack(spacing: 6) {
+                PeakmonPixelSprite("isaac_tear", size: 21)
+                PeakmonPixelSprite("isaac_spider", size: 22)
+            }
+        case .disk:
+            HStack(spacing: 6) {
+                PeakmonPixelSprite("isaac_chest", size: 23)
+                PeakmonPixelSprite("isaac_key", size: 23)
+            }
+        case .processes, .banner, .generic:
+            PeakmonPixelSprite("isaac_coin", size: 19)
+        }
+    }
+
     @ViewBuilder
     private var footerBlock: some View {
         if hasFooter {
             VStack(alignment: .leading, spacing: dashboardCardFooterSpacing) {
-                if showsFooterDivider {
-                    Divider().opacity(0.5)
+                if showsFooterDivider || theme.isPixelArt {
+                    if theme == .terraria {
+                        Rectangle()
+                            .fill(Color(red: 0.94, green: 0.75, blue: 0.30).opacity(0.32))
+                            .frame(height: 1)
+                    } else if theme == .isaac {
+                        Rectangle()
+                            .fill(Color.black.opacity(0.45))
+                            .frame(height: 1.5)
+                    } else if theme == .minecraft {
+                        Rectangle()
+                            .fill(Color.white.opacity(0.14))
+                            .frame(height: 1)
+                    } else if theme == .metro {
+                        Rectangle()
+                            .fill(Color.white.opacity(0.22))
+                            .frame(height: 1)
+                    } else {
+                        Divider().opacity(0.5)
+                    }
                 } else {
-                    // Preserve the shared footer baseline while
-                    // removing only the visible separator.
                     Color.clear.frame(height: 1)
                 }
                 footer()
@@ -276,84 +457,60 @@ struct DashboardRateBalanceDetail: View {
 }
 
 private struct DashboardRateBalanceBlock: View {
+    @Environment(\.peakmonTheme) private var theme
     let balance: DashboardRateBalance
 
     var body: some View {
+        let clamped = min(max(balance.fraction, 0), 1)
+        let primaryFill: Color = switch theme {
+        case .minecraft: Color(hex: "#58E84C") ?? .green
+        case .isaac: Color(hex: "#58A6EC") ?? .blue
+        case .metro: .white
+        case .liquidGlass, .terraria: balance.primaryColor
+        }
+
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 DashboardSectionLabel(title: balance.title)
                 Spacer(minLength: 8)
                 if let trailing = balance.trailing {
                     Text(trailing)
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .font(theme.isPixelArt
+                              ? .peakmonPixel(size: 10.5)
+                              : .caption.monospacedDigit())
+                        .foregroundStyle(theme.usesDarkWorldCanvas ? Color.white.opacity(0.92) : .secondary)
+                        .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                         .lineLimit(1)
                 }
             }
 
-            DashboardSplitBar(
-                fraction: balance.fraction,
-                primaryColor: balance.primaryColor,
-                secondaryColor: balance.secondaryColor,
+            PeakmonMultiSegmentBarView(
+                segments: [
+                    .init(fraction: clamped, color: primaryFill),
+                    .init(
+                        fraction: theme != .liquidGlass ? 0 : max(0, 1 - clamped),
+                        color: balance.secondaryColor.opacity(0.45),
+                    ),
+                ],
+                trackColor: balance.secondaryColor.opacity(0.22),
+                height: 6,
+                showsOrnateCrest: true,
             )
-            .frame(height: 6)
 
             HStack(spacing: 16) {
-                balanceItem(
+                MetricChipView(
                     label: balance.primaryLabel,
                     value: balance.primaryValue,
-                    color: balance.primaryColor,
+                    color: theme == .isaac ? (Color(hex: "#D83036") ?? .red) : primaryFill,
                 )
-                balanceItem(
+                MetricChipView(
                     label: balance.secondaryLabel,
                     value: balance.secondaryValue,
-                    color: balance.secondaryColor,
+                    color: theme == .isaac ? (Color(hex: "#58A6EC") ?? .blue) : balance.secondaryColor,
                 )
                 Spacer(minLength: 0)
             }
         }
-        .frame(height: 66, alignment: .topLeading)
-    }
-
-    private func balanceItem(label: String, value: String, color: Color) -> some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(color)
-                .frame(width: 6, height: 6)
-            Text(LocalizedStringKey(label))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .font(.caption.monospacedDigit().weight(.medium))
-                .foregroundStyle(color)
-                .lineLimit(1)
-        }
-        .lineLimit(1)
-    }
-}
-
-private struct DashboardSplitBar: View {
-    let fraction: Double
-    let primaryColor: Color
-    let secondaryColor: Color
-
-    var body: some View {
-        GeometryReader { proxy in
-            let clamped = min(max(fraction, 0), 1)
-            let primaryWidth = proxy.size.width * clamped
-
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(secondaryColor.opacity(0.22))
-                HStack(spacing: 0) {
-                    Rectangle()
-                        .fill(primaryColor)
-                        .frame(width: primaryWidth)
-                    Rectangle()
-                        .fill(secondaryColor.opacity(0.72))
-                }
-                .clipShape(.capsule)
-            }
-        }
+        .frame(height: 68, alignment: .topLeading)
     }
 }

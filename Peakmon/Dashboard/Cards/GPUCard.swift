@@ -42,12 +42,9 @@ struct GPUCard: View {
             }(),
             accessory: {
                 let gpuTemp = store.latest(for: .thermalGPU)?.value
-                VStack(alignment: .trailing, spacing: 0) {
+                VStack(alignment: .trailing, spacing: 1) {
                     Text("\(util, specifier: "%.0f")%")
-                        .font(.title3.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .contentTransition(.numericText(value: util))
-                        .animation(.smooth, value: util)
+                        .peakmonHeroNumber(size: 18)
                     if let gpuTemp, gpuTemp > 0 {
                         Text("\(Int(gpuTemp.rounded()))°C")
                             .font(.caption2.monospacedDigit())

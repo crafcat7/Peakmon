@@ -2,21 +2,17 @@
 //  SettingsSurface.swift
 //  Peakmon
 //
-//  Detail surface for `MainWindowTab.settings`. Hosts a small sub-pill
-//  along the top that switches the `SettingsCategory` pages, reusing
-//  the existing Page views from `SettingsView.swift` verbatim (each
-//  keeps its own `SettingsPage` chrome); this file owns only the picker.
-//
-//  The sub-pill is deliberately smaller and lower-contrast than the
-//  main `MainWindowTopBar` pill so the hierarchy reads as "in Settings
-//  → pick a sub-section". It uses the same spring (response 0.35,
-//  damping 0.85) as the top bar for consistency.
+//  Detail surface for `MainWindowTab.settings`, adapting its header
+//  icon badge and sub-switcher geometry to all 5 PeakmonThemes.
 //
 
+import PeakmonUI
 import SwiftUI
 
 struct SettingsSurface: View {
     @Binding var selection: SettingsCategory
+    @Environment(\.peakmonTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
 
     @Namespace private var subPillNamespace
 
@@ -24,12 +20,9 @@ struct SettingsSurface: View {
         VStack(spacing: 0) {
             settingsHeader
 
-            Divider()
-                .opacity(0.5)
+            PeakmonDivider()
+                .padding(.horizontal, theme == .liquidGlass ? 0 : 24)
 
-            // Each Page wraps itself in a ScrollView via
-            // `SettingsPage`, so hand it the full remaining height
-            // without another scroll container.
             pageContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -37,19 +30,20 @@ struct SettingsSurface: View {
 
     private var settingsHeader: some View {
         HStack(spacing: 12) {
-            Image(systemName: selection.systemImage)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(selection.tint)
-                .frame(width: 32, height: 32)
-                .background(selection.tint.opacity(0.13), in: .rect(cornerRadius: 8))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(selection.tint.opacity(0.20), lineWidth: 0.5)
-                }
+            PeakmonIconBadge(
+                systemImage: selection.systemImage,
+                tint: selection.tint,
+                boxSize: 30,
+                glyphSize: 14,
+            )
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(LocalizedStringKey(selection.title))
-                    .font(.headline)
+                    .font(theme.isPixelArt
+                          ? .peakmonPixel(size: 14)
+                          : (theme == .metro ? .system(size: 20, weight: .light) : .headline))
+                    .textCase(theme == .metro ? .lowercase : nil)
+                    .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
                 Text(LocalizedStringKey(selection.subtitle))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -57,7 +51,7 @@ struct SettingsSurface: View {
 
             Spacer(minLength: 20)
 
-            subPill
+            subSwitcher
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
@@ -65,24 +59,58 @@ struct SettingsSurface: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var subPill: some View {
-        HStack(spacing: 4) {
-            ForEach(SettingsCategory.allCases) { category in
-                subPillButton(category)
+    @ViewBuilder
+    private var subSwitcher: some View {
+        switch theme {
+        case .liquidGlass:
+            HStack(spacing: 4) {
+                ForEach(SettingsCategory.allCases) { category in
+                    glassSubPillButton(category)
+                }
             }
+            .padding(4)
+            .background(
+                RoundedRectangle(cornerRadius: 99, style: .continuous)
+                    .fill(.quaternary.opacity(0.5)),
+            )
+
+        case .metro:
+            HStack(spacing: 18) {
+                ForEach(SettingsCategory.allCases) { category in
+                    let active = selection == category
+                    Button {
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            selection = category
+                        }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(LocalizedStringKey(category.title))
+                                .font(.system(size: 16, weight: active ? .semibold : .light))
+                                .textCase(.lowercase)
+                                .foregroundStyle(active ? Color.white : Color.white.opacity(0.42))
+                            Rectangle()
+                                .fill(active ? (Color(hex: "#0078D7") ?? .blue) : Color.clear)
+                                .frame(height: 2.5)
+                        }
+                        .fixedSize()
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+        case .minecraft, .terraria, .isaac:
+            PeakmonSegmentedPicker(
+                selection: $selection,
+                options: SettingsCategory.allCases.map { .init($0.title, value: $0) },
+            )
         }
-        .padding(4)
-        .background(
-            Capsule(style: .continuous)
-                .fill(.quaternary.opacity(0.5))
-        )
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Settings section")
     }
 
     @ViewBuilder
-    private func subPillButton(_ category: SettingsCategory) -> some View {
+    private func glassSubPillButton(_ category: SettingsCategory) -> some View {
         let isSelected = selection == category
+        let accent = category.tint
 
         Button {
             withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
@@ -100,27 +128,22 @@ struct SettingsSurface: View {
             .padding(.vertical, 5)
             .background {
                 if isSelected {
-                    Capsule(style: .continuous)
-                        .fill(category.tint.opacity(0.13))
+                    RoundedRectangle(cornerRadius: 99, style: .continuous)
+                        .fill(accent.opacity(0.18))
                         .matchedGeometryEffect(id: "subpill", in: subPillNamespace)
                         .overlay {
-                            Capsule(style: .continuous)
-                                .stroke(category.tint.opacity(0.18), lineWidth: 0.5)
+                            RoundedRectangle(cornerRadius: 99, style: .continuous)
+                                .stroke(accent.opacity(0.18), lineWidth: 0.5)
                         }
                 }
             }
-            .contentShape(Capsule())
+            .contentShape(RoundedRectangle(cornerRadius: 99, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(LocalizedStringKey(category.title)))
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
     @ViewBuilder
     private var pageContent: some View {
-        // Each case is a distinct concrete view type, so Group +
-        // `.transition` cross-fades the swap instead of the harsh pop
-        // SwiftUI defaults to on identity change.
         Group {
             switch selection {
             case .general: GeneralPage()

@@ -2,15 +2,8 @@
 //  DashboardPowerCard.swift
 //  Peakmon
 //
-//  Power panel for the unified dashboard. Battery facts ride in
-//  the footer on laptops, separated by the shared footer divider
-//  so the main Power body stays focused on watts.
-//
-//    Summary   — whole-system or SoC-package watts, with scope labeled.
-//    Detail    — available Energy Model or SMC supply rails, with each
-//                fallback scope labeled instead of combining sources.
-//    Footer    — battery level / source / health / cycles on the
-//                left, with battery temperature anchored bottom-right.
+//  Power panel for the unified dashboard across all 5 visual themes,
+//  including Burnt Orange Windows 8 Metro Live Tiles!
 //
 
 import PeakmonCore
@@ -20,6 +13,7 @@ import SwiftUI
 struct DashboardPowerCard: View {
     @Environment(MetricsStore.self) private var store
     @Environment(\.cardSettings) private var cardSettings
+    @Environment(\.peakmonTheme) private var theme
 
     private var tint: Color { cardSettings.tint(.power) }
     private let liveMaximumAge: TimeInterval = 8
@@ -56,16 +50,12 @@ struct DashboardPowerCard: View {
         }
     }
 
-    // Battery is optional — desktops surface none and IOPMU returns
-    // nil. Any missing field collapses the whole battery sub-block.
     private var batteryLevel: Double? { store.latest(for: .batteryLevel)?.value }
     private var batteryCycleCount: Int? {
         return store.latest(for: .batteryCycleCount).map { Int($0.value) }
     }
     private var batteryHealth: Double? { store.latest(for: .batteryHealth)?.value }
     private var batteryTemperature: Double? { store.latest(for: .batteryTemperature)?.value }
-    /// 0 = battery, 1 = AC. Stored as a numeric metric to fit the
-    /// metrics-store value model.
     private var isOnBattery: Bool? {
         return store.latest(for: .batteryPowerSource).map { $0.value < 0.5 }
     }
@@ -79,40 +69,46 @@ struct DashboardPowerCard: View {
             showsFooter: hasBattery,
             showsFooterDivider: false,
             isEmphasized: true,
+            hudMeterFraction: (batteryLevel ?? 80) / 100.0,
             headline: { summary },
             detail: { expandedDetail },
             footer: { batteryFooter },
         )
     }
 
-    // MARK: - Collapsed
+    // MARK: - Summary
 
     private var summary: some View {
-        VStack(alignment: .leading, spacing: dashboardSummarySpacing) {
+        let onMetro = theme == .metro
+        return VStack(alignment: .leading, spacing: dashboardSummarySpacing) {
             HStack(alignment: .firstTextBaseline, spacing: dashboardHeadlineUnitSpacing) {
                 Text(totalWatts.map { String(format: "%.1f", $0) } ?? "—")
-                    .font(.system(size: dashboardHeadlineNumberSize, weight: .bold, design: .rounded).monospacedDigit())
+                    .peakmonHeroNumber(size: dashboardHeadlineNumberSize)
                 if totalWatts != nil {
                     Text("W")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .font(theme.isPixelArt
+                              ? .peakmonPixel(size: 14)
+                              : (onMetro ? .system(size: 26, weight: .thin) : .subheadline.weight(.semibold)))
+                        .foregroundStyle(theme.usesDarkWorldCanvas ? Color.white.opacity(0.88) : .secondary)
+                        .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1.5, y: 1.5)
                 }
             }
             if let headlineScope {
                 Text(LocalizedStringKey(headlineScope))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(theme.isPixelArt ? .peakmonPixel(size: 10) : .caption)
+                    .foregroundStyle(onMetro ? Color.white.opacity(0.80) : .secondary)
+                    .textCase(onMetro ? .lowercase : nil)
             }
         }
     }
 
-    // MARK: - Expanded
+    // MARK: - Rails
 
     private var expandedDetail: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             railBreakdown
         }
-        .padding(.top, dashboardDetailTopPadding)
+        .padding(.top, theme.isPixelArt ? 5 : dashboardDetailTopPadding)
     }
 
     private var railBreakdown: some View {
@@ -120,85 +116,114 @@ struct DashboardPowerCard: View {
         return VStack(alignment: .leading, spacing: 5) {
             DashboardSectionLabel(title: "Rails")
 
-            VStack(spacing: 4) {
-                LabeledBarRow(label: cpuLabel, value: powerCPU.map(DashboardFormatting.wattsRail) ?? "—", fraction: (powerCPU ?? 0) / maxRail, color: .blue, labelWidth: 80)
-                    .help(cpuSample?.kind == .powerCPUSupply
-                          ? "CPU supply power averaged across the current sampling window."
-                          : "CPU energy-model power averaged across the current sampling window.")
-                LabeledBarRow(label: "GPU", value: powerGPU.map(DashboardFormatting.wattsRail) ?? "—", fraction: (powerGPU ?? 0) / maxRail, color: .indigo, labelWidth: 80)
-                    .help("GPU energy-model power; its measurement scope differs from the GPU supply rails.")
-                LabeledBarRow(label: memoryLabel, value: powerDRAM.map(DashboardFormatting.wattsRail) ?? "—", fraction: (powerDRAM ?? 0) / maxRail, color: .pink, labelWidth: 80)
-                    .help(memorySample?.kind == .powerDRAMSupply
-                          ? "DRAM supply power; excludes the memory controller and fabric."
-                          : "Memory, controller and fabric energy-model power.")
-                LabeledBarRow(label: displayLabel, value: powerDisplay.map(DashboardFormatting.wattsRail) ?? "—", fraction: (powerDisplay ?? 0) / maxRail, color: .teal, labelWidth: 80)
-                    .help(displaySample?.kind == .powerDisplayBacklight
-                          ? "Built-in display backlight supply only; excludes display engines and external monitors."
-                          : "Internal and external display-engine energy-model power.")
+            VStack(spacing: 4.5) {
+                LabeledBarRow(label: cpuLabel, value: powerCPU.map(DashboardFormatting.wattsRail) ?? "—", fraction: (powerCPU ?? 0) / maxRail, color: Color(hex: "#3AA6FF") ?? .blue, labelWidth: 76)
+                LabeledBarRow(label: "GPU", value: powerGPU.map(DashboardFormatting.wattsRail) ?? "—", fraction: (powerGPU ?? 0) / maxRail, color: Color(hex: "#8E78FF") ?? .indigo, labelWidth: 76)
+                LabeledBarRow(label: memoryLabel, value: powerDRAM.map(DashboardFormatting.wattsRail) ?? "—", fraction: (powerDRAM ?? 0) / maxRail, color: Color(hex: "#FF5E94") ?? .pink, labelWidth: 76)
+                LabeledBarRow(label: displayLabel, value: powerDisplay.map(DashboardFormatting.wattsRail) ?? "—", fraction: (powerDisplay ?? 0) / maxRail, color: Color(hex: "#2EE6D6") ?? .teal, labelWidth: 76)
             }
         }
         .help("These readings have different measurement scopes and do not add up to whole-system power.")
     }
 
-    // Level / source / health / cycles — the state and lifetime facts
-    // not shown by the headline watts. IOKit's
-    // `TimeRemaining` / `TimeToFullCharge` are omitted: the field is
-    // unreliable across device classes and "Remaining" means
-    // different things depending on `IsCharging`.
     private var batteryFooter: some View {
-        HStack(alignment: .top, spacing: 20) {
-            HStack(alignment: .top, spacing: 18) {
-                statBlock(title: "Level", value: batteryLevel.map { String(format: "%.0f%%", $0) } ?? "—",
-                          tint: batteryLevelTint)
-                statBlock(title: "Source", value: sourceLabel,
-                          tint: isOnBattery == true ? .yellow : .green)
-                statBlock(title: "Health", value: batteryHealth.map { String(format: "%.0f%%", $0) } ?? "—",
-                          tint: healthTint)
-                    .help("Capacity-based estimate; may differ from macOS Battery Health.")
-                statBlock(title: "Cycles", value: batteryCycleCount.map { String($0) } ?? "—",
-                          tint: .secondary)
+        let onMetro = theme == .metro
+        return HStack(alignment: .top, spacing: 12) {
+            statBlock(title: "Level", value: batteryLevel.map { String(format: "%.0f%%", $0) } ?? "—",
+                      tint: onMetro ? .white : batteryLevelTint)
+
+            if theme == .minecraft, let level = batteryLevel {
+                ViewThatFits(in: .horizontal) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Hearts")
+                            .font(.peakmonPixel(size: 9.5))
+                            .foregroundStyle(.secondary)
+                        PeakmonPixelMeterIcons(
+                            fullSprite: "mc_heart_full",
+                            emptySprite: "mc_heart_empty",
+                            count: 10,
+                            fraction: level / 100.0,
+                            iconWidth: 11,
+                            iconHeight: 10,
+                            spacing: 1.5,
+                        )
+                    }
+                    EmptyView()
+                }
             }
 
-            Spacer(minLength: 16)
+            HStack(alignment: .top, spacing: 12) {
+                statBlock(title: "Source", value: sourceLabel,
+                          tint: onMetro ? .white : (isOnBattery == true ? .yellow : Color(red: 0.38, green: 0.94, blue: 0.44)))
+                statBlock(title: "Health", value: batteryHealth.map { String(format: "%.0f%%", $0) } ?? "—",
+                          tint: onMetro ? .white : healthTint)
+                statBlock(title: "Cycles", value: batteryCycleCount.map { String($0) } ?? "—",
+                          tint: theme.usesDarkWorldCanvas ? Color.white.opacity(0.9) : .secondary)
+            }
+
+            Spacer(minLength: 6)
 
             temperatureFooter
         }
     }
 
     private func statBlock(title: String, value: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        let onMetro = theme == .metro
+        return VStack(alignment: .leading, spacing: 3) {
             Text(LocalizedStringKey(title))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
+                .foregroundStyle(onMetro ? Color.white.opacity(0.76) : .secondary)
+                .textCase(onMetro ? .lowercase : nil)
             Text(value)
-                .font(.callout.monospacedDigit().weight(.medium))
+                .font(theme.isPixelArt
+                      ? .peakmonPixel(size: 11)
+                      : .callout.monospacedDigit().weight(onMetro ? .light : .medium))
                 .foregroundStyle(tint)
+                .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1, y: 1)
         }
     }
 
     private func statBlock(title: String, value: LocalizedStringKey, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        let onMetro = theme == .metro
+        return VStack(alignment: .leading, spacing: 3) {
             Text(LocalizedStringKey(title))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
+                .foregroundStyle(onMetro ? Color.white.opacity(0.76) : .secondary)
+                .textCase(onMetro ? .lowercase : nil)
             Text(value)
-                .font(.callout.monospacedDigit().weight(.medium))
+                .font(theme.isPixelArt
+                      ? .peakmonPixel(size: 11)
+                      : .callout.monospacedDigit().weight(onMetro ? .light : .medium))
                 .foregroundStyle(tint)
+                .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1, y: 1)
         }
     }
 
     private var temperatureFooter: some View {
-        VStack(alignment: .trailing, spacing: 2) {
+        let onMetro = theme == .metro
+        return VStack(alignment: .trailing, spacing: 3) {
             Text("Temp")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(theme.isPixelArt ? .peakmonPixel(size: 9.5) : .caption)
+                .foregroundStyle(onMetro ? Color.white.opacity(0.76) : .secondary)
+                .textCase(onMetro ? .lowercase : nil)
             HStack(spacing: 4) {
-                Image(systemName: "thermometer.medium")
-                    .font(.caption)
-                    .foregroundStyle(batteryTemperatureTint)
+                if theme == .terraria, batteryTemperature != nil {
+                    PeakmonPixelSprite("tr_campfire", size: 14)
+                } else if theme == .minecraft, batteryTemperature != nil {
+                    PeakmonPixelSprite("mc_icon_blaze", size: 13)
+                } else if theme == .isaac, batteryTemperature != nil {
+                    PeakmonPixelSprite("isaac_pill_full", width: 8, height: 13)
+                } else {
+                    Image(systemName: "thermometer.medium")
+                        .font(.caption)
+                        .foregroundStyle(onMetro ? Color.white : batteryTemperatureTint)
+                }
                 Text(batteryTemperatureLabel)
-                    .font(.callout.monospacedDigit().weight(.medium))
-                    .foregroundStyle(batteryTemperatureTint)
+                    .font(theme.isPixelArt
+                          ? .peakmonPixel(size: 11)
+                          : .callout.monospacedDigit().weight(onMetro ? .light : .medium))
+                    .foregroundStyle(theme.usesDarkWorldCanvas ? Color.white : batteryTemperatureTint)
+                    .shadow(color: theme.isPixelArt ? .black.opacity(0.9) : .clear, radius: 0, x: 1, y: 1)
             }
         }
     }
@@ -207,14 +232,14 @@ struct DashboardPowerCard: View {
         guard let level = batteryLevel else { return .secondary }
         if level < 20 { return .red }
         if level < 40 { return .orange }
-        return .green
+        return Color(red: 0.38, green: 0.94, blue: 0.44)
     }
 
     private var healthTint: Color {
         guard let health = batteryHealth else { return .secondary }
         if health < 80 { return .red }
         if health < 90 { return .orange }
-        return .green
+        return Color(red: 0.38, green: 0.94, blue: 0.44)
     }
 
     private var batteryTemperatureLabel: String {
@@ -234,5 +259,4 @@ struct DashboardPowerCard: View {
         case nil: "—"
         }
     }
-
 }

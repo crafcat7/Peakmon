@@ -33,10 +33,7 @@ struct NetworkCard: View {
             accessory: {
                 let total = netIn + netOut
                 Text(DashboardFormatting.rateHeadline(total))
-                    .font(.title3.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .contentTransition(.numericText(value: total))
-                    .animation(.smooth, value: total)
+                    .peakmonHeroNumber(size: 17)
             },
             chart: {
                 MetricSparklineView(

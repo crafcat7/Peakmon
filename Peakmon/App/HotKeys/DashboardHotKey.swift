@@ -180,10 +180,17 @@ final class DashboardHotKeyController {
     private static let popoverSignature: OSType = 0x506B5048 // "PkPH"
     private static let hotKeyID: UInt32 = 1
 
+    private struct WatchedHotKeySnapshot: Equatable {
+        let dashboard: DashboardHotKey
+        let popover: PopoverHotKey
+        let popoverAvailable: Bool
+    }
+
     private var dashboardHotKeyRef: EventHotKeyRef?
     private var popoverHotKeyRef: EventHotKeyRef?
     private var eventHandler: EventHandlerRef?
     private var defaultsObserver: NSObjectProtocol?
+    private var lastHotKeySnapshot: WatchedHotKeySnapshot?
     private var dashboardAction: (() -> Void)?
     private var popoverAction: (() -> Void)?
 
@@ -202,6 +209,7 @@ final class DashboardHotKeyController {
     private func start() {
         installEventHandlerIfNeeded()
         observeDefaultsIfNeeded()
+        lastHotKeySnapshot = currentHotKeySnapshot()
         registerCurrentShortcuts()
     }
 
@@ -213,9 +221,24 @@ final class DashboardHotKeyController {
             queue: .main,
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.registerCurrentShortcuts()
+                self?.handleUserDefaultsDidChange()
             }
         }
+    }
+
+    private func handleUserDefaultsDidChange() {
+        let next = currentHotKeySnapshot()
+        guard next != lastHotKeySnapshot else { return }
+        lastHotKeySnapshot = next
+        registerCurrentShortcuts()
+    }
+
+    private func currentHotKeySnapshot() -> WatchedHotKeySnapshot {
+        WatchedHotKeySnapshot(
+            dashboard: DashboardHotKey.current,
+            popover: PopoverHotKey.current,
+            popoverAvailable: AppSurfacePreferences.popoverAvailable,
+        )
     }
 
     private func installEventHandlerIfNeeded() {

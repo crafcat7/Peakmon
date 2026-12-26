@@ -1,24 +1,10 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
-    "—" : {
-
-    },
-    "·" : {
-
-    },
-    "%" : {
-
-    },
-    "%.0f%%" : {
-
-    },
-    "%.1f%%" : {
-
-    },
+    "" : {},
+    "%" : {},
+    "%.0f%%" : {},
+    "%.1f%%" : {},
     "%d%@" : {
       "localizations" : {
         "en" : {
@@ -29,9 +15,7 @@
         }
       }
     },
-    "%lld" : {
-
-    },
+    "%lld" : {},
     "%lld apps · %lld processes · sorted by %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -83,19 +67,7 @@
         }
       }
     },
-    "%lld°C" : {
-
-    },
-    "© 2026 crafcat7" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "© 2026 crafcat7"
-          }
-        }
-      }
-    },
+    "%lld°C" : {},
     "0.5 s" : {
       "localizations" : {
         "zh-Hans" : {
@@ -136,6 +108,16 @@
         }
       }
     },
+    "3D stone-bevel blocks, recessed inventory slots, and segmented XP bars." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立体岩石像素斜角边框、凹陷物品栏槽位与分段式经验进度条。"
+          }
+        }
+      }
+    },
     "5 s" : {
       "localizations" : {
         "zh-Hans" : {
@@ -159,6 +141,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "60 秒观测"
+          }
+        }
+      }
+    },
+    "60s Throughput" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "60 秒吞吐趋势"
           }
         }
       }
@@ -190,6 +182,18 @@
         }
       }
     },
+    "AC" : {},
+    "APPLICATION" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用"
+          }
+        }
+      }
+    },
     "About" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -200,9 +204,6 @@
           }
         }
       }
-    },
-    "AC" : {
-
     },
     "Add mark" : {
       "extractionState" : "manual",
@@ -315,17 +316,6 @@
         }
       }
     },
-    "APPLICATION" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "应用"
-          }
-        }
-      }
-    },
     "Application frame rate observation is unavailable on this Mac." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -398,6 +388,16 @@
         }
       }
     },
+    "Automatically apply each theme's curated metric colors across cards and menu bar charts." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在所有指标卡片与菜单栏图表中自动应用当前主题的经典配套色彩。"
+          }
+        }
+      }
+    },
     "Automatically check for updates" : {
       "localizations" : {
         "zh-Hans" : {
@@ -414,6 +414,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "平均值 %1$@"
+          }
+        }
+      }
+    },
+    "BASEMENT PIXEL" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地牢手绘像素"
           }
         }
       }
@@ -450,6 +460,16 @@
         }
       }
     },
+    "Binding of Isaac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以撒的结合"
+          }
+        }
+      }
+    },
     "Boot volume" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -460,553 +480,6 @@
           }
         }
       }
-    },
-    "Choose a source to continue" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose a source to continue"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择来源以继续"
-          }
-        }
-      }
-    },
-    "Choose a target and try again while it is displaying new frames." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose a target and try again while it is displaying new frames."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择目标，在它显示新画面时重试。"
-          }
-        }
-      }
-    },
-    "Choose an application above, then start while it is rendering." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose an application above, then start while it is rendering."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在上方选择一个应用，并在其渲染画面时开始观测。"
-          }
-        }
-      }
-    },
-    "Choose one presentation source, then start the observation." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose one presentation source, then start the observation."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择一个呈现来源后开始观测。"
-          }
-        }
-      }
-    },
-    "Clear selection" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear selection"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取消固定"
-          }
-        }
-      }
-    },
-    "Click to pin a time. Press Escape to clear." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Click to pin a time. Press Escape to clear."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点击固定查看时间，按 Esc 取消固定。"
-          }
-        }
-      }
-    },
-    "Each source is measured separately. Select one above and start." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Each source is measured separately. Select one above and start."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每个来源独立测量，请在上方选定一个来源后开始。"
-          }
-        }
-      }
-    },
-    "Finding a presentation source" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finding a presentation source"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在查找呈现来源"
-          }
-        }
-      }
-    },
-    "Finishing observation" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finishing observation"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在结束观测"
-          }
-        }
-      }
-    },
-    "Frame observation" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frame observation"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "帧率观测"
-          }
-        }
-      }
-    },
-    "Frame rate: %@ FPS." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frame rate: %@ FPS."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "帧率：%@ FPS。"
-          }
-        }
-      }
-    },
-    "Hover to inspect · Click to keep a reading" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hover to inspect · Click to keep a reading"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "悬停查看 · 点击固定读数"
-          }
-        }
-      }
-    },
-    "Inspection time: %@ seconds." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inspection time: %@ seconds."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "查看时间：%@ 秒。"
-          }
-        }
-      }
-    },
-    "Keep the target active. The trend appears when a valid measurement arrives." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep the target active. The trend appears when a valid measurement arrives."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请保持目标活动，收到有效读数后显示趋势。"
-          }
-        }
-      }
-    },
-    "Keeping this observation's results." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keeping this observation's results."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在保留本次观测结果。"
-          }
-        }
-      }
-    },
-    "Latest window: %@ FPS. Recorded windows: %@." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Latest window: %@ FPS. Recorded windows: %@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最新窗口：%1$@ FPS。记录窗口数：%2$@。"
-          }
-        }
-      }
-    },
-    "Mark %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mark %lld"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标记 %lld"
-          }
-        }
-      }
-    },
-    "Mean frame-on-glass interval: %@ milliseconds." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mean frame-on-glass interval: %@ milliseconds."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平均上屏间隔：%@ 毫秒。"
-          }
-        }
-      }
-    },
-    "No readings recorded" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No readings recorded"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未记录到读数"
-          }
-        }
-      }
-    },
-    "Not measured" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not measured"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未测量"
-          }
-        }
-      }
-    },
-    "Observation details" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Observation details"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "观测详情"
-          }
-        }
-      }
-    },
-    "Observation results" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Observation results"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "观测结果"
-          }
-        }
-      }
-    },
-    "Observe again" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Observe again"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再次观测"
-          }
-        }
-      }
-    },
-    "Pinned inspection" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pinned inspection"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已固定查看"
-          }
-        }
-      }
-    },
-    "Ready to observe" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ready to observe"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "准备观测"
-          }
-        }
-      }
-    },
-    "Recorded window" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recorded window"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "统计窗口"
-          }
-        }
-      }
-    },
-    "Recorded window: %@ to %@ seconds." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recorded window: %@ to %@ seconds."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "统计窗口：%1$@ 至 %2$@ 秒。"
-          }
-        }
-      }
-    },
-    "Results stay until you change the target or observe again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Results stay until you change the target or observe again."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "结果保留至更换目标或再次观测。"
-          }
-        }
-      }
-    },
-    "Start here, then switch to the app or animation you want to check. Peakmon keeps recording." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start here, then switch to the app or animation you want to check. Peakmon keeps recording."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在此开始后，切换到要检查的应用或动画，Peakmon 会继续记录。"
-          }
-        }
-      }
-    },
-    "The mark limit has been reached." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The mark limit has been reached."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标记数量已达上限。"
-          }
-        }
-      }
-    },
-    "The observation will begin when a readable source is found." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The observation will begin when a readable source is found."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "找到可读来源后开始观测。"
-          }
-        }
-      }
-    },
-    "Waiting for the first reading" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting for the first reading"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等待首次读数"
-          }
-        }
-      }
-    },
-    "brew upgrade crafcat7/cellar/peakmon" : {
-
     },
     "Built-in display" : {
       "extractionState" : "manual",
@@ -1035,24 +508,97 @@
         }
       }
     },
-    "by CPU" : {
-      "extractionState" : "stale",
+    "CPU" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 CPU"
+            "value" : "CPU"
           }
         }
       }
     },
-    "by RAM" : {
+    "CPU %" : {
       "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 RAM"
+            "value" : "CPU %"
+          }
+        }
+      }
+    },
+    "CPU energy-model power averaged across the current sampling window." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前采样窗口内的 CPU 能耗模型平均功率。"
+          }
+        }
+      }
+    },
+    "CPU graph" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU 图表"
+          }
+        }
+      }
+    },
+    "CPU supply" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU 供电"
+          }
+        }
+      }
+    },
+    "CPU supply power averaged across the current sampling window." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前采样窗口内的 CPU 供电平均功率。"
+          }
+        }
+      }
+    },
+    "CPU sustained high" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU 持续偏高"
+          }
+        }
+      }
+    },
+    "CPU thermal high" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU 温度偏高"
+          }
+        }
+      }
+    },
+    "CPU%" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU%"
           }
         }
       }
@@ -1187,6 +733,40 @@
         }
       }
     },
+    "Choose a source to continue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a source to continue"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择来源以继续"
+          }
+        }
+      }
+    },
+    "Choose a target and try again while it is displaying new frames." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a target and try again while it is displaying new frames."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择目标，在它显示新画面时重试。"
+          }
+        }
+      }
+    },
     "Choose an application" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1200,6 +780,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择应用"
+          }
+        }
+      }
+    },
+    "Choose an application above, then start while it is rendering." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an application above, then start while it is rendering."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在上方选择一个应用，并在其渲染画面时开始观测。"
+          }
+        }
+      }
+    },
+    "Choose one presentation source, then start the observation." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose one presentation source, then start the observation."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择一个呈现来源后开始观测。"
           }
         }
       }
@@ -1221,6 +835,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择 Peakmon 显示的内容和卡片排列方式。"
+          }
+        }
+      }
+    },
+    "Clear selection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear selection"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消固定"
+          }
+        }
+      }
+    },
+    "Click to pin a time. Press Escape to clear." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click to pin a time. Press Escape to clear."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击固定查看时间，按 Esc 取消固定。"
           }
         }
       }
@@ -1336,101 +984,6 @@
         }
       }
     },
-    "CPU" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CPU"
-          }
-        }
-      }
-    },
-    "CPU %" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CPU %"
-          }
-        }
-      }
-    },
-    "CPU energy-model power averaged across the current sampling window." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当前采样窗口内的 CPU 能耗模型平均功率。"
-          }
-        }
-      }
-    },
-    "CPU graph" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CPU 图表"
-          }
-        }
-      }
-    },
-    "CPU supply" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CPU 供电"
-          }
-        }
-      }
-    },
-    "CPU supply power averaged across the current sampling window." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当前采样窗口内的 CPU 供电平均功率。"
-          }
-        }
-      }
-    },
-    "CPU sustained high" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CPU 持续偏高"
-          }
-        }
-      }
-    },
-    "CPU thermal high" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CPU 温度偏高"
-          }
-        }
-      }
-    },
-    "CPU%" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CPU%"
-          }
-        }
-      }
-    },
     "Critical" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1449,6 +1002,49 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "循环次数"
+          }
+        }
+      }
+    },
+    "DIAGNOSTICS" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "诊断"
+          }
+        }
+      }
+    },
+    "DRAM" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DRAM"
+          }
+        }
+      }
+    },
+    "DRAM supply" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DRAM 供电"
+          }
+        }
+      }
+    },
+    "DRAM supply power; excludes the memory controller and fabric." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DRAM 供电功率，不包含内存控制器和互连。"
           }
         }
       }
@@ -1498,17 +1094,6 @@
         }
       }
     },
-    "DIAGNOSTICS" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "诊断"
-          }
-        }
-      }
-    },
     "Disk" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1520,17 +1105,6 @@
         }
       }
     },
-    "Disk graph" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "磁盘图表"
-          }
-        }
-      }
-    },
     "Disk R/W" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1538,6 +1112,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "磁盘读/写"
+          }
+        }
+      }
+    },
+    "Disk graph" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "磁盘图表"
           }
         }
       }
@@ -1591,38 +1176,6 @@
         }
       }
     },
-    "DRAM" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DRAM"
-          }
-        }
-      }
-    },
-    "DRAM supply" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DRAM 供电"
-          }
-        }
-      }
-    },
-    "DRAM supply power; excludes the memory controller and fabric." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DRAM 供电功率，不包含内存控制器和互连。"
-          }
-        }
-      }
-    },
     "Each point is the average for its recorded window. Gaps mean no measurement; this chart does not score stutters." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1636,6 +1189,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每个点是其统计窗口的平均值，缺测处断线；此图不用于评价卡顿。"
+          }
+        }
+      }
+    },
+    "Each source is measured separately. Select one above and start." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each source is measured separately. Select one above and start."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个来源独立测量，请在上方选定一个来源后开始。"
           }
         }
       }
@@ -1694,13 +1264,12 @@
         }
       }
     },
-    "Fan" : {
-      "extractionState" : "stale",
+    "FANTASY PIXEL" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "风扇"
+            "value" : "奇幻像素"
           }
         }
       }
@@ -1722,6 +1291,51 @@
         }
       }
     },
+    "Fan" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "风扇"
+          }
+        }
+      }
+    },
+    "Finding a presentation source" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finding a presentation source"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查找呈现来源"
+          }
+        }
+      }
+    },
+    "Finishing observation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finishing observation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在结束观测"
+          }
+        }
+      }
+    },
     "Frame Rate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1739,6 +1353,23 @@
         }
       }
     },
+    "Frame observation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frame observation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帧率观测"
+          }
+        }
+      }
+    },
     "Frame rate trend" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1752,6 +1383,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "帧率趋势"
+          }
+        }
+      }
+    },
+    "Frame rate: %@ FPS." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frame rate: %@ FPS."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帧率：%@ FPS。"
           }
         }
       }
@@ -1780,27 +1428,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可用"
-          }
-        }
-      }
-    },
-    "General" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通用"
-          }
-        }
-      }
-    },
-    "GitHub" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub"
           }
         }
       }
@@ -1869,13 +1496,33 @@
         }
       }
     },
-    "halted" : {
+    "General" : {
       "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已暂停"
+            "value" : "通用"
+          }
+        }
+      }
+    },
+    "GitHub" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub"
+          }
+        }
+      }
+    },
+    "Hand-inked cellar slates, torn parchment tags, and D6 or Brimstone HUD." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手绘黑边地窖石板、撕边羊皮纸标签与 D6 骰子 / 硫磺火道具界面。"
           }
         }
       }
@@ -1887,6 +1534,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "健康度"
+          }
+        }
+      }
+    },
+    "Hearts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "红心"
           }
         }
       }
@@ -1933,13 +1590,36 @@
         }
       }
     },
-    "in" : {
-      "extractionState" : "stale",
+    "Hover to inspect · Click to keep a reading" : {
+      "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hover to inspect · Click to keep a reading"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "入"
+            "value" : "悬停查看 · 点击固定读数"
+          }
+        }
+      }
+    },
+    "Inspection time: %@ seconds." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inspection time: %@ seconds."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看时间：%@ 秒。"
           }
         }
       }
@@ -1954,8 +1634,40 @@
         }
       }
     },
-    "Internal and external display-engine energy-model power." : {
-
+    "Internal and external display-engine energy-model power." : {},
+    "Keep the target active. The trend appears when a valid measurement arrives." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the target active. The trend appears when a valid measurement arrives."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请保持目标活动，收到有效读数后显示趋势。"
+          }
+        }
+      }
+    },
+    "Keeping this observation's results." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeping this observation's results."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在保留本次观测结果。"
+          }
+        }
+      }
     },
     "Language" : {
       "localizations" : {
@@ -2034,6 +1746,23 @@
         }
       }
     },
+    "Latest window: %@ FPS. Recorded windows: %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest window: %@ FPS. Recorded windows: %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新窗口：%1$@ FPS。记录窗口数：%2$@。"
+          }
+        }
+      }
+    },
     "Launch at login" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2083,6 +1812,16 @@
         }
       }
     },
+    "Liquid Glass" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "液态玻璃"
+          }
+        }
+      }
+    },
     "Load average" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2115,12 +1854,49 @@
         }
       }
     },
+    "MEM" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内存"
+          }
+        }
+      }
+    },
+    "MODERN UI" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现代磁贴"
+          }
+        }
+      }
+    },
     "Main navigation" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "主导航"
+          }
+        }
+      }
+    },
+    "Mark %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标记 %lld"
           }
         }
       }
@@ -2159,23 +1935,19 @@
         }
       }
     },
-    "MEM" : {
+    "Mean frame-on-glass interval: %@ milliseconds." : {
+      "extractionState" : "manual",
       "localizations" : {
-        "zh-Hans" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内存"
+            "value" : "Mean frame-on-glass interval: %@ milliseconds."
           }
-        }
-      }
-    },
-    "memory" : {
-      "extractionState" : "stale",
-      "localizations" : {
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内存"
+            "value" : "平均上屏间隔：%@ 毫秒。"
           }
         }
       }
@@ -2254,6 +2026,26 @@
         }
       }
     },
+    "Microsoft Metro" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "微软 Metro 磁贴"
+          }
+        }
+      }
+    },
+    "Minecraft" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minecraft 方块像素"
+          }
+        }
+      }
+    },
     "Model power" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2275,6 +2067,16 @@
         }
       }
     },
+    "NATIVE" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原生玻璃"
+          }
+        }
+      }
+    },
     "Network" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2282,17 +2084,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "网络"
-          }
-        }
-      }
-    },
-    "Network ↓↑" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "网络 ↓↑"
           }
         }
       }
@@ -2326,6 +2117,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "网络发送持续偏高"
+          }
+        }
+      }
+    },
+    "Network ↓↑" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络 ↓↑"
           }
         }
       }
@@ -2440,6 +2242,23 @@
         }
       }
     },
+    "No readings recorded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No readings recorded"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未记录到读数"
+          }
+        }
+      }
+    },
     "No samples" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2472,6 +2291,23 @@
         }
       }
     },
+    "Not measured" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not measured"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未测量"
+          }
+        }
+      }
+    },
     "Not started" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2495,6 +2331,33 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当历史记录检测到新的 CPU、内存、电源、温度、磁盘或网络问题时通知。"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正常"
+          }
+        }
+      }
+    },
+    "Observation details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observation details"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观测详情"
           }
         }
       }
@@ -2533,6 +2396,23 @@
         }
       }
     },
+    "Observation results" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observation results"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观测结果"
+          }
+        }
+      }
+    },
     "Observation target" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2546,6 +2426,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "观测对象"
+          }
+        }
+      }
+    },
+    "Observe again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observe again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次观测"
           }
         }
       }
@@ -2567,12 +2464,22 @@
         }
       }
     },
-    "OK" : {
+    "Off" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正常"
+            "value" : "关"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开"
           }
         }
       }
@@ -2618,13 +2525,70 @@
         }
       }
     },
-    "out" : {
+    "PID" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进程 ID"
+          }
+        }
+      }
+    },
+    "PID %d" : {},
+    "PID %d — %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "PID %1$d — %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进程 ID %1$d — %2$@"
+          }
+        }
+      }
+    },
+    "PID %lld" : {
       "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "出"
+            "value" : "进程 ID %1$lld"
+          }
+        }
+      }
+    },
+    "PIDs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进程 ID"
+          }
+        }
+      }
+    },
+    "PPID" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "父进程 ID"
+          }
+        }
+      }
+    },
+    "PRI" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "优先级"
           }
         }
       }
@@ -2681,52 +2645,19 @@
         }
       }
     },
-    "PID" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "进程 ID"
-          }
-        }
-      }
-    },
-    "PID %d" : {
-
-    },
-    "PID %d — %@" : {
+    "Pinned inspection" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "PID %1$d — %2$@"
+            "state" : "translated",
+            "value" : "Pinned inspection"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "进程 ID %1$d — %2$@"
-          }
-        }
-      }
-    },
-    "PID %lld" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "进程 ID %1$lld"
-          }
-        }
-      }
-    },
-    "PIDs" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "进程 ID"
+            "value" : "已固定查看"
           }
         }
       }
@@ -2780,16 +2711,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "功耗持续偏高"
-          }
-        }
-      }
-    },
-    "PPID" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "父进程 ID"
           }
         }
       }
@@ -2876,16 +2797,6 @@
         }
       }
     },
-    "PRI" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "优先级"
-          }
-        }
-      }
-    },
     "Processes" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2906,6 +2817,16 @@
         }
       }
     },
+    "RAM" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内存"
+          }
+        }
+      }
+    },
     "Rails" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2917,33 +2838,12 @@
         }
       }
     },
-    "RAM" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "内存"
-          }
-        }
-      }
-    },
     "Range" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "范围"
-          }
-        }
-      }
-    },
-    "read" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "读取"
           }
         }
       }
@@ -2976,6 +2876,23 @@
         }
       }
     },
+    "Ready to observe" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready to observe"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准备观测"
+          }
+        }
+      }
+    },
     "Recent issue" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3004,6 +2921,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "录制快捷键"
+          }
+        }
+      }
+    },
+    "Recorded window" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorded window"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "统计窗口"
+          }
+        }
+      }
+    },
+    "Recorded window: %@ to %@ seconds." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorded window: %@ to %@ seconds."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "统计窗口：%1$@ 至 %2$@ 秒。"
           }
         }
       }
@@ -3102,6 +3053,23 @@
         }
       }
     },
+    "Results stay until you change the target or observe again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Results stay until you change the target or observe again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结果保留至更换目标或再次观测。"
+          }
+        }
+      }
+    },
     "Reveal in Finder" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3133,23 +3101,12 @@
         }
       }
     },
-    "running" : {
-      "extractionState" : "stale",
+    "Royal sapphire panels, gilded corner gems, and glossy arcane gauges." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "运行中"
-          }
-        }
-      }
-    },
-    "Sampled every 2 seconds via libproc." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通过 libproc 每 2 秒采样一次。"
+            "value" : "皇家靛蓝面板、鎏金双像素边角宝石铆钉与高光魔力水晶槽。"
           }
         }
       }
@@ -3161,6 +3118,69 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "采样"
+          }
+        }
+      }
+    },
+    "SHORTCUTS" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷键"
+          }
+        }
+      }
+    },
+    "STARTUP" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动"
+          }
+        }
+      }
+    },
+    "STATE" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状态"
+          }
+        }
+      }
+    },
+    "SURFACES" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "界面"
+          }
+        }
+      }
+    },
+    "SYS ms" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统毫秒"
+          }
+        }
+      }
+    },
+    "Sampled every 2 seconds via libproc." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 libproc 每 2 秒采样一次。"
           }
         }
       }
@@ -3245,13 +3265,12 @@
         }
       }
     },
-    "SHORTCUTS" : {
-      "extractionState" : "stale",
+    "Sharp 90° Live Tiles, light Swiss numerals, and clean pivot navigation." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "快捷键"
+            "value" : "纯直角 90° 动态磁贴、大字号瑞士极细数字与经典枢轴导航。"
           }
         }
       }
@@ -3276,22 +3295,22 @@
         }
       }
     },
-    "Show live metrics in the macOS menu bar." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 macOS 菜单栏中显示实时指标。"
-          }
-        }
-      }
-    },
     "Show Popover" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示弹出面板"
+          }
+        }
+      }
+    },
+    "Show live metrics in the macOS menu bar." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 macOS 菜单栏中显示实时指标。"
           }
         }
       }
@@ -3367,6 +3386,23 @@
         }
       }
     },
+    "Start here, then switch to the app or animation you want to check. Peakmon keeps recording." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start here, then switch to the app or animation you want to check. Peakmon keeps recording."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此开始后，切换到要检查的应用或动画，Peakmon 会继续记录。"
+          }
+        }
+      }
+    },
     "Start observation" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3384,27 +3420,6 @@
         }
       }
     },
-    "STARTUP" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "启动"
-          }
-        }
-      }
-    },
-    "STATE" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "状态"
-          }
-        }
-      }
-    },
     "Stop observation" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3418,17 +3433,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止观测"
-          }
-        }
-      }
-    },
-    "stopped" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已停止"
           }
         }
       }
@@ -3472,17 +3476,6 @@
         }
       }
     },
-    "SURFACES" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "界面"
-          }
-        }
-      }
-    },
     "Swap on disk" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3494,23 +3487,12 @@
         }
       }
     },
-    "SYS ms" : {
+    "Switch visual theme" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "系统毫秒"
-          }
-        }
-      }
-    },
-    "system" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系统"
+            "value" : "切换视觉主题"
           }
         }
       }
@@ -3532,6 +3514,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "系统时间线"
+          }
+        }
+      }
+    },
+    "TID" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "线程 ID"
           }
         }
       }
@@ -3574,6 +3566,16 @@
         }
       }
     },
+    "Terraria" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "泰拉瑞亚奇幻像素"
+          }
+        }
+      }
+    },
     "The display configuration changed. Start a new observation for the current source." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3604,6 +3606,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示呈现来源已不可用。"
+          }
+        }
+      }
+    },
+    "The mark limit has been reached." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mark limit has been reached."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标记数量已达上限。"
+          }
+        }
+      }
+    },
+    "The observation will begin when a readable source is found." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The observation will begin when a readable source is found."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找到可读来源后开始观测。"
           }
         }
       }
@@ -3669,16 +3705,6 @@
         }
       }
     },
-    "TID" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "线程 ID"
-          }
-        }
-      }
-    },
     "Top Processes" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3701,6 +3727,16 @@
         }
       }
     },
+    "USER ms" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户毫秒"
+          }
+        }
+      }
+    },
     "Unable to check for updates" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3708,17 +3744,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法检查更新"
-          }
-        }
-      }
-    },
-    "uninterruptible" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不可中断"
           }
         }
       }
@@ -3787,12 +3812,12 @@
         }
       }
     },
-    "used" : {
+    "Use theme color palette" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已使用"
+            "value" : "使用主题配套色板"
           }
         }
       }
@@ -3807,33 +3832,12 @@
         }
       }
     },
-    "user" : {
-      "extractionState" : "stale",
+    "VOXEL PIXEL" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用户"
-          }
-        }
-      }
-    },
-    "USER ms" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用户毫秒"
-          }
-        }
-      }
-    },
-    "Version %@ · Build %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "版本 %1$@ · 构建 %2$@"
+            "value" : "方块像素"
           }
         }
       }
@@ -3848,12 +3852,12 @@
         }
       }
     },
-    "View health history" : {
+    "Version %@ · Build %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查看健康历史"
+            "value" : "版本 %1$@ · 构建 %2$@"
           }
         }
       }
@@ -3869,6 +3873,16 @@
         }
       }
     },
+    "View health history" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看健康历史"
+          }
+        }
+      }
+    },
     "Visible" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3880,23 +3894,22 @@
         }
       }
     },
+    "Visual Theme" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视觉主题"
+          }
+        }
+      }
+    },
     "W" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "瓦"
-          }
-        }
-      }
-    },
-    "waiting" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等待中"
           }
         }
       }
@@ -3914,6 +3927,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等待新的读数"
+          }
+        }
+      }
+    },
+    "Waiting for the first reading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for the first reading"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待首次读数"
           }
         }
       }
@@ -3985,17 +4015,6 @@
         }
       }
     },
-    "write" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "写入"
-          }
-        }
-      }
-    },
     "Write" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4017,7 +4036,194 @@
           }
         }
       }
-    }
+    },
+    "brew upgrade crafcat7/cellar/peakmon" : {},
+    "by CPU" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 CPU"
+          }
+        }
+      }
+    },
+    "by RAM" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 RAM"
+          }
+        }
+      }
+    },
+    "halted" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停"
+          }
+        }
+      }
+    },
+    "in" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入"
+          }
+        }
+      }
+    },
+    "macOS translucent glass, continuous curves, and soft semantic tints." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 原生半透明毛玻璃、平滑连续圆角与柔和语义色彩。"
+          }
+        }
+      }
+    },
+    "memory" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内存"
+          }
+        }
+      }
+    },
+    "out" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出"
+          }
+        }
+      }
+    },
+    "read" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取"
+          }
+        }
+      }
+    },
+    "running" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行中"
+          }
+        }
+      }
+    },
+    "stopped" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已停止"
+          }
+        }
+      }
+    },
+    "system" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统"
+          }
+        }
+      }
+    },
+    "uninterruptible" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不可中断"
+          }
+        }
+      }
+    },
+    "used" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已使用"
+          }
+        }
+      }
+    },
+    "user" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户"
+          }
+        }
+      }
+    },
+    "waiting" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待中"
+          }
+        }
+      }
+    },
+    "write" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写入"
+          }
+        }
+      }
+    },
+    "© 2026 crafcat7" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© 2026 crafcat7"
+          }
+        }
+      }
+    },
+    "·" : {},
+    "—" : {}
   },
   "version" : "1.0"
 }

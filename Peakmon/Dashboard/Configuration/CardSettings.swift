@@ -11,6 +11,7 @@ import SwiftUI
 
 @MainActor
 struct CardSettings {
+    let usesThemePalette: Bool
     let visibility: (CardTintSlot) -> Bool
     let tint: (CardTintSlot) -> Color
     let visibilityBinding: (CardTintSlot) -> Binding<Bool>
@@ -43,6 +44,7 @@ extension EnvironmentValues {
 extension CardSettings {
     @MainActor
     static let placeholder = CardSettings(
+        usesThemePalette: false,
         visibility: { $0.visibilityDefault },
         tint: { $0.defaultColor },
         visibilityBinding: { _ in .constant(true) },
@@ -118,6 +120,7 @@ struct CardSettingsScope<Content: View>: View {
         let scheme = effectiveScheme
         let applyPalette = useThemePalette && theme != .liquidGlass
         return CardSettings(
+            usesThemePalette: applyPalette,
             visibility: { slot in
                 return switch slot {
                 case .cpu: showCPU

@@ -71,17 +71,19 @@ struct ChartSeriesLine: View {
 }
 
 struct CardTintRow: View {
+    @Environment(\.cardSettings) private var cardSettings
     let slot: CardTintSlot
     let hideIcon: Bool
-    @CardTintStorage private var tint: Color
 
     init(slot: CardTintSlot, hideIcon: Bool = false) {
         self.slot = slot
         self.hideIcon = hideIcon
-        _tint = CardTintStorage(slot)
     }
 
     var body: some View {
+        let usesPalette = cardSettings.usesThemePalette
+        let tint = cardSettings.tint(slot)
+
         HStack(spacing: 10) {
             if hideIcon {
                 Image(systemName: "paintpalette")
@@ -93,18 +95,26 @@ struct CardTintRow: View {
                     .frame(width: 18)
             }
             Text(LocalizedStringKey(hideIcon ? "Card tint" : slot.title))
+                .foregroundStyle(usesPalette ? .secondary : .primary)
             Spacer()
-            if tint.hexString.uppercased() != slot.defaultHex.uppercased() {
-                Button("Reset") { _tint.reset() }
+            if !usesPalette, tint.hexString.uppercased() != slot.defaultHex.uppercased() {
+                Button("Reset") { cardSettings.resetTint(slot) }
                     .buttonStyle(.borderless)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            ColorPicker("", selection: $tint, supportsOpacity: false)
-                .labelsHidden()
+            ColorPicker(
+                "Card tint",
+                selection: usesPalette ? .constant(tint) : cardSettings.tintBinding(slot),
+                supportsOpacity: false
+            )
+            .labelsHidden()
         }
+        .disabled(usesPalette)
         .contextMenu {
-            Button("Reset to default") { _tint.reset() }
+            if !usesPalette {
+                Button("Reset to default") { cardSettings.resetTint(slot) }
+            }
         }
     }
 }

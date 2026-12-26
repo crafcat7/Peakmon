@@ -45,26 +45,29 @@ struct ThemeGallerySection: View {
                     }
                 }
 
-                PeakmonDivider()
-
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Use theme color palette")
-                            .font(.callout.weight(.medium))
-                        Text("Automatically apply each theme's curated metric colors across cards and menu bar charts.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Spacer(minLength: 12)
-
-                    Toggle("", isOn: $useThemePalette)
-                        .labelsHidden()
-                        .peakmonSwitch()
-                        .disabled(selectedTheme == .liquidGlass)
-                        .opacity(selectedTheme == .liquidGlass ? 0.45 : 1.0)
+                if selectedTheme != .liquidGlass {
+                    PeakmonDivider()
+                    paletteRow
                 }
             }
+        }
+    }
+
+    private var paletteRow: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Use theme color palette")
+                    .font(.callout.weight(.medium))
+                Text("Automatically apply each theme's curated metric colors across cards and menu bar charts.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 12)
+
+            Toggle("Use theme color palette", isOn: $useThemePalette)
+                .labelsHidden()
+                .peakmonSwitch()
         }
     }
 }

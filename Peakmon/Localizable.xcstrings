@@ -628,7 +628,6 @@
       }
     },
     "Card tint" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

@@ -78,7 +78,7 @@ extension MetricCardView {
         .peakmonGlassSurface(
             tint: tint,
             cornerRadius: 10,
-            tintOpacity: 0.10,
+            tintOpacity: DashboardCardMetrics.cardTintOpacity,
             showsMaterialHeader: true,
             role: role,
         )
@@ -97,7 +97,7 @@ extension MetricCardView {
                     .imageScale(.medium)
                 Text(LocalizedStringKey(title))
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(role == .processes ? .primary : .secondary)
                 Spacer()
                 accessory
             }

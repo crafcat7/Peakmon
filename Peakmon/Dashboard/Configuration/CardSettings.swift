@@ -95,11 +95,12 @@ struct CardSettingsScope<Content: View>: View {
     }
 
     var body: some View {
+        // Keep the dark canvas local to the content so Liquid Glass always
+        // inherits the host's current appearance when switching back.
         let effectiveScheme: ColorScheme = activeTheme.usesDarkWorldCanvas ? .dark : colorScheme
         content()
             .environment(\.peakmonTheme, activeTheme)
             .environment(\.colorScheme, effectiveScheme)
-            .preferredColorScheme(activeTheme.usesDarkWorldCanvas ? .dark : nil)
             .environment(\.cardSettings, makeSettings(theme: activeTheme, effectiveScheme: effectiveScheme))
     }
 

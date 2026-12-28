@@ -73,7 +73,7 @@ struct PeakmonApp: App {
 
     @SceneBuilder
     private var appScenes: some Scene {
-        Window("Peakmon", id: "main") {
+        Window("Peakmon", id: MainWindowVisibility.windowID) {
             CardSettingsScope {
                 MainWindowView(selection: $mainSelection)
                     .environment(\.historyRecorder, historyRecorder)
@@ -119,7 +119,7 @@ struct PeakmonApp: App {
         ActivationPolicyController.shared.install()
         ActivationPolicyController.shared.refresh()
         AppUpdateController.shared.start()
-        MainWindowVisibility.shared.install()
+        MainWindowVisibility.shared.install(openingMainWindow: !silentLaunch)
 
         installHistoryFlushObserver()
         installMenuBarStatusItem()
@@ -128,9 +128,7 @@ struct PeakmonApp: App {
 
         if !silentLaunch {
             Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(150))
-                openWindow(id: "main")
-                ActivationPolicyController.shared.activateRegular()
+                MainWindowVisibility.shared.show(using: openWindow)
             }
         }
     }
@@ -146,16 +144,12 @@ struct PeakmonApp: App {
             runtime: runtime,
             onShowDashboard: {
                 mainSelection = .dashboard
-                openWindow(id: "main")
-                ActivationPolicyController.shared.activateRegular()
-                MainWindowVisibility.shared.recompute()
+                MainWindowVisibility.shared.show(using: openWindow)
             },
             onShowHistory: { event in
                 historyIssuesStore.requestHistoryFocus(for: event)
                 mainSelection = .history
-                openWindow(id: "main")
-                ActivationPolicyController.shared.activateRegular()
-                MainWindowVisibility.shared.recompute()
+                MainWindowVisibility.shared.show(using: openWindow)
             },
         )
         menuBarStatusController = controller
@@ -166,9 +160,7 @@ struct PeakmonApp: App {
         DashboardHotKeyController.shared.start {
             Task { @MainActor in
                 mainSelection = .dashboard
-                openWindow(id: "main")
-                ActivationPolicyController.shared.activateRegular()
-                MainWindowVisibility.shared.recompute()
+                MainWindowVisibility.shared.show(using: openWindow)
             }
         }
     }
@@ -212,6 +204,7 @@ struct PeakmonApp: App {
 
     private func startRuntime() {
         let historySampleSink = resolvedHistorySampleSink()
+        runtime.mainDashboardVisible = MainWindowVisibility.shared.isMainWindowActive
         runtime.start(
             store: store,
             historySampleSink: historySampleSink,

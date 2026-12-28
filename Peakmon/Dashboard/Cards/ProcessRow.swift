@@ -28,12 +28,17 @@ struct ProcessRow: View {
                 .font(theme.isPixelArt
                       ? .peakmonPixel(size: 9.5)
                       : .caption.monospacedDigit().weight(.semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(metricColor)
                 .shadow(color: theme.isPixelArt ? .black.opacity(0.85) : .clear, radius: 0, x: 1, y: 1)
                 .frame(minWidth: 56, alignment: .trailing)
         }
         .contentShape(.rect)
         .help("PID \(snapshot.pid) — \(detailedTooltip)")
+    }
+
+    private var metricColor: Color {
+        guard theme == .liquidGlass else { return .primary }
+        return showMemory ? .secondary : DashboardFormatting.cpuTint(snapshot.cpuPercent)
     }
 
     private var metricText: String {

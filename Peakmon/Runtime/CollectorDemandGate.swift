@@ -19,9 +19,13 @@ enum CollectorDemand: String, CaseIterable, Hashable, Sendable {
 
 /// Lightweight demand switch for hardware-facing collectors.
 actor CollectorDemandGate {
-    private var active: Set<CollectorDemand> = []
+    private var active: Set<CollectorDemand>
     private var activationEpochs: [CollectorDemand: UInt64] = [:]
     private var latestGeneration: UInt64 = 0
+
+    init(active: Set<CollectorDemand>) {
+        self.active = active
+    }
 
     @discardableResult
     func setActive(_ demands: Set<CollectorDemand>, generation: UInt64) -> Bool {

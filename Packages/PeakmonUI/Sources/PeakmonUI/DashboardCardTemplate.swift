@@ -69,6 +69,9 @@ public struct CardStat: Identifiable {
 /// own contents and stay equal-height with template-rendered
 /// neighbours).
 public enum DashboardCardMetrics {
+    /// Glass tint shared by the popover cards and the Dashboard process list.
+    public static let cardTintOpacity = 0.10
+
     /// Outer height of the six primary metric cards in the Popover.
     /// The 136 pt tile still contains the full 80 pt stats + chart
     /// body while recovering enough vertical room for five process

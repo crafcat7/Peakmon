@@ -17,8 +17,6 @@ import SwiftUI
 struct MainWindowTopBar: View {
     @Binding var selection: MainWindowTab
     @Environment(\.peakmonTheme) private var theme
-    @Environment(\.colorScheme) private var colorScheme
-    @AppStorage(PeakmonTheme.storageKey) private var themeRawValue = PeakmonTheme.default.rawValue
 
     @Namespace private var pillNamespace
 
@@ -44,11 +42,6 @@ struct MainWindowTopBar: View {
             ForEach(MainWindowTab.allCases) { tab in
                 glassTabButton(tab)
             }
-            Divider()
-                .frame(height: 16)
-                .padding(.horizontal, 2)
-            quickThemeMenu
-                .padding(.trailing, 4)
         }
         .padding(4)
         .background(
@@ -161,17 +154,6 @@ struct MainWindowTopBar: View {
                     }
                     .buttonStyle(.plain)
                 }
-
-                quickThemeMenu
-                    .padding(.horizontal, 3)
-                    .padding(.vertical, 2)
-                    .background {
-                        ZStack {
-                            Rectangle().fill(slotRecess)
-                            Rectangle().strokeBorder(Color.black.opacity(0.85), lineWidth: 1.5)
-                        }
-                        .allowsHitTesting(false)
-                    }
             }
             .padding(5)
             .background {
@@ -270,9 +252,6 @@ struct MainWindowTopBar: View {
                     }
                     .buttonStyle(.plain)
                 }
-
-                quickThemeMenu
-                    .padding(.horizontal, 4)
             }
             .padding(3)
             .background {
@@ -341,14 +320,6 @@ struct MainWindowTopBar: View {
                     }
                     .buttonStyle(.plain)
                 }
-
-                Rectangle()
-                    .fill(ink.opacity(0.70))
-                    .frame(width: 2, height: 18)
-                    .padding(.horizontal, 2)
-
-                quickThemeMenu
-                    .padding(.trailing, 4)
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
@@ -402,17 +373,6 @@ struct MainWindowTopBar: View {
                 }
                 .buttonStyle(.plain)
             }
-
-            Spacer(minLength: 16)
-
-            quickThemeMenu
-                .frame(width: 28, height: 28)
-                .background(Color.white.opacity(0.06))
-                .overlay {
-                    Rectangle()
-                        .strokeBorder(Color.white.opacity(0.45), lineWidth: 1.2)
-                        .allowsHitTesting(false)
-                }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 24)
@@ -430,57 +390,5 @@ struct MainWindowTopBar: View {
                 .frame(width: 5, height: 5)
                 .accessibilityLabel("Update available")
         }
-    }
-
-    @State private var showingThemePopover = false
-
-    private var quickThemeMenu: some View {
-        Button {
-            showingThemePopover.toggle()
-        } label: {
-            Image(systemName: theme.systemImage)
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(theme == .liquidGlass ? Color.secondary : (theme == .metro ? Color.white : theme.primaryAccent(for: colorScheme)))
-                .frame(width: 24, height: 24)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .popover(isPresented: $showingThemePopover, arrowEdge: .bottom) {
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(PeakmonTheme.allCases) { candidate in
-                    let active = candidate == theme
-                    Button {
-                        themeRawValue = candidate.rawValue
-                        showingThemePopover = false
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: candidate.systemImage)
-                                .frame(width: 16)
-                                .foregroundStyle(candidate.primaryAccent(for: colorScheme))
-                            Text(LocalizedStringKey(candidate.titleKey))
-                                .font(.system(size: 12.5, weight: active ? .semibold : .regular))
-                            Spacer(minLength: 10)
-                            if active {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(candidate.primaryAccent(for: colorScheme))
-                            }
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(
-                            active ? candidate.primaryAccent(for: colorScheme).opacity(0.14) : Color.clear,
-                            in: .rect(cornerRadius: 6),
-                        )
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(8)
-            .frame(width: 205)
-        }
-        .help("Switch visual theme")
-        .accessibilityLabel("Switch visual theme")
     }
 }

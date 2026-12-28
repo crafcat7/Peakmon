@@ -367,7 +367,7 @@ final class StatusBarForeground: ObservableObject {
             queue: .main,
         ) { [weak self] _ in
             guard let self else { return }
-            Task { @MainActor in self.handleDesktopMayHaveChanged(force: true) }
+            Task { @MainActor in self.refreshBackdrop(forceInvalidate: true) }
         }
 
         for name in Self.desktopNotificationNames {
@@ -377,7 +377,7 @@ final class StatusBarForeground: ObservableObject {
                 queue: .main,
             ) { [weak self] _ in
                 guard let self else { return }
-                Task { @MainActor in self.handleDesktopMayHaveChanged(force: true) }
+                Task { @MainActor in self.refreshBackdrop(forceInvalidate: true) }
             }
         }
 
@@ -387,7 +387,7 @@ final class StatusBarForeground: ObservableObject {
             queue: .main,
         ) { [weak self] _ in
             guard let self else { return }
-            Task { @MainActor in self.handleDesktopMayHaveChanged(force: true) }
+            Task { @MainActor in self.refreshBackdrop(forceInvalidate: true) }
         }
 
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -396,7 +396,7 @@ final class StatusBarForeground: ObservableObject {
             queue: .main,
         ) { [weak self] _ in
             guard let self else { return }
-            Task { @MainActor in self.handleDesktopMayHaveChanged(force: true) }
+            Task { @MainActor in self.refreshBackdrop(forceInvalidate: true) }
         }
 
         NotificationCenter.default.addObserver(
@@ -405,15 +405,8 @@ final class StatusBarForeground: ObservableObject {
             queue: .main,
         ) { [weak self] _ in
             guard let self else { return }
-            Task { @MainActor in self.handleDesktopMayHaveChanged(force: true) }
+            Task { @MainActor in self.refreshBackdrop(forceInvalidate: true) }
         }
-
-        // The app appearance and desktop picture can settle a tick
-        // after launch. Re-sample a few times so a dark menu bar does
-        // not get stuck with the initial Light-Mode black fallback.
-        scheduleStartupInvalidation(after: .milliseconds(0))
-        scheduleStartupInvalidation(after: .milliseconds(150))
-        scheduleStartupInvalidation(after: .milliseconds(600))
 
         desktopPollTask = Task { [weak self] in
             await self?.pollDesktopFingerprint()
@@ -452,37 +445,14 @@ final class StatusBarForeground: ObservableObject {
         }
     }
 
-    private func handleDesktopMayHaveChanged(force: Bool) {
-        refreshBackdrop(forceInvalidate: force)
-        scheduleStartupInvalidation(after: .milliseconds(150))
-        scheduleStartupInvalidation(after: .milliseconds(600))
-    }
-
     private func refreshBackdrop(forceInvalidate: Bool = false) {
         let nextFingerprint = Self.currentDesktopFingerprint()
-        let desktopChanged = nextFingerprint != desktopFingerprint
-        if desktopChanged {
-            desktopFingerprint = nextFingerprint
-        }
-        if forceInvalidate || desktopChanged {
-            wallpaperDecision = nil
-        }
-        if forceInvalidate || desktopChanged {
-            invalidate()
-        }
-    }
-
-    private func invalidate() {
+        guard forceInvalidate || nextFingerprint != desktopFingerprint else { return }
+        desktopFingerprint = nextFingerprint
+        wallpaperDecision = nil
         generation += 1
         cachedPalette = nil
         cachedStatusAppearanceKey = nil
-    }
-
-    private func scheduleStartupInvalidation(after delay: DispatchTimeInterval) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-            guard let self else { return }
-            Task { @MainActor in self.refreshBackdrop(forceInvalidate: true) }
-        }
     }
 
     private func computeUsesLightText(statusButton: NSButton?) -> Bool {

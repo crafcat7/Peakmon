@@ -34,6 +34,8 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
     nonisolated(unsafe) private var updateTimer: Timer?
     nonisolated(unsafe) private var defaultsObserver: NSObjectProtocol?
     private var foregroundCancellable: AnyCancellable?
+    private weak var observedStatusWindow: NSWindow?
+    private var appearanceObservation: NSKeyValueObservation?
 
     init(
         store: MetricsStore,
@@ -58,7 +60,7 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
 
         popover.delegate = self
         popover.contentViewController = NSHostingController(rootView:
-            CardSettingsScope {
+            CardSettingsScope { [weak self] in
                 DashboardView { [weak self] event in
                     self?.popover.performClose(nil)
                     onShowHistory(event)
@@ -109,25 +111,27 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
             }
         }
 
-        foregroundCancellable = StatusBarForeground.shared.$generation.sink { [weak self] _ in
+        foregroundCancellable = StatusBarForeground.shared.$generation.dropFirst().sink { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.renderStatusItem(force: true)
             }
         }
 
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(statusWindowVisibilityChanged(_:)),
+            name: NSWindow.didChangeOcclusionStateNotification,
+            object: nil
+        )
         renderStatusItem(force: true)
-        scheduleStartupRender(after: .milliseconds(0))
-        scheduleStartupRender(after: .milliseconds(80))
-        scheduleStartupRender(after: .milliseconds(250))
-        scheduleStartupRender(after: .milliseconds(700))
     }
 
-    private func scheduleStartupRender(after delay: DispatchTimeInterval) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-            Task { @MainActor [weak self] in
-                self?.renderStatusItem(force: true)
-            }
-        }
+    @objc
+    private func statusWindowVisibilityChanged(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow,
+              window === statusItem.button?.window, window.occlusionState.contains(.visible)
+        else { return }
+        renderStatusItem()
     }
 
     @objc
@@ -143,7 +147,6 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
         } else {
             popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
-            scheduleStartupRender(after: .milliseconds(120))
         }
     }
 
@@ -203,19 +206,40 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
             runtime.popoverVisible = false
             runtime.popoverNeedsProcesses = false
             if !menuBarEnabled {
+                observeStatusWindow(nil)
                 runtime.updateMenuBarSegments([])
             }
             return
         }
     }
 
+    private func observeStatusWindow(_ window: NSWindow?) {
+        if let window, window === observedStatusWindow {
+            return
+        }
+        appearanceObservation = nil
+        observedStatusWindow = nil
+
+        // AppKit can move the button to a new window with a provisional appearance.
+        guard let window, window.occlusionState.contains(.visible) else { return }
+        observedStatusWindow = window
+        appearanceObservation = window.observe(\.effectiveAppearance) { [weak self] _, _ in
+            Task { @MainActor [weak self] in
+                self?.renderStatusItem()
+            }
+        }
+    }
+
     private func renderStatusItem(force: Bool = false) {
-        guard menuBarEnabled else { return }
+        guard menuBarEnabled, let button = statusItem.button else { return }
 
         let items = menuBarSegments()
         runtime.updateMenuBarSegments(items)
 
-        let palette = StatusBarForeground.shared.palette(statusButton: statusItem.button)
+        // Let AppKit tint the first image until the window has joined the menu bar.
+        observeStatusWindow(button.window)
+        let useTemplate = observedStatusWindow == nil
+        let palette = StatusBarForeground.shared.palette(statusButton: useTemplate ? nil : button)
         let theme = currentTheme()
         let tints = menuBarTints(theme: theme, usesLightText: palette.usesLightText)
         let signature = MenuBarLabelSignature.make(
@@ -228,7 +252,7 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
             themeRawValue: theme.rawValue,
         )
 
-        let image = cache.image(for: signature, force: force) {
+        let image = cache.image(for: signature, force: force || button.image?.isTemplate != useTemplate) {
             Self.renderImage(
                 store: store,
                 items: items,
@@ -239,7 +263,6 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
             )
         }
 
-        guard let button = statusItem.button else { return }
         guard let image else {
             button.image = nil
             button.title = "Peakmon"
@@ -247,7 +270,8 @@ final class MenuBarStatusItemController: NSObject, NSPopoverDelegate {
             return
         }
 
-        image.isTemplate = false
+        guard button.image !== image else { return }
+        image.isTemplate = useTemplate
         button.title = ""
         button.image = image
         button.imagePosition = .imageOnly

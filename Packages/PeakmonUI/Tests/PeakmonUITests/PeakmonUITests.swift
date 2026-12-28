@@ -101,6 +101,8 @@ struct PeakmonUITests {
         #expect(PeakmonCardRole.infer(systemImage: "internaldrive") == .disk)
         #expect(PeakmonCardRole.infer(systemImage: "network") == .network)
         #expect(PeakmonCardRole.infer(systemImage: "battery.100percent") == .battery)
+        #expect(PeakmonCardRole.infer(title: "Top Processes") == .processes)
+        #expect(PeakmonCardRole.infer(systemImage: "list.bullet.rectangle") == .processes)
         #expect(PeakmonCardRole.cpu.minecraftHeaderTile == "mc_tile_grass")
         #expect(PeakmonCardRole.memory.minecraftHeaderTile == "mc_tile_deepslate")
     }

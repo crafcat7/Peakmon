@@ -11,6 +11,7 @@ import SwiftUI
 
 @MainActor
 struct CardSettings {
+    let usesThemePalette: Bool
     let visibility: (CardTintSlot) -> Bool
     let tint: (CardTintSlot) -> Color
     let visibilityBinding: (CardTintSlot) -> Binding<Bool>
@@ -43,6 +44,7 @@ extension EnvironmentValues {
 extension CardSettings {
     @MainActor
     static let placeholder = CardSettings(
+        usesThemePalette: false,
         visibility: { $0.visibilityDefault },
         tint: { $0.defaultColor },
         visibilityBinding: { _ in .constant(true) },
@@ -93,11 +95,12 @@ struct CardSettingsScope<Content: View>: View {
     }
 
     var body: some View {
+        // Keep the dark canvas local to the content so Liquid Glass always
+        // inherits the host's current appearance when switching back.
         let effectiveScheme: ColorScheme = activeTheme.usesDarkWorldCanvas ? .dark : colorScheme
         content()
             .environment(\.peakmonTheme, activeTheme)
             .environment(\.colorScheme, effectiveScheme)
-            .preferredColorScheme(activeTheme.usesDarkWorldCanvas ? .dark : nil)
             .environment(\.cardSettings, makeSettings(theme: activeTheme, effectiveScheme: effectiveScheme))
     }
 
@@ -118,6 +121,7 @@ struct CardSettingsScope<Content: View>: View {
         let scheme = effectiveScheme
         let applyPalette = useThemePalette && theme != .liquidGlass
         return CardSettings(
+            usesThemePalette: applyPalette,
             visibility: { slot in
                 return switch slot {
                 case .cpu: showCPU

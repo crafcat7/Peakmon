@@ -44,6 +44,7 @@ struct DashboardProcessesPanel: View {
         .padding(.bottom, 18)
         .peakmonGlassSurface(
             tint: tint,
+            tintOpacity: DashboardCardMetrics.cardTintOpacity,
             showsMaterialHeader: true,
             role: .processes,
         )

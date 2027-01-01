@@ -1,105 +1,46 @@
-# Peakmon
-
-[![macOS](https://img.shields.io/badge/macOS-14.0%2B-blue?logo=apple)](https://github.com/crafcat7/Peakmon/releases)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-
-[English](README.md) · [简体中文](README.zh-CN.md)
-
-Peakmon 是一个原生 macOS 菜单栏系统监视器，用于在菜单栏和仪表盘窗口中查看常用系统指标。
-
-它目前支持 CPU、GPU、内存、电池、磁盘、网络和进程等实时指标。项目使用 SwiftUI 和本地 Swift packages 构建，无 Electron 外壳，无遥测上报，数据仅在本机采集和展示。
+<h1 align="center">
+  <img src="assets/peakmon.svg" alt="" width="76" height="76"><br>
+  Peakmon
+</h1>
 
 <p align="center">
-  <img alt="菜单栏（浅色）" src="Docs/assets/Run-Light.png" width="280" />
-  &nbsp;&nbsp;
-  <img alt="菜单栏（深色）" src="Docs/assets/Run-Dark.png" width="280" />
+  常驻菜单栏或系统托盘的桌面系统监视器<br>
+  <strong>2.0.0 Alpha</strong> · macOS 14+ · Windows · Linux<br>
+  <a href="README.md">English</a> · <strong>简体中文</strong>
 </p>
+
+电脑突然变慢时，点击菜单栏或系统托盘里的 Peakmon，查看最近 60 秒的负载变化。打开仪表盘，对照最近 5 分钟的趋势和活跃进程，找出正在占用 CPU 和内存的应用。
 
 <p align="center">
-  <img alt="仪表盘（浅色）" src="Docs/assets/Dashboard-Light.png" width="640" />
+  <img src="assets/dashboard.png" alt="Peakmon 仪表盘显示 CPU、GPU 和系统功耗趋势、资源概览，以及按 CPU 占用排序的活跃进程" width="820"><br>
+  <sub>macOS 仪表盘 · 示例数据</sub>
 </p>
 
-<p align="center">
-  <img alt="仪表盘（深色）" src="Docs/assets/Dashboard-Dark.png" width="640" />
-</p>
+## 日常使用
 
-## 下载
+- **查找进程**　按 CPU 或内存占用排序，也可以用进程名称或 PID 搜索。
+- **回看历史**　查看最近 1、6 或 24 小时的趋势和异常事件。历史记录保存在本机，不包含进程名称。
+- **自定义悬浮条**　选择 CPU、内存、上下行网速等指标并调整顺序。在 Mac 上，悬浮条会随停靠位置切换横排或竖排，也可以贴边自动隐藏。
+- **外观与语言**　可切换浅色和深色模式，也可导入自定义主题。界面支持简体中文、英语、日语和韩语。
 
-**[下载最新版本](https://github.com/crafcat7/Peakmon/releases/latest)**
+GPU 占用率、功耗、温度和风扇转速等读数取决于系统和硬件支持。
 
-下载最新 `Peakmon.app.zip`，解压后拖到 `/Applications`。首次启动右键 → 打开放行。
+## 试用 Alpha 版
 
-### Homebrew
+Peakmon 2.0 Alpha 目前可以从源码试用，GitHub Releases 暂未提供 2.0 安装包。
 
-```sh
-brew install crafcat7/cellar/peakmon
-```
+<details>
+<summary>从源码运行</summary>
 
-## 功能
+安装 Rust 1.85 或更高版本，在 2.0 源码根目录运行对应命令。
 
-**菜单栏** — 紧凑的 segment 布局（CPU%、内存压力、网速、GPU 利用率等），栅格化为单张图片。文字颜色自动适配菜单栏背景（深色/浅色/全屏）。
+- **macOS**　安装支持 Swift 6.2 的 Xcode，运行 `./tools/menubar --dashboard` 即可构建并打开 `dist/Peakmon.app`。
+- **Windows 和 Linux**　安装 C 编译工具链。Windows 需要 Windows SDK 或 MinGW，Linux 需要 GTK 4 和 SQLite 开发库及 D-Bus。运行 `cargo run --locked -p peakmon-desktop -- --dashboard`。两端检查更新都需要系统提供 `curl`。
 
-**弹窗** — 点击菜单栏图标查看 sparkline 图表、每项指标的详细数据、高占用进程列表。
+</details>
 
-**仪表盘** — 统一窗口，包含 CPU、Memory、GPU、Power、Disk、Network 等卡片。每张卡有大数字、sparkline 图表和展开详情。支持全局快捷键 `⌃⌥⌘D`。
+如果你已有 Mac 版压缩包，解压并打开 `Peakmon.app`。点击菜单栏里的 CPU 读数，选择「打开仪表盘」。关闭仪表盘后，Peakmon 仍在菜单栏运行。
 
-**帧率** — 位于历史之后的独立页面，用于进行 60 秒桌面或单应用观察。支持开始、停止、添加标记和查看已记录的趋势。切页或隐藏窗口后继续采集；结果保留至更改目标或开始新观察。
+在「设置」底部点击「检查更新」，Peakmon 才会查询 GitHub Releases。Alpha 版也会检查预发布版本，发现新版后可前往发布页下载。
 
-**自定义** — 独立开关菜单栏与弹窗，开关或拖拽排序仪表盘卡片，自定义配色，选择菜单栏显示哪些指标，并支持在五套视觉主题（**Liquid Glass** 原生毛玻璃、**Minecraft** 体素石砖、**Terraria** 雕花魔晶、**Binding of Isaac** 手绘破损石板与羊皮纸、**Microsoft Metro** 纯色动态磁贴）之间即时切换，专为前台常驻低开销显示优化。
-
-## 数据来源
-
-所有数据保留在本地，无网络请求。
-
-| 指标 | 来源 |
-|------|------|
-| CPU / 内存 | `host_statistics64` (Darwin) |
-| GPU 利用率 | IOAccelerator `PerformanceStatistics` (IOKit) |
-| 桌面帧率 | IOReport 显示协处理器 `swap` 计数器（Apple Silicon，取决于系统是否提供） |
-| 应用帧率 | macOS 27+ `metalperftrace` 聚合 Metal 呈现统计 |
-| 功耗（分轨） | IOReport "Energy Model" (libIOReport, dlopen) |
-| 温度 | SMC keys `Tp0X` / `Tg0D` |
-| 风扇转速 | SMC key `F0Ac` |
-| 电池 | IOKit `AppleSmartBattery` |
-| 磁盘 | IOKit `IOBlockStorageDriver` |
-| 网络 | `getifaddrs` (Darwin) |
-| 进程 | `proc_pidinfo` (libproc) |
-
-**桌面观察** 为一次观察固定一个可用显示计数器，优先选择内建显示器；只有外接显示器时，需要显示活动来识别来源。不会把多个显示器的帧数相加。该读数反映桌面呈现活动，与屏幕配置刷新率不同；显示配置变化会结束观察。
-
-**应用观察** 需要 macOS 27 或更高版本，以及可读取的 Metal 呈现来源。通过进程实例识别所选应用及可归属的辅助进程；存在多个图层时，需要选择一个来源。数据保留原始记录窗口，可能延迟数秒到达。可选帧间隔来自实测的平均上屏间隔，不从 FPS 推算。不支持的应用或缺测显示不可用状态，不记作零值，也不修改 HUD 或逐帧追踪设置。当前观察结果保存在内存中，与历史页面独立。
-
-## 系统要求
-
-- macOS **14.0** Sonoma 或更高
-- 推荐 Apple Silicon；Intel 尽力支持
-
-## 从源码构建
-
-```sh
-git clone https://github.com/crafcat7/Peakmon.git
-cd Peakmon
-./Tools/release.sh
-```
-
-或用 Xcode 打开 `Peakmon.xcodeproj` 直接 Run。
-
-测试：
-
-```sh
-swift test --package-path Packages/PeakmonCore
-```
-
-## 仓库结构
-
-```
-Peakmon/                   # 应用主体（菜单栏 + 仪表盘 + 历史 + 帧率 + 设置）
-Packages/
-  PeakmonCore/             # MetricKind, MetricsStore, MetricsScheduler, SMC/IOReport 桥
-  PeakmonCollectors/       # 系统指标与桌面/Metal 帧率采集器
-  PeakmonUI/               # 共享视图（sparkline, card 模板, DashboardComponents）
-```
-
-## 许可证
-
-[Apache License 2.0](LICENSE)
+[字体与缺字处理](docs/mirui-fonts.zh-CN.md) · [图标与截图](assets/README.zh-CN.md) · [Apache License 2.0](LICENSE)

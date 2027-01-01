@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" role="img" aria-labelledby="label">
+  <title id="label">Peakmon · 高位回环 · 青绿钢蓝</title>
+  <defs>
+    <linearGradient id="pm-loop-duo" gradientUnits="userSpaceOnUse" x1="106" y1="0" x2="124" y2="0">
+      <stop stop-color="#2C695F"/>
+      <stop offset="1" stop-color="#4E6D96"/>
+    </linearGradient>
+  </defs>
+  <rect id="tile" x=".5" y=".5" width="255" height="255" rx="58" fill="#FAF9F5" stroke="#E3E4DA"/>
+  <g id="pm" transform="matrix(1 0 -0.25 1 33 2)" fill="none" stroke="url(#pm-loop-duo)" stroke-width="14.5" stroke-linecap="round" stroke-linejoin="round">
+    <path id="pen-1" d="M48 193 C49 145 39 82 75 82 C114 82 109 158 77 158 C51 158 83 110 110 102 Q123 97 124 89 L123 156 C127 119 136 86 151 86 C170 86 161 129 161 156 C168 116 178 86 193 86 C216 86 186 157 212 157 Q218 157 223 151"/>
+  </g>
+</svg>

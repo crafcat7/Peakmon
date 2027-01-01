@@ -1,0 +1,70 @@
+name: Desktop
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GTK 4 development libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev fonts-dejavu-core fonts-noto-cjk libsqlite3-dev xvfb xauth dbus-daemon python3-dbus python3-gi weston
+      - name: Test shared contracts and host adapters
+        run: cargo test --workspace --locked
+      - name: Check Rust
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Read live host counters
+        if: runner.os != 'macOS'
+        run: cargo run --locked -p peakmon-desktop -- --once --theme tests/contract/paper.peaktheme.json
+      - name: Build native tray host
+        if: runner.os != 'macOS'
+        run: cargo build --locked --release -p peakmon-desktop
+      - name: Check GTK surfaces and the SNI lifecycle
+        if: runner.os == 'Linux'
+        run: sh tests/desktop/linux.sh target/release/peakmon-desktop
+      - name: Check native Win32 surfaces
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:PEAKMON_DATA_DIR = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid())
+          $p = Start-Process target/release/peakmon-desktop.exe -ArgumentList '--smoke' -PassThru
+          if (!$p.WaitForExit(60000)) { $p.Kill(); throw 'Peakmon smoke timeout' }
+          if ($p.ExitCode -ne 0) { throw "Window check failed with exit code $($p.ExitCode)" }
+      - name: Check Apple bridge, history and mirui app
+        if: runner.os == 'macOS'
+        run: |
+          swift test
+          python3 tests/history/migration.py
+          ./tools/metrics cpu --check
+          ./tools/menubar --package
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: Peakmon-Windows
+          path: target/release/peakmon-desktop.exe
+      - name: Package Linux executable, launcher and icon
+        if: runner.os == 'Linux'
+        run: |
+          pkg="$RUNNER_TEMP/peakmon"
+          mkdir -p "$pkg/share/applications" "$pkg/share/icons/hicolor/scalable/apps"
+          install -m 644 platform/linux/peakmon-desktop.desktop "$pkg/share/applications/"
+          install -m 644 assets/peakmon.svg "$pkg/share/icons/hicolor/scalable/apps/peakmon-desktop.svg"
+          tar -czf peakmon-linux.tar.gz -C target/release peakmon-desktop -C "$pkg" share
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: Peakmon-Linux
+          path: peakmon-linux.tar.gz

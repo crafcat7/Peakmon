@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+output=$1
+shift
+# Keep SwiftPM and Cargo independently buildable. Link their outputs in the host.
+# Match the proc-macro build environment in build-apple-archive.
+unset MACOSX_DEPLOYMENT_TARGET
+cargo build --locked --release --target-dir target -p peakmon-apple >&2
+export MACOSX_DEPLOYMENT_TARGET=14.0
+swift build -c release --product PeakmonBridge >&2
+swift_bin=$(swift build -c release --show-bin-path)
+swiftc -swift-version 6 -target "$(uname -m)-apple-macosx14.0" -O -parse-as-library \
+    -I "$swift_bin" -I "$swift_bin/Modules" -I bridge/apple/include \
+    "$@" \
+    "$swift_bin/libPeakmonBridge.a" target/release/libpeakmon_apple.a \
+    -o "$output"

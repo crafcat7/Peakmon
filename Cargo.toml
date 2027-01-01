@@ -1,0 +1,20 @@
+[workspace]
+members = ["crates/model", "crates/engine", "crates/features", "crates/ui", "crates/theme", "bridge/apple", "platform/desktop"]
+resolver = "3"
+
+[workspace.package]
+version = "2.0.0-alpha"
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+peakmon-model = { path = "crates/model" }
+peakmon-engine = { path = "crates/engine" }
+peakmon-features = { path = "crates/features" }
+peakmon-ui = { path = "crates/ui" }
+peakmon-theme = { path = "crates/theme" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

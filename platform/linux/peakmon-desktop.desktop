@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Peakmon
+GenericName=System Monitor
+GenericName[zh_CN]=系统监视器
+Exec=peakmon-desktop --dashboard
+Icon=peakmon-desktop
+Terminal=false
+Categories=System;Monitor;

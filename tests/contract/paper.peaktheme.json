@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "org.example.paper",
+  "revision": 1,
+  "name": "Paper",
+  "light": {
+    "canvas": "#FAF9F5",
+    "ink": "#141413",
+    "secondary": "#5E5D59",
+    "divider": "#F0EEE6",
+    "accent": "#D97757"
+  },
+  "dark": {
+    "canvas": "#1E1D1A",
+    "ink": "#F6F4EA",
+    "secondary": "#BDBAB0",
+    "divider": "#363530",
+    "accent": "#F39A7F"
+  }
+}

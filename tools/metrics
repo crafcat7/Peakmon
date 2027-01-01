@@ -1,0 +1,22 @@
+#!/bin/sh
+# Run the macOS integration checks against the Swift and Rust libraries.
+set -eu
+cd "$(dirname "$0")/.."
+
+usage() {
+    echo "Usage: tools/metrics cpu --check"
+    echo "       tools/metrics desktop [--full]"
+}
+
+case "$*" in
+    "cpu --check") source=tests/bridge/CPUBridgeCheck.swift; shift 2 ;;
+    desktop|"desktop --full") source=tests/desktop/DesktopCheck.swift; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; exit 2 ;;
+esac
+
+output=${source##*/}
+output=".build/metrics/${output%.swift}"
+mkdir -p .build/metrics
+tools/build-apple-host "$output" "$source"
+exec "$output" "$@"

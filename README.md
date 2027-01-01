@@ -1,105 +1,46 @@
-# Peakmon
-
-[![macOS](https://img.shields.io/badge/macOS-14.0%2B-blue?logo=apple)](https://github.com/crafcat7/Peakmon/releases)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-
-[English](README.md) · [简体中文](README.zh-CN.md)
-
-Peakmon is a native macOS menu-bar system monitor for viewing common system metrics in the menu bar and a dashboard window.
-
-It currently supports real-time CPU, GPU, Memory, Battery, Disk, Network, and Processes metrics. Built with SwiftUI and local Swift packages. No Electron shell, no telemetry — data is collected and displayed locally only.
+<h1 align="center">
+  <img src="assets/peakmon.svg" alt="" width="76" height="76"><br>
+  Peakmon
+</h1>
 
 <p align="center">
-  <img alt="Menu bar (light)" src="Docs/assets/Run-Light.png" width="280" />
-  &nbsp;&nbsp;
-  <img alt="Menu bar (dark)" src="Docs/assets/Run-Dark.png" width="280" />
+  A system monitor for your menu bar or system tray<br>
+  <strong>2.0.0 Alpha</strong> · macOS 14+ · Windows · Linux<br>
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
 </p>
+
+When your computer slows down, click Peakmon in the menu bar or system tray to see the last 60 seconds of activity. Open the dashboard to compare five minutes of trends with the processes using CPU and memory right now.
 
 <p align="center">
-  <img alt="Dashboard (light)" src="Docs/assets/Dashboard-Light.png" width="640" />
+  <img src="assets/dashboard-en.png" alt="Peakmon dashboard with CPU, GPU and system power charts, a resource summary and active processes sorted by CPU usage" width="820"><br>
+  <sub>macOS dashboard · Sample data</sub>
 </p>
 
-<p align="center">
-  <img alt="Dashboard (dark)" src="Docs/assets/Dashboard-Dark.png" width="640" />
-</p>
+## Using Peakmon
 
-## Download
+- **Find a process.** Sort by CPU or memory usage, or search by name or PID.
+- **Review history.** Check the last 1, 6 or 24 hours for spikes and anomalies. Peakmon saves history locally without process names.
+- **Customize the floating bar.** Pick the readings you want, from CPU and memory usage to upload and download speeds, and arrange them in any order. On a Mac, the bar switches between horizontal and vertical layouts as you dock it to different screen edges. You can also set it to hide automatically.
+- **Choose your appearance and language.** Switch between light and dark modes or import a theme. The interface is available in English, Simplified Chinese, Japanese and Korean.
 
-**[Download the latest release](https://github.com/crafcat7/Peakmon/releases/latest)**
+GPU usage, power, temperature and fan speed readings depend on your hardware and operating system.
 
-Download the latest `Peakmon.app.zip`, unzip, drop into `/Applications`. Right-click → Open on first launch to bypass Gatekeeper.
+## Try the alpha
 
-### Homebrew
+You can build Peakmon 2.0 Alpha from source. A 2.0 download is not yet available on GitHub Releases.
 
-```sh
-brew install crafcat7/cellar/peakmon
-```
+<details>
+<summary>Run from source</summary>
 
-## What it shows
+Install Rust 1.85 or later. Run the command for your platform from the root of the 2.0 source tree.
 
-**Menu bar** — compact segments (CPU %, memory pressure, network rate, GPU utilization, etc.) rendered as a single image. Text color adapts to the menu bar background (light / dark / full-screen).
+- **macOS** requires Xcode with Swift 6.2 support. Run `./tools/menubar --dashboard` to build and open `dist/Peakmon.app`.
+- **Windows and Linux** require a C toolchain. Install the Windows SDK or MinGW on Windows. On Linux, install the GTK 4 and SQLite development libraries and D-Bus. Run `cargo run --locked -p peakmon-desktop -- --dashboard`. Both platforms use the system copy of `curl` to check for updates.
 
-**Popover** — click the menu bar icon for sparkline charts, per-metric stats, and a top-process list.
+</details>
 
-**Dashboard** — unified window with per-metric cards (CPU, Memory, GPU, Power, Disk, Network). Each card has headline numbers, sparkline charts, and expanded detail sections. Open via menu bar icon or global hotkey `⌃⌥⌘D`.
+If you already have the Mac ZIP, unzip it and open `Peakmon.app`. Click the CPU reading in the menu bar and choose **Open dashboard**. Peakmon stays in the menu bar when you close the dashboard.
 
-**Frame Rate** — a dedicated page after History for a 60-second desktop or application observation. Start and stop collection, mark moments of interest, and review the recorded trend. Collection continues when you switch pages or hide the window; finished results remain until you change the target or start again.
+Peakmon queries GitHub Releases only when you click **Check for updates** at the bottom of **Settings**. Alpha builds also check for prereleases. If an update is available, you can open the release page to download it.
 
-**Customization** — enable or disable the menu bar and popover, toggle and reorder dashboard cards, pick per-card accent colors, choose which metrics appear in the menu bar, and switch between five visual themes (**Liquid Glass**, **Minecraft**, **Terraria**, **Binding of Isaac**, and **Microsoft Metro** Live Tiles) engineered for low-overhead always-on foreground display.
-
-## Data sources
-
-All data stays on-device. No network requests.
-
-| Metric | Source |
-|--------|--------|
-| CPU / Memory | `host_statistics64` (Darwin) |
-| GPU utilization | IOAccelerator `PerformanceStatistics` (IOKit) |
-| Desktop frame rate | IOReport display-coprocessor `swap` counters (Apple Silicon, when available) |
-| Application frame rate | macOS 27+ `metalperftrace` aggregated Metal presentation statistics |
-| Power (per-rail) | IOReport "Energy Model" (libIOReport, dlopen) |
-| Temperature | SMC keys `Tp0X` / `Tg0D` |
-| Fan RPM | SMC key `F0Ac` |
-| Battery | IOKit `AppleSmartBattery` |
-| Disk | IOKit `IOBlockStorageDriver` |
-| Network | `getifaddrs` (Darwin) |
-| Processes | `proc_pidinfo` (libproc) |
-
-**Desktop observation** fixes one available display counter for the session. It prefers the built-in display; with only external displays, activity is required to identify a source. Counts from multiple displays are never added. This measures desktop presentation activity rather than the panel's configured refresh rate. A display configuration change ends the observation.
-
-**Application observation** requires macOS 27 or newer and a readable Metal presentation source. It identifies the selected process instance and its attributable helpers, and asks you to choose a source when multiple layers are available. Data uses the original recording windows and may arrive several seconds late. The optional frame interval is the measured mean frame-on-glass interval; it is not inferred from FPS. Unsupported applications or missing data show an unavailable state, not zero. No HUD or per-frame tracing settings are changed. Results are kept in memory for the current observation and are separate from History.
-
-## Requirements
-
-- macOS **14.0** Sonoma or newer
-- Apple Silicon recommended; Intel best-effort
-
-## Build from source
-
-```sh
-git clone https://github.com/crafcat7/Peakmon.git
-cd Peakmon
-./Tools/release.sh
-```
-
-Or open `Peakmon.xcodeproj` in Xcode and press Run.
-
-Tests:
-
-```sh
-swift test --package-path Packages/PeakmonCore
-```
-
-## Repository layout
-
-```
-Peakmon/                   # App target (menu bar + dashboard + history + frame rate + settings)
-Packages/
-  PeakmonCore/             # MetricKind, MetricsStore, MetricsScheduler, SMC/IOReport bridges
-  PeakmonCollectors/       # System telemetry and desktop/Metal frame-rate collectors
-  PeakmonUI/               # Shared views (sparkline, card templates, DashboardComponents)
-```
-
-## License
-
-[Apache License 2.0](LICENSE)
+[Fonts and missing characters](docs/mirui-fonts.md) · [Icons and screenshots](assets/README.md) · [Apache License 2.0](LICENSE)

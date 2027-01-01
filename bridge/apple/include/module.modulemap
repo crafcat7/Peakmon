@@ -1,0 +1,4 @@
+module CPeakmon {
+    header "peakmon.h"
+    export *
+}

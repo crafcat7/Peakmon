@@ -1,0 +1,77 @@
+[
+  {
+    "name": "startup", "epoch": 1, "nowMs": 100, "maxAgeMs": 2000,
+    "samples": [],
+    "expected": {"state": "warmingUp", "sampledAtMs": null, "percent": null, "menu": "—", "detail": "—"}
+  },
+  {
+    "name": "idle", "epoch": 1, "nowMs": 200, "maxAgeMs": 2000,
+    "samples": [{"epoch": 1, "atMs": 200, "scope": "host", "percent": 0}],
+    "expected": {"state": "ready", "sampledAtMs": 200, "percent": 0, "menu": "0%", "detail": "0.0%"}
+  },
+  {
+    "name": "active", "epoch": 1, "nowMs": 300, "maxAgeMs": 2000,
+    "samples": [{"epoch": 1, "atMs": 300, "scope": "host", "percent": 64.7}],
+    "expected": {"state": "ready", "sampledAtMs": 300, "percent": 64.7, "menu": "65%", "detail": "64.7%"}
+  },
+  {
+    "name": "at-limit", "epoch": 1, "nowMs": 2300, "maxAgeMs": 2000,
+    "samples": [{"epoch": 1, "atMs": 300, "scope": "host", "percent": 64.7}],
+    "expected": {"state": "ready", "sampledAtMs": 300, "percent": 64.7, "menu": "65%", "detail": "64.7%"}
+  },
+  {
+    "name": "expired", "epoch": 1, "nowMs": 2301, "maxAgeMs": 2000,
+    "samples": [{"epoch": 1, "atMs": 300, "scope": "host", "percent": 64.7}],
+    "expected": {"state": "stale", "sampledAtMs": 300, "percent": null, "menu": "—", "detail": "—"}
+  },
+  {
+    "name": "missing", "epoch": 1, "nowMs": 2400, "maxAgeMs": 2000,
+    "samples": [{"epoch": 1, "atMs": 2300, "scope": "host", "percent": 28}, {"epoch": 1, "atMs": 2400, "scope": "host", "percent": null}],
+    "expected": {"state": "unavailable", "sampledAtMs": 2400, "percent": null, "menu": "—", "detail": "—"}
+  },
+  {
+    "name": "recovered", "epoch": 1, "nowMs": 2550, "maxAgeMs": 2000,
+    "samples": [{"epoch": 1, "atMs": 2400, "scope": "host", "percent": null}, {"epoch": 1, "atMs": 2550, "scope": "host", "percent": 21.3}],
+    "expected": {"state": "ready", "sampledAtMs": 2550, "percent": 21.3, "menu": "21%", "detail": "21.3%"}
+  },
+  {
+    "name": "new-epoch", "epoch": 2, "nowMs": 2600, "maxAgeMs": 2000,
+    "samples": [{"epoch": 1, "atMs": 2550, "scope": "host", "percent": 21.3}],
+    "expected": {"state": "warmingUp", "sampledAtMs": null, "percent": null, "menu": "—", "detail": "—"}
+  },
+  {
+    "name": "per-process", "epoch": 2, "nowMs": 2900, "maxAgeMs": 2000,
+    "samples": [{"epoch": 2, "atMs": 2700, "scope": "host", "percent": 43.5}, {"epoch": 2, "atMs": 2900, "scope": "process", "percent": 147.9}],
+    "expected": {"state": "ready", "sampledAtMs": 2700, "percent": 43.5, "menu": "44%", "detail": "43.5%"}
+  },
+  {
+    "name": "late-arrival", "epoch": 2, "nowMs": 3200, "maxAgeMs": 2000,
+    "samples": [{"epoch": 2, "atMs": 3180, "scope": "host", "percent": 99.9}, {"epoch": 2, "atMs": 3160, "scope": "host", "percent": 13}],
+    "expected": {"state": "ready", "sampledAtMs": 3180, "percent": 99.9, "menu": "100%", "detail": "99.9%"}
+  },
+  {
+    "name": "invalid-host", "epoch": 2, "nowMs": 3300, "maxAgeMs": 2000,
+    "samples": [{"epoch": 2, "atMs": 3300, "scope": "host", "percent": 147.9}],
+    "expected": {"state": "unavailable", "sampledAtMs": 3300, "percent": null, "menu": "—", "detail": "—"}
+  },
+  {
+    "name": "full-load", "epoch": 2, "nowMs": 3400, "maxAgeMs": 2000,
+    "samples": [{"epoch": 2, "atMs": 3400, "scope": "host", "percent": 100}],
+    "expected": {"state": "ready", "sampledAtMs": 3400, "percent": 100, "menu": "100%", "detail": "100.0%"}
+  },
+  {
+    "name": "long-cadence", "epoch": 2, "nowMs": 15000, "maxAgeMs": 15000,
+    "samples": [{"epoch": 2, "atMs": 3400, "scope": "host", "percent": 100}],
+    "expected": {"state": "ready", "sampledAtMs": 3400, "percent": 100, "menu": "100%", "detail": "100.0%"}
+  },
+  {
+    "name": "future", "epoch": 2, "nowMs": 22000, "maxAgeMs": 2000,
+    "samples": [{"epoch": 2, "atMs": 23500, "scope": "host", "percent": 37}],
+    "expected": {"state": "warmingUp", "sampledAtMs": null, "percent": null, "menu": "—", "detail": "—"}
+  },
+  {
+    "name": "same-time", "epoch": 2, "nowMs": 24000, "maxAgeMs": 2000,
+    "samples": [{"epoch": 2, "atMs": 23900, "scope": "host", "percent": 37}, {"epoch": 2, "atMs": 23900, "scope": "host", "percent": null}],
+    "expected": {"state": "unavailable", "sampledAtMs": 23900, "percent": null, "menu": "—", "detail": "—"}
+  }
+]

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Xcode build phase. Cargo handles incremental rebuilding of the Rust workspace.
+set -eu
+cd "$SRCROOT/../.."
+export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+# Use rustc's host deployment target for build-time proc macros. Inheriting
+# Xcode's 14.0 target can produce a misaligned Mach-O LINKEDIT on macOS 27.
+# The resulting static archive links into the macOS 14+ Swift host.
+unset MACOSX_DEPLOYMENT_TARGET
+build_dir="$PROJECT_TEMP_DIR/PeakmonRust"
+set --
+for arch in $ARCHS; do
+    case "$arch" in
+        arm64) target=aarch64-apple-darwin ;;
+        x86_64) target=x86_64-apple-darwin ;;
+        *) echo "Unsupported architecture: $arch" >&2; exit 1 ;;
+    esac
+    cargo build --release --locked --target-dir "$build_dir" --target "$target" -p peakmon-apple
+    set -- "$@" "$build_dir/$target/release/libpeakmon_apple.a"
+done
+xcrun lipo -create "$@" -output "$SCRIPT_OUTPUT_FILE_0"

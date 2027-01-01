@@ -1,0 +1,78 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+case "$*" in
+    --check)
+        ui=platform/macos/MenuBar
+        host=.build/menubar-check
+        mkdir -p "$host"
+        cp -R "$ui"/*.lproj "$host/"
+        xcrun actool --platform macosx --minimum-deployment-target 14.0 --app-icon AppIcon \
+            --output-partial-info-plist "$host/icon.plist" --output-format human-readable-text \
+            --warnings --errors --compile "$host" "$ui/Assets.xcassets"
+        tools/build-apple-host "$host/peakmon-popcover-check" tests/menubar/*.swift \
+            "$ui/CPUStatusItem.swift" "$ui"/MenuBar*.swift "$ui"/PopCover/*.swift "$ui"/FloatingBar/*.swift \
+            platform/macos/Shared/*.swift platform/macos/Dashboard/*.swift
+        exec "$host/peakmon-popcover-check"
+        ;;
+    ""|--build-only|--package|--show|--dashboard|--history|--bar|--edge-bar) ;;
+    *) echo "Usage: tools/menubar [--build-only|--package|--show|--dashboard|--history|--bar|--edge-bar|--check]" >&2; exit 2 ;;
+esac
+dist="$PWD/dist"
+app="$dist/Peakmon.app"
+xcodebuild -quiet -workspace Peakmon.xcworkspace -scheme Peakmon \
+    -configuration Release -destination "platform=macOS,arch=$(uname -m)" \
+    -derivedDataPath "$PWD/.build/MenuBar" DSTROOT="$dist" INSTALL_PATH=/ install
+test -x "$app/Contents/MacOS/Peakmon"
+printf '%s\n' "$app"
+if [ "${1:-}" = "--package" ]; then
+    info="$app/Contents/Info.plist"
+    for key in CFBundleName CFBundleDisplayName CFBundleExecutable; do
+        if [ "$(plutil -extract "$key" raw "$info")" != Peakmon ]; then
+            echo "Unexpected app name in $key" >&2
+            exit 1
+        fi
+    done
+    resources="$app/Contents/Resources"
+    icon=$(plutil -extract CFBundleIconFile raw "$info")
+    if [ "${icon%.icns}" != AppIcon ] || [ "$(plutil -extract CFBundleIconName raw "$info")" != AppIcon ] ||
+        [ ! -s "$resources/AppIcon.icns" ] || [ ! -s "$resources/Assets.car" ]; then
+        echo "Missing or misconfigured Peakmon app icon" >&2
+        exit 1
+    fi
+    codesign --verify --deep --strict "$app"
+    version=$(plutil -extract CFBundleShortVersionString raw "$info")
+    build=$(plutil -extract CFBundleVersion raw "$info")
+    arch=$(uname -m)
+    release="$dist/$version-$build"
+    archive="Peakmon-$version-$build-macOS-$arch.zip"
+    latest="Peakmon-macOS-$arch.zip"
+    mkdir -p "$release"
+    ditto -c -k --keepParent --norsrc "$app" "$release/$archive"
+    unzip -tq "$release/$archive"
+    for asset in AppIcon.icns Assets.car; do
+        unzip -p "$release/$archive" "${app##*/}/Contents/Resources/$asset" | cmp - "$resources/$asset"
+    done
+    # Derive both download paths from the exact same verified ZIP.
+    cp "$release/$archive" "$dist/$latest"
+    # Keep checksums for other architectures and platforms unchanged.
+    record_checksum() (
+        cd "$1"
+        if [ -f SHA256SUMS ]; then
+            awk -v file="$2" '$2 != file' SHA256SUMS > SHA256SUMS.tmp
+        else
+            : > SHA256SUMS.tmp
+        fi
+        shasum -a 256 "$2" >> SHA256SUMS.tmp
+        mv SHA256SUMS.tmp SHA256SUMS
+    )
+    record_checksum "$release" "$archive"
+    record_checksum "$dist" "$latest"
+    printf '%s\n' "$release/$archive" "$dist/$latest"
+elif [ "${1:-}" = "--dashboard" ] || [ "${1:-}" = "--history" ]; then
+    open "$app" --args "$1"
+elif [ "${1:-}" = "--show" ] || [ "${1:-}" = "--bar" ] || [ "${1:-}" = "--edge-bar" ]; then
+    open -g "$app" --args "$1"
+elif [ "$#" -eq 0 ]; then
+    open -g "$app"
+fi
